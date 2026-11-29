@@ -124,6 +124,15 @@ export const httpApi: Api = {
     throw unexpected(path, result)
   },
 
+  async saveRecoveryQuestions(questions) {
+    const result = await request('PUT', '/auth/recovery/questions', { questions })
+    if (result.status === 401) throw new SessionExpiredError()
+    if (result.status !== 200 || !isRecord(result.data) || !Array.isArray(result.data.questions)) {
+      throw new ApiError(result.status, isRecord(result.data) ? result.data : {})
+    }
+    return result.data.questions.filter(isRecord).map((q) => ({ id: String(q.id), text: String(q.text) }))
+  },
+
   async resetPassword(resetToken, newPassword) {
     const path = '/auth/recovery/reset'
     const result = await request('POST', path, { resetToken, newPassword })

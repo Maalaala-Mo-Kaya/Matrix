@@ -14,6 +14,7 @@ export const MOCK_STORAGE_KEYS = {
   resetToken: 'matrix.mock.resetToken',
   theme: 'matrix.mock.theme',
   school: 'matrix.mock.school',
+  questions: 'matrix.mock.questions',
 } as const
 
 const KEYS = MOCK_STORAGE_KEYS
@@ -50,6 +51,16 @@ export function createMockApi(options: MockApiOptions = {}): Api {
   }
   const writeSchool = (school: SchoolData) => localStorage.setItem(KEYS.school, JSON.stringify(school))
 
+  type Question = { id: string; text: string; answer: string }
+  const currentQuestions = (): readonly Question[] => {
+    try {
+      const stored = localStorage.getItem(KEYS.questions)
+      return stored ? (JSON.parse(stored) as Question[]) : MOCK_RECOVERY_QUESTIONS
+    } catch {
+      return MOCK_RECOVERY_QUESTIONS
+    }
+  }
+
   /** Returns the active lock; once it has expired, clears it and resets the attempt counter. */
   const activeLock = (): string | null => {
     const until = localStorage.getItem(KEYS.lockedUntil)
@@ -82,7 +93,7 @@ export function createMockApi(options: MockApiOptions = {}): Api {
     async getRecoveryQuestions() {
       await wait()
       return {
-        questions: MOCK_RECOVERY_QUESTIONS.map(({ id, text }) => ({ id, text })),
+        questions: currentQuestions().map(({ id, text }) => ({ id, text })),
         lockedUntil: activeLock(),
       }
     },
@@ -92,7 +103,7 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       const locked = activeLock()
       if (locked) return { ok: false, attemptsLeft: 0, lockedUntil: locked }
 
-      const allCorrect = MOCK_RECOVERY_QUESTIONS.every((question) => {
+      const allCorrect = currentQuestions().every((question) => {
         const given = answers.find((a) => a.id === question.id)
         return given !== undefined && normalize(given.answer) === normalize(question.answer)
       })
@@ -113,6 +124,19 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       }
       localStorage.setItem(KEYS.attempts, String(attempts))
       return { ok: false, attemptsLeft: MOCK_MAX_ATTEMPTS - attempts, lockedUntil: null }
+    },
+
+    async saveRecoveryQuestions(questions) {
+      await wait()
+      requireSession()
+      if (questions.length < 1 || questions.length > 5) throw new ApiError(400, { message: 'Provide between 1 and 5 questions.' })
+      if (questions.some((q) => !q.text.trim() || !q.answer.trim())) throw new ApiError(400, { message: 'Every question needs a non-empty "text" and "answer".' })
+      const rows = questions.map((q, i) => ({ id: q.id ?? `q-${Date.now().toString(36)}-${i}`, text: q.text.trim(), answer: q.answer.trim() }))
+      localStorage.setItem(KEYS.questions, JSON.stringify(rows))
+      localStorage.removeItem(KEYS.attempts)
+      localStorage.removeItem(KEYS.lockedUntil)
+      localStorage.removeItem(KEYS.resetToken)
+      return rows.map(({ id, text }) => ({ id, text }))
     },
 
     async resetPassword(resetToken, newPassword) {

@@ -332,14 +332,18 @@ const DEFS: Record<ConfigResource, ResourceDef> = {
     prefix: 'tb',
     deletable: true,
     deactivatable: false,
-    scope: (rows, db) => rows.filter((r) => r.term_id === workspaceTerm(db)?.id),
-    guard(db) {
-      const term = workspaceTerm(db)
-      if (!term) return 'Create a term first.'
-      return term.is_archived ? 'Archived terms are read-only.' : null
+    guard(db, existing) {
+      if (db.academic_terms.length === 0) return 'Create a term first.'
+      const term = existing ? db.academic_terms.find((t) => t.id === existing.term_id) : null
+      return term?.is_archived ? 'Archived terms are read-only.' : null
     },
     build(input, db, existing, id) {
-      const term = workspaceTerm(db) as TermRow
+      // A batch belongs to one term (one semester): the term named in the request, or the workspace term.
+      const term = existing
+        ? (db.academic_terms.find((t) => t.id === existing.term_id) as TermRow)
+        : (db.academic_terms.find((t) => t.id === (input.term_id ?? workspaceTerm(db)?.id)) ?? null)
+      if (!term) throw new FieldError('term_id', 'Choose the term for this batch.')
+      if (term.is_archived) throw new FieldError('term_id', 'Archived terms are read-only.')
       const start = date(input, 'start_date', 'Start date')
       const end = date(input, 'end_date', 'End date')
       if ((start === null) !== (end === null)) throw new FieldError(start ? 'end_date' : 'start_date', 'Fill in both dates, or leave both blank (dates pending).')
@@ -625,7 +629,7 @@ export function deleteResource(resource: ConfigResource, id: string, db: SchoolD
   const existing = tableRows(db, def).find((r) => r.id === id)
   if (!existing) return fail(404, 'That record no longer exists.')
   if (!def.deletable) return fail(409, 'This record is never deleted. Deactivate it instead.')
-  const refused = def.guard?.(db, null)
+  const refused = def.guard?.(db, existing)
   if (refused) return fail(409, refused)
   const usage = describeUsage(usageOf(resource, id, db))
   if (usage) return fail(409, `Cannot delete: it is used by ${usage}.${def.deactivatable ? ' Use Deactivate instead.' : ''}`)

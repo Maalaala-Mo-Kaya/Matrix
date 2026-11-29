@@ -1,0 +1,110 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router'
+import { configApi, type FacultyRow } from '@/shared/api'
+import { errorMessage } from '@/shared/lib'
+import { Badge, Button, Modal, useToast } from '@/shared/ui'
+
+interface DepartureModalProps {
+  /** The teacher being deactivated, with the number of slots in non-archived terms. */
+  target: { row: FacultyRow; slots: number } | null
+  onClose: () => void
+  onDeparted: (row: FacultyRow) => void
+}
+
+/**
+ * Faculty Departure (flowchart 16): a teacher with slots in an active or future
+ * term. Cancel keeps the teacher active. Option A (recommended) unassigns only
+ * this teacher; the vacated classes go to Problem Reports for Auto-Fill.
+ * Option B rebuilds the active term from scratch after the Overwrite
+ * Confirmation. Either way the teacher is deactivated in the same change.
+ */
+export function DepartureModal({ target, onClose, onDeparted }: DepartureModalProps) {
+  const toast = useToast()
+  const navigate = useNavigate()
+  const [confirmB, setConfirmB] = useState(false)
+  const [pending, setPending] = useState<'A' | 'B' | null>(null)
+
+  async function depart(option: 'A' | 'B') {
+    if (!target) return
+    setPending(option)
+    try {
+      const result = await configApi.departFaculty(target.row.id, option)
+      onDeparted({ ...target.row, is_active: false })
+      setConfirmB(false)
+      onClose()
+      if (result.regenerate) {
+        toast.success(`${target.row.name} deactivated. Re-generate the active term to rebuild the schedule.`)
+        navigate('/generate')
+      } else {
+        toast.success(`${target.row.name} deactivated. ${result.vacated} vacated slots are in Problem Reports for Auto-Fill.`)
+      }
+    } catch (error) {
+      toast.error(errorMessage(error))
+    } finally {
+      setPending(null)
+    }
+  }
+
+  const close = () => {
+    setConfirmB(false)
+    onClose()
+  }
+
+  return (
+    <Modal
+      open={target !== null}
+      title={`Deactivate ${target?.row.name ?? 'teacher'}?`}
+      description={`This teacher has ${target?.slots ?? 0} scheduled slots in the active or future terms.`}
+      onClose={close}
+      busy={pending !== null}
+      size="md"
+      footer={
+        <Button variant="ghost" onClick={close} disabled={pending !== null}>
+          Cancel · keep the teacher active
+        </Button>
+      }
+    >
+      {!confirmB ? (
+        <div className="space-y-3">
+          <button
+            type="button"
+            onClick={() => void depart('A')}
+            disabled={pending !== null}
+            className="w-full rounded-2xl border-2 border-accent bg-accent-soft p-4 text-left transition hover:brightness-105 disabled:opacity-60"
+          >
+            <span className="flex flex-wrap items-center gap-2 font-semibold text-fg">
+              Option A · Unassign only this teacher <Badge tone="accent">Recommended</Badge>
+            </span>
+            <span className="mt-1 block text-sm text-muted">
+              Classes keep their room and time. Each vacated class goes to Problem Reports, where Auto-Fill picks the next qualified teacher.
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirmB(true)}
+            disabled={pending !== null}
+            className="w-full rounded-2xl border border-line p-4 text-left transition hover:bg-surface-2 disabled:opacity-60"
+          >
+            <span className="font-semibold text-fg">Option B · Full re-generate of the active term</span>
+            <span className="mt-1 block text-sm text-muted">Rebuilds the whole active term without this teacher. Locked manual overrides are kept.</span>
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <p className="rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn">
+            <strong>Overwrite confirmation.</strong> Every automated slot of the active term will be rebuilt. Locked manual overrides stay, but this teacher is removed from them
+            and from future-term slots; those classes go to Problem Reports.
+          </p>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" onClick={() => setConfirmB(false)} disabled={pending !== null}>
+              Back
+            </Button>
+            <Button className="h-10! px-4!" onClick={() => void depart('B')} loading={pending === 'B'}>
+              Confirm and re-generate
+            </Button>
+          </div>
+        </div>
+      )}
+    </Modal>
+  )
+}
