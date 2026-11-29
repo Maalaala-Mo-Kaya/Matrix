@@ -1,6 +1,7 @@
 import { IS_TEST } from '@/shared/config'
 import { dashboardSummary, listTerms, selectWorkspaceTerm, type SchoolData } from '../../../../mock-server/school.ts'
-import { SessionExpiredError } from '../errors'
+import { routeConfig } from '../../../../mock-server/configRouter.ts'
+import { ApiError, SessionExpiredError } from '../errors'
 import type { Api, ThemePreference } from '../types'
 import { MOCK_DEV_PASSWORD, MOCK_LOCK_MS, MOCK_MAX_ATTEMPTS, MOCK_RECOVERY_QUESTIONS, MOCK_SCHOOL } from './fixtures'
 
@@ -139,6 +140,16 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       if (!result.ok) throw new Error(result.message)
       if (result.next) writeSchool(result.next)
       return { ...listTerms(result.next ?? school), archivedCount: result.archivedCount }
+    },
+
+    async config(method, path, body) {
+      await wait()
+      requireSession()
+      const school = readSchool()
+      const result = routeConfig(method, path, body, school, () => crypto.randomUUID().slice(0, 10))
+      if (result.next) writeSchool(result.next)
+      if (result.status >= 400) throw new ApiError(result.status, (result.body ?? {}) as Record<string, unknown>)
+      return result.body
     },
 
     async getDashboardSummary() {

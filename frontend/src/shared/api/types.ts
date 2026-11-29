@@ -87,4 +87,12 @@ export interface HubApi {
   getDashboardSummary(): Promise<DashboardSummary>
 }
 
-export type Api = AuthApi & HubApi
+export interface ConfigTransport {
+  /**
+   * Calls /api/config/{path}. Resolves with the JSON body (undefined for 204);
+   * rejects with ApiError (400/404/409) or SessionExpiredError (401).
+   */
+  config(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<unknown>
+}
+
+export type Api = AuthApi & HubApi & ConfigTransport

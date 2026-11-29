@@ -1,4 +1,4 @@
-import { SessionExpiredError } from '../errors'
+import { ApiError, SessionExpiredError } from '../errors'
 import type { Api, DashboardSummary, RecoveryQuestion, Session, TermList, ThemePreference } from '../types'
 
 /**
@@ -144,6 +144,13 @@ export const httpApi: Api = {
 
   async getDashboardSummary() {
     return (await expectJson('GET', '/dashboard/summary')) as DashboardSummary
+  },
+
+  async config(method, path, body) {
+    const result = await request(method, `/config/${path}`, body)
+    if (result.status === 401) throw new SessionExpiredError()
+    if (result.status >= 400) throw new ApiError(result.status, isRecord(result.data) ? result.data : {})
+    return result.status === 204 ? undefined : result.data
   },
 
   async setThemePreference(theme) {

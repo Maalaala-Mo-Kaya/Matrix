@@ -3,27 +3,39 @@ export { Button } from './Button'
 export { buttonClassName, type ButtonVariant } from './buttonStyles'
 export { Card, CardHeader, Skeleton } from './Card'
 export { ConfirmDialog } from './ConfirmDialog'
+export { DataTable, RowButton, type Column } from './DataTable'
+export { Checkbox, CheckboxGroup, Field, INPUT_CLASS, SegmentedChoice, SelectInput, TextArea, TextInput } from './fields'
 export { Logo } from './Logo'
+export { FormModal, Modal } from './Modal'
 export { PasswordInput } from './PasswordInput'
+export { SearchInput } from './SearchInput'
 export { Spinner } from './Spinner'
 export { StrengthMeter } from './StrengthMeter'
 export { TextField, type TextFieldProps } from './TextField'
+export { ToastProvider } from './Toast'
+export { useToast } from './toastContext'
 export {
   AlertTriangleIcon,
   ArchiveIcon,
+  ArrowLeftIcon,
+  ArrowUpIcon,
   BookIcon,
   BoxesIcon,
+  BriefcaseIcon,
   BuildingIcon,
   CalendarIcon,
   CheckIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   CircleXIcon,
+  ClockIcon,
   DoorIcon,
+  DownloadIcon,
   EyeIcon,
   EyeOffIcon,
   GraduationIcon,
   GridIcon,
+  KeyIcon,
   LayersIcon,
   LockIcon,
   LogOutIcon,
@@ -31,9 +43,11 @@ export {
   MonitorIcon,
   MoonIcon,
   NetworkIcon,
+  PlusIcon,
   SlidersIcon,
   SparkIcon,
   SunIcon,
+  UploadIcon,
   UsersIcon,
   XIcon,
 } from './icons'
