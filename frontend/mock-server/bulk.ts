@@ -114,7 +114,7 @@ export function checkCurriculum(input: Input, db: SchoolData) {
     if (byCode) {
       const sameTitle = norm(byCode.title) === norm(v.title)
       if (!sameTitle) {
-        flags.push({ badge: 'Code-Title Mismatch', severity: 'review', message: `${byCode.code} already exists as "${byCode.title}".`, field: 'title' })
+        flags.push({ badge: 'Code-Title Mismatch', severity: 'review', message: `${byCode.code} already exists as "${byCode.title}". Marked reviewed, the row uses that existing subject; to add a new subject, change the code.`, field: 'title' })
       } else {
         const sameUnits = byCode.lecture_units === lec && byCode.lab_units === lab
         const taught = !type || byCode.all_semesters || byCode.semester_type_ids.includes(type.id)

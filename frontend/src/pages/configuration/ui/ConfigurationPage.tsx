@@ -55,7 +55,7 @@ export function ConfigurationPage() {
     <LookupsProvider>
       <div className="mx-auto max-w-7xl space-y-4 sm:space-y-6">
         <nav aria-label="Configuration tabs" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          <ul className="flex min-w-max gap-1 rounded-2xl border border-line bg-surface p-1.5 shadow-card">
+          <ul className="flex min-w-max gap-1 rounded-2xl border border-line bg-surface p-1.5 shadow-card md:min-w-0 md:flex-wrap">
             {TABS.map((tab) => {
               const active = tab.key === current.key
               return (

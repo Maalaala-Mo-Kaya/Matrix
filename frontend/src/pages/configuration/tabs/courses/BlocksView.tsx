@@ -35,12 +35,14 @@ export function BlocksView() {
   const downloadCsv = useScheduleCsv('blocks')
   const [params, setParams] = useSearchParams()
   const courseFilter = params.get('course') ?? ''
-  const [department, setDepartment] = useState(() => data?.courses.find((c) => c.id === courseFilter)?.department_id ?? '')
+  const [pickedDepartment, setDepartment] = useState('')
   const [query, setQuery] = useState('')
   const [severalOpen, setSeveralOpen] = useState(false)
 
   const courses = data?.courses ?? []
   const course = (id: string) => courses.find((c) => c.id === id)
+  // With a course picked, the department filter shows that course's department.
+  const department = pickedDepartment || course(courseFilter)?.department_id || ''
   const program = (courseId: string) => data?.programs.find((p) => p.id === course(courseId)?.program_id)
   const typeName = (id: string) => nameOf(data?.semester_types, id, (t) => t.name)
   const shiftName = (id: string) => nameOf(data?.time_shifts, id, (s) => s.name)

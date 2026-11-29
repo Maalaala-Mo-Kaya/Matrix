@@ -28,7 +28,7 @@ const tone = (badge: string, severity: string): BadgeTone =>
  */
 export function StagingTable({ columns, rows, onEdit, onDelete, onReview, onUseExisting }: StagingTableProps) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-line">
+    <div className="relative overflow-x-auto rounded-xl border border-line">
       <table className="w-full min-w-[60rem] border-collapse text-left text-sm">
         <caption className="sr-only">Uploaded rows to review</caption>
         <thead className="bg-surface-2 text-xs font-semibold tracking-wide text-muted uppercase">

@@ -28,7 +28,7 @@ interface DataTableProps<T> {
 export function DataTable<T>({ columns, rows, rowKey, loading, empty, actions, muted, caption }: DataTableProps<T>) {
   const hide = (c: Column<T>) => (c.hideOnMobile ? 'hidden md:table-cell' : '')
   return (
-    <div className="overflow-x-auto rounded-xl border border-line">
+    <div className="relative overflow-x-auto rounded-xl border border-line">
       <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-surface-2 text-xs font-semibold tracking-wide text-muted uppercase">

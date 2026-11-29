@@ -41,7 +41,10 @@ export function CurriculumUploadView() {
       importBody={() => ({ course_id: courseId, effective_year: Number(year) })}
       onSaved={(s) => {
         reload()
-        toast.success(`Saved ${s.curriculum_rows} curriculum rows and ${s.new_subjects} new subjects${Number(s.skipped) > 0 ? ` (${s.skipped} existing rows skipped)` : ''}.`)
+        const n = (count: number | string, one: string, many: string) => `${count} ${Number(count) === 1 ? one : many}`
+        toast.success(
+          `Saved ${n(s.curriculum_rows, 'curriculum row', 'curriculum rows')} and ${n(s.new_subjects, 'new subject', 'new subjects')}${Number(s.skipped) > 0 ? ` (${n(s.skipped, 'existing row', 'existing rows')} skipped)` : ''}.`,
+        )
       }}
       fileNote="Prospectus image upload (OCR) is planned; for now, save the prospectus table as CSV. Semester headings are matched with each semester type's other words."
       setup={
