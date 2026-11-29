@@ -1,12 +1,13 @@
-import { ThemeProvider } from '@/entities/theme'
-import { Logo } from '@/shared/ui'
+import { BrowserRouter } from 'react-router'
+import { AppProviders } from './providers/AppProviders'
+import { AppRoutes } from './router/AppRoutes'
 
 export function App() {
   return (
-    <ThemeProvider>
-      <main className="flex min-h-screen items-center justify-center">
-        <Logo />
-      </main>
-    </ThemeProvider>
+    <AppProviders>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </AppProviders>
   )
 }
