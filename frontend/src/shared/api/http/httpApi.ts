@@ -1,25 +1,132 @@
-import type { AuthApi } from '../types'
-
-const notImplemented = (): never => {
-  throw new Error('httpApi: not implemented')
-}
+import type { AuthApi, RecoveryQuestion, Session, ThemePreference } from '../types'
 
 /**
- * Planned REST contract (Phase 1 backend):
- *   GET  /api/auth/session             -> getSession
- *   POST /api/auth/login               -> login
- *   POST /api/auth/logout              -> logout
- *   GET  /api/auth/recovery/questions  -> getRecoveryQuestions
- *   POST /api/auth/recovery/verify     -> verifyRecoveryAnswers
- *   POST /api/auth/recovery/reset      -> resetPassword
- *   PUT  /api/preferences/theme        -> setThemePreference
+ * REST contract (served by mock-server/ under `npm run dev`, later by FastAPI):
+ *   GET  /api/auth/session             -> getSession            200 { authenticated, theme }
+ *   POST /api/auth/login               -> login                 200 { ok: true } + HttpOnly cookie | 401 { ok: false, code: 'E1.1' }
+ *   POST /api/auth/logout              -> logout                204
+ *   GET  /api/auth/recovery/questions  -> getRecoveryQuestions  200 { questions: [{ id, text }], lockedUntil }
+ *   POST /api/auth/recovery/verify     -> verifyRecoveryAnswers 200 { ok: true, resetToken } | 401 { ok: false, attemptsLeft, lockedUntil }
+ *   POST /api/auth/recovery/reset      -> resetPassword         200 { ok: true } | 400 { ok: false, message }
+ *   PUT  /api/preferences/theme        -> setThemePreference    204 | 401 without a session | 400 bad value
  */
+const API_BASE = '/api'
+
+interface JsonResponse {
+  status: number
+  data: unknown
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isThemePreference = (value: unknown): value is ThemePreference =>
+  value === 'system' || value === 'light' || value === 'dark'
+
+const messageOf = (data: unknown): string | null =>
+  isRecord(data) && typeof data.message === 'string' ? data.message : null
+
+async function request(method: string, path: string, body?: unknown): Promise<JsonResponse> {
+  const label = `${method} ${API_BASE}${path}`
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      method,
+      credentials: 'same-origin',
+      headers:
+        body === undefined
+          ? { Accept: 'application/json' }
+          : { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch (error) {
+    throw new Error(`Could not reach the server (${label}). Check your connection and try again.`, {
+      cause: error,
+    })
+  }
+
+  const data: unknown = response.status === 204 ? null : await response.json().catch(() => null)
+  if (response.status >= 500) {
+    throw new Error(`The server failed to handle ${label} (HTTP ${response.status}). Try again shortly.`)
+  }
+  return { status: response.status, data }
+}
+
+const unexpected = (path: string, { status, data }: JsonResponse): Error =>
+  new Error(messageOf(data) ?? `Unexpected response from ${API_BASE}${path} (HTTP ${status}).`)
+
+const lockedUntilOf = (data: Record<string, unknown>): string | null =>
+  typeof data.lockedUntil === 'string' ? data.lockedUntil : null
+
 export const httpApi: AuthApi = {
-  getSession: notImplemented,
-  login: notImplemented,
-  logout: notImplemented,
-  getRecoveryQuestions: notImplemented,
-  verifyRecoveryAnswers: notImplemented,
-  resetPassword: notImplemented,
-  setThemePreference: notImplemented,
+  async getSession(): Promise<Session> {
+    const path = '/auth/session'
+    const result = await request('GET', path)
+    if (result.status !== 200 || !isRecord(result.data)) throw unexpected(path, result)
+    return {
+      authenticated: result.data.authenticated === true,
+      theme: isThemePreference(result.data.theme) ? result.data.theme : null,
+    }
+  },
+
+  async login(password) {
+    const path = '/auth/login'
+    const result = await request('POST', path, { password })
+    if (result.status === 200) return { ok: true }
+    if (result.status === 401) return { ok: false, code: 'E1.1' }
+    throw unexpected(path, result)
+  },
+
+  async logout() {
+    const path = '/auth/logout'
+    const result = await request('POST', path)
+    if (result.status !== 204 && result.status !== 200) throw unexpected(path, result)
+  },
+
+  async getRecoveryQuestions() {
+    const path = '/auth/recovery/questions'
+    const result = await request('GET', path)
+    if (result.status !== 200 || !isRecord(result.data) || !Array.isArray(result.data.questions)) {
+      throw unexpected(path, result)
+    }
+    const questions: RecoveryQuestion[] = result.data.questions
+      .filter(isRecord)
+      .map((q) => ({ id: String(q.id), text: String(q.text) }))
+    return { questions, lockedUntil: lockedUntilOf(result.data) }
+  },
+
+  async verifyRecoveryAnswers(answers) {
+    const path = '/auth/recovery/verify'
+    const result = await request('POST', path, { answers })
+    const { data } = result
+    if (result.status === 200 && isRecord(data) && typeof data.resetToken === 'string') {
+      return { ok: true, resetToken: data.resetToken }
+    }
+    if (result.status === 401 && isRecord(data)) {
+      return {
+        ok: false,
+        attemptsLeft: typeof data.attemptsLeft === 'number' ? data.attemptsLeft : 0,
+        lockedUntil: lockedUntilOf(data),
+      }
+    }
+    throw unexpected(path, result)
+  },
+
+  async resetPassword(resetToken, newPassword) {
+    const path = '/auth/recovery/reset'
+    const result = await request('POST', path, { resetToken, newPassword })
+    if (result.status === 200) return { ok: true }
+    if (result.status === 400) {
+      return { ok: false, message: messageOf(result.data) ?? 'The password could not be reset. Start again.' }
+    }
+    throw unexpected(path, result)
+  },
+
+  async setThemePreference(theme) {
+    const path = '/preferences/theme'
+    const result = await request('PUT', path, { theme })
+    if (result.status === 204 || result.status === 200) return
+    if (result.status === 401) throw new Error('Not authenticated')
+    throw unexpected(path, result)
+  },
 }

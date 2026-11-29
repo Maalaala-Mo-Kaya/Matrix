@@ -1,0 +1,30 @@
+{
+  "_comment": "DEV ONLY. Plain-text development values for the Vite mock API (npm run dev). The real backend stores only hashes of the password and answers. Edit db.json for live changes, or edit this seed and run npm run mockdb:reset.",
+  "admin_account": {
+    "password": "Sched-Dev-2026",
+    "theme": null
+  },
+  "security_questions": [
+    {
+      "id": "q-school-name",
+      "text": "What is the name of the school?",
+      "answer": "Northfield Academy"
+    },
+    {
+      "id": "q-campus-city",
+      "text": "In which city is the main campus?",
+      "answer": "Springfield"
+    },
+    {
+      "id": "q-founded-year",
+      "text": "In what year was the school founded?",
+      "answer": "1987"
+    }
+  ],
+  "recovery_state": {
+    "attempts": 0,
+    "locked_until": null
+  },
+  "sessions": [],
+  "reset_tokens": []
+}
