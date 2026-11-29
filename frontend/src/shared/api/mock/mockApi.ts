@@ -115,4 +115,5 @@ export function createMockApi(options: MockApiOptions = {}): AuthApi {
   }
 }
 
-export const mockApi: AuthApi = createMockApi()
+// Marked pure so production builds (which use httpApi) can drop the mock and its dev fixtures.
+export const mockApi: AuthApi = /* @__PURE__ */ createMockApi()

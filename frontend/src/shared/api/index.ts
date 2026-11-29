@@ -5,5 +5,5 @@ import type { AuthApi } from './types'
 
 export type * from './types'
 
-/** The single API adapter the app uses. Set VITE_API_MODE=http to switch to the real backend. */
+/** The single API adapter the app uses. API_MODE (@/shared/config) picks it. */
 export const api: AuthApi = API_MODE === 'http' ? httpApi : mockApi

@@ -1,13 +1,19 @@
 // DEV ONLY: development password and default recovery questions for the mock API.
-// The real backend owns this data. Never log or print these values.
+// Single source of truth: mock-server/seed.json, which also seeds the Vite dev
+// API's db.json. The real backend owns this data. Never log or print these values.
+import seed from '../../../../mock-server/seed.json'
 
-export const MOCK_DEV_PASSWORD = 'Sched-Dev-2026'
+type SeedQuestion = { id: string; text: string; answer: string }
 
-export const MOCK_RECOVERY_QUESTIONS: readonly { id: string; text: string; answer: string }[] = [
-  { id: 'q-school-name', text: 'What is the name of the school?', answer: 'Northfield Academy' },
-  { id: 'q-campus-city', text: 'In which city is the main campus?', answer: 'Springfield' },
-  { id: 'q-founded-year', text: 'In what year was the school founded?', answer: '1987' },
-]
+// Values are read through /* @__PURE__ */ calls so production builds, which use
+// httpApi, tree-shake the seed (and its plain-text dev values) out of the bundle.
+const readPassword = (): string => seed.admin_account.password
+const readQuestions = (): readonly SeedQuestion[] =>
+  seed.security_questions.map(({ id, text, answer }) => ({ id, text, answer }))
+
+export const MOCK_DEV_PASSWORD: string = /* @__PURE__ */ readPassword()
+
+export const MOCK_RECOVERY_QUESTIONS: readonly SeedQuestion[] = /* @__PURE__ */ readQuestions()
 
 export const MOCK_MAX_ATTEMPTS = 3
 export const MOCK_LOCK_MS = 5 * 60 * 1000

@@ -1,6 +1,14 @@
 export type ApiMode = 'mock' | 'http'
 
-export const API_MODE: ApiMode = import.meta.env.VITE_API_MODE === 'http' ? 'http' : 'mock'
-
 /** True while running under Vitest. */
 export const IS_TEST = import.meta.env.MODE === 'test'
+
+const requestedMode: unknown = import.meta.env.VITE_API_MODE
+
+/**
+ * VITE_API_MODE=mock|http wins when set. Otherwise Vitest uses the in-browser
+ * localStorage mock, and everything else uses the HTTP adapter. Under
+ * `npm run dev` that adapter talks to the file-backed mock server in mock-server/.
+ */
+export const API_MODE: ApiMode =
+  requestedMode === 'mock' || requestedMode === 'http' ? requestedMode : IS_TEST ? 'mock' : 'http'

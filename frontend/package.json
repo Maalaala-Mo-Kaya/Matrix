@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test": "vitest run",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "mockdb:reset": "node mock-server/reset.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
