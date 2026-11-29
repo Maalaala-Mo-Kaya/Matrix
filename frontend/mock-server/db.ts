@@ -7,7 +7,7 @@
 import { randomBytes } from 'node:crypto'
 import { readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { parseDb, type Db } from './schema.ts'
+import { missingSchoolKeys, parseDb, type Db } from './schema.ts'
 
 export interface DbPaths {
   seedPath: string
@@ -25,24 +25,26 @@ const RENAME_RETRY_DELAY_MS = 20
 const isMissingFile = (error: unknown) =>
   error instanceof Error && (error as NodeJS.ErrnoException).code === 'ENOENT'
 
-async function readJson(path: string): Promise<Db> {
+async function readRaw(path: string): Promise<unknown> {
   const text = await readFile(path, 'utf8')
-  let raw: unknown
   try {
-    raw = JSON.parse(text)
+    return JSON.parse(text)
   } catch (error) {
     // The parser message can quote nearby text, which may be a dev secret, so it is not repeated.
     throw new Error(`${path} is not valid JSON. Fix it or run npm run mockdb:reset.`, { cause: error })
   }
+}
+
+function parseAt(path: string, raw: unknown, fallback: Db | null = null): Db {
   try {
-    return parseDb(raw)
+    return parseDb(raw, fallback)
   } catch (error) {
     throw new Error(`${path} is malformed: ${(error as Error).message}`, { cause: error })
   }
 }
 
-export function loadSeed(paths: DbPaths = DEFAULT_DB_PATHS): Promise<Db> {
-  return readJson(paths.seedPath)
+export async function loadSeed(paths: DbPaths = DEFAULT_DB_PATHS): Promise<Db> {
+  return parseAt(paths.seedPath, await readRaw(paths.seedPath))
 }
 
 /** Writes db.json atomically: temp file in the same folder, then rename over the target. */
@@ -65,16 +67,26 @@ export async function saveDb(db: Db, paths: DbPaths = DEFAULT_DB_PATHS): Promise
   }
 }
 
-/** Reads db.json, creating it from seed.json when it does not exist yet. */
+/**
+ * Reads db.json, creating it from seed.json when it does not exist yet. A
+ * db.json from before a table was added gets that table from the seed (and is
+ * saved), so existing logins and passwords survive the upgrade.
+ */
 export async function loadDb(paths: DbPaths = DEFAULT_DB_PATHS): Promise<Db> {
+  let raw: unknown
   try {
-    return await readJson(paths.dbPath)
+    raw = await readRaw(paths.dbPath)
   } catch (error) {
     if (!isMissingFile(error)) throw error
     const seed = await loadSeed(paths)
     await saveDb(seed, paths)
     return seed
   }
+
+  if (missingSchoolKeys(raw).length === 0) return parseAt(paths.dbPath, raw)
+  const upgraded = parseAt(paths.dbPath, raw, await loadSeed(paths))
+  await saveDb(upgraded, paths)
+  return upgraded
 }
 
 /** Copies seed.json over db.json. */

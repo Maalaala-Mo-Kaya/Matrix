@@ -26,5 +26,820 @@
     "locked_until": null
   },
   "sessions": [],
-  "reset_tokens": []
+  "reset_tokens": [],
+  "semester_types": [
+    {
+      "id": "st-1",
+      "name": "1st Semester",
+      "code": "1",
+      "sort_order": 1,
+      "is_active": true
+    },
+    {
+      "id": "st-2",
+      "name": "2nd Semester",
+      "code": "2",
+      "sort_order": 2,
+      "is_active": true
+    },
+    {
+      "id": "st-s",
+      "name": "Summer",
+      "code": "S",
+      "sort_order": 3,
+      "is_active": true
+    }
+  ],
+  "academic_terms": [
+    {
+      "id": "t-2024-1",
+      "academic_year": "2024-2025",
+      "semester_type_id": "st-1",
+      "is_archived": true
+    },
+    {
+      "id": "t-2024-2",
+      "academic_year": "2024-2025",
+      "semester_type_id": "st-2",
+      "is_archived": true
+    },
+    {
+      "id": "t-2025-1",
+      "academic_year": "2025-2026",
+      "semester_type_id": "st-1",
+      "is_archived": false
+    }
+  ],
+  "workspace": {
+    "term_id": "t-2025-1"
+  },
+  "departments": [
+    {
+      "id": "d-ccs",
+      "name": "College of Computer Studies",
+      "is_active": true
+    },
+    {
+      "id": "d-cba",
+      "name": "College of Business and Accountancy",
+      "is_active": true
+    },
+    {
+      "id": "d-shs",
+      "name": "Senior High School",
+      "is_active": true
+    },
+    {
+      "id": "d-tesda",
+      "name": "TESDA Programs",
+      "is_active": true
+    }
+  ],
+  "programs": [
+    {
+      "id": "p-shs",
+      "name": "SHS",
+      "min_year": 11,
+      "max_year": 12
+    },
+    {
+      "id": "p-college",
+      "name": "College",
+      "min_year": 1,
+      "max_year": 4
+    },
+    {
+      "id": "p-tesda",
+      "name": "TESDA",
+      "min_year": 1,
+      "max_year": 3
+    }
+  ],
+  "courses": [
+    {
+      "id": "c-bsit",
+      "code": "BSIT",
+      "name": "BS Information Technology",
+      "department_id": "d-ccs",
+      "program_id": "p-college",
+      "is_active": true
+    },
+    {
+      "id": "c-bscs",
+      "code": "BSCS",
+      "name": "BS Computer Science",
+      "department_id": "d-ccs",
+      "program_id": "p-college",
+      "is_active": true
+    },
+    {
+      "id": "c-bsba",
+      "code": "BSBA",
+      "name": "BS Business Administration",
+      "department_id": "d-cba",
+      "program_id": "p-college",
+      "is_active": true
+    },
+    {
+      "id": "c-ict",
+      "code": "ICT",
+      "name": "SHS ICT Strand",
+      "department_id": "d-shs",
+      "program_id": "p-shs",
+      "is_active": true
+    },
+    {
+      "id": "c-abm",
+      "code": "ABM",
+      "name": "SHS ABM Strand",
+      "department_id": "d-shs",
+      "program_id": "p-shs",
+      "is_active": true
+    },
+    {
+      "id": "c-css",
+      "code": "CSS",
+      "name": "Computer Systems Servicing NC II",
+      "department_id": "d-tesda",
+      "program_id": "p-tesda",
+      "is_active": true
+    }
+  ],
+  "blocks": [
+    {
+      "id": "b-bsit11a",
+      "course_id": "c-bsit",
+      "year_level": 1,
+      "semester_type_id": "st-1",
+      "letter": "A",
+      "name": "BSIT11A",
+      "headcount": 42,
+      "merge_eligible": false,
+      "is_active": true
+    },
+    {
+      "id": "b-bsit11b",
+      "course_id": "c-bsit",
+      "year_level": 1,
+      "semester_type_id": "st-1",
+      "letter": "B",
+      "name": "BSIT11B",
+      "headcount": 38,
+      "merge_eligible": false,
+      "is_active": true
+    },
+    {
+      "id": "b-bsit21a",
+      "course_id": "c-bsit",
+      "year_level": 2,
+      "semester_type_id": "st-1",
+      "letter": "A",
+      "name": "BSIT21A",
+      "headcount": 40,
+      "merge_eligible": false,
+      "is_active": true
+    },
+    {
+      "id": "b-bsit21b",
+      "course_id": "c-bsit",
+      "year_level": 2,
+      "semester_type_id": "st-1",
+      "letter": "B",
+      "name": "BSIT21B",
+      "headcount": null,
+      "merge_eligible": false,
+      "is_active": true
+    },
+    {
+      "id": "b-bsit31a",
+      "course_id": "c-bsit",
+      "year_level": 3,
+      "semester_type_id": "st-1",
+      "letter": "A",
+      "name": "BSIT31A",
+      "headcount": 33,
+      "merge_eligible": false,
+      "is_active": true
+    },
+    {
+      "id": "b-bsit41a",
+      "course_id": "c-bsit",
+      "year_level": 4,
+      "semester_type_id": "st-1",
+      "letter": "A",
+      "name": "BSIT41A",
+      "headcount": 36,
+      "merge_eligible": false,
+      "is_active": true
+    },
+    {
+      "id": "b-bscs11a",
+      "course_id": "c-bscs",
+      "year_level": 1,
+      "semester_type_id": "st-1",
+      "letter": "A",
+      "name": "BSCS11A",
+      "headcount": 30,
+      "merge_eligible": false,
+      "is_active": true
+    },
+    {
+      "id": "b-bscs21a",
+      "course_id": "c-bscs",
+      "year_level": 2,
+      "semester_type_id": "st-1",
+      "letter": "A",
+      "name": "BSCS21A",
+      "headcount": 45,
+      "merge_eligible": false,
+      "is_active": true
+    },
+    {
+      "id": "b-bsba11a",
+      "course_id": "c-bsba",
+      "year_level": 1,
+      "semester_type_id": "st-1",
+      "letter": "A",
+      "name": "BSBA11A",
+      "headcount": 39,
+      "merge_eligible": false,
+      "is_active": true
+    },
+    {
+      "id": "b-bsba21a",
+      "course_id": "c-bsba",
+      "year_level": 2,
+      "semester_type_id": "st-1",
+      "letter": "A",
+      "name": "BSBA21A",
+      "headcount": 41,
+      "merge_eligible": false,
+      "is_active": true
+    },
+    {
+      "id": "b-bsba31a",
+      "course_id": "c-bsba",
+      "year_level": 3,
+      "semester_type_id": "st-1",
+      "letter": "A",
+      "name": "BSBA31A",
+      "headcount": 44,
+      "merge_eligible": false,
+      "is_active": true
+    },
+    {
+      "id": "b-ict111a",
+      "course_id": "c-ict",
+      "year_level": 11,
+      "semester_type_id": "st-1",
+      "letter": "A",
+      "name": "ICT111A",
+      "headcount": 40,
+      "merge_eligible": false,
+      "is_active": true
+    },
+    {
+      "id": "b-ict111b",
+      "course_id": "c-ict",
+      "year_level": 11,
+      "semester_type_id": "st-1",
+      "letter": "B",
+      "name": "ICT111B",
+      "headcount": 37,
+      "merge_eligible": false,
+      "is_active": true
+    },
+    {
+      "id": "b-ict121a",
+      "course_id": "c-ict",
+      "year_level": 12,
+      "semester_type_id": "st-1",
+      "letter": "A",
+      "name": "ICT121A",
+      "headcount": 36,
+      "merge_eligible": false,
+      "is_active": true
+    },
+    {
+      "id": "b-ict121b",
+      "course_id": "c-ict",
+      "year_level": 12,
+      "semester_type_id": "st-1",
+      "letter": "B",
+      "name": "ICT121B",
+      "headcount": 28,
+      "merge_eligible": false,
+      "is_active": true
+    },
+    {
+      "id": "b-abm111a",
+      "course_id": "c-abm",
+      "year_level": 11,
+      "semester_type_id": "st-1",
+      "letter": "A",
+      "name": "ABM111A",
+      "headcount": 31,
+      "merge_eligible": false,
+      "is_active": true
+    },
+    {
+      "id": "b-abm121a",
+      "course_id": "c-abm",
+      "year_level": 12,
+      "semester_type_id": "st-1",
+      "letter": "A",
+      "name": "ABM121A",
+      "headcount": 25,
+      "merge_eligible": false,
+      "is_active": true
+    },
+    {
+      "id": "b-css11a",
+      "course_id": "c-css",
+      "year_level": 1,
+      "semester_type_id": "st-1",
+      "letter": "A",
+      "name": "CSS11A",
+      "headcount": 42,
+      "merge_eligible": false,
+      "is_active": true
+    }
+  ],
+  "buildings": [
+    {
+      "id": "bld-main",
+      "name": "Main Building"
+    },
+    {
+      "id": "bld-annex",
+      "name": "Annex Building"
+    },
+    {
+      "id": "bld-ws",
+      "name": "TESDA Workshop"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "r-1",
+      "building_id": "bld-main",
+      "name": "M101",
+      "room_type": "Lecture",
+      "capacity": 45,
+      "is_active": true
+    },
+    {
+      "id": "r-2",
+      "building_id": "bld-main",
+      "name": "M102",
+      "room_type": "Lecture",
+      "capacity": 45,
+      "is_active": true
+    },
+    {
+      "id": "r-3",
+      "building_id": "bld-main",
+      "name": "M103",
+      "room_type": "Lecture",
+      "capacity": 45,
+      "is_active": true
+    },
+    {
+      "id": "r-4",
+      "building_id": "bld-main",
+      "name": "M104",
+      "room_type": "Lecture",
+      "capacity": 45,
+      "is_active": true
+    },
+    {
+      "id": "r-5",
+      "building_id": "bld-main",
+      "name": "M105",
+      "room_type": "Lecture",
+      "capacity": 45,
+      "is_active": true
+    },
+    {
+      "id": "r-6",
+      "building_id": "bld-main",
+      "name": "M106",
+      "room_type": "Lecture",
+      "capacity": 45,
+      "is_active": true
+    },
+    {
+      "id": "r-7",
+      "building_id": "bld-main",
+      "name": "M107",
+      "room_type": "Computer Lab",
+      "capacity": 40,
+      "is_active": true
+    },
+    {
+      "id": "r-8",
+      "building_id": "bld-main",
+      "name": "M108",
+      "room_type": "Computer Lab",
+      "capacity": 40,
+      "is_active": true
+    },
+    {
+      "id": "r-9",
+      "building_id": "bld-main",
+      "name": "M109",
+      "room_type": "Computer Lab",
+      "capacity": 40,
+      "is_active": true
+    },
+    {
+      "id": "r-10",
+      "building_id": "bld-annex",
+      "name": "A110",
+      "room_type": "Lecture",
+      "capacity": 40,
+      "is_active": true
+    },
+    {
+      "id": "r-11",
+      "building_id": "bld-annex",
+      "name": "A111",
+      "room_type": "Lecture",
+      "capacity": 40,
+      "is_active": true
+    },
+    {
+      "id": "r-12",
+      "building_id": "bld-annex",
+      "name": "A112",
+      "room_type": "Lecture",
+      "capacity": 40,
+      "is_active": true
+    },
+    {
+      "id": "r-13",
+      "building_id": "bld-ws",
+      "name": "W113",
+      "room_type": "Workshop",
+      "capacity": 30,
+      "is_active": true
+    },
+    {
+      "id": "r-14",
+      "building_id": "bld-ws",
+      "name": "W114",
+      "room_type": "Workshop",
+      "capacity": 30,
+      "is_active": false
+    }
+  ],
+  "subjects": [
+    {
+      "id": "s-it101",
+      "code": "IT101",
+      "title": "Introduction to Computing",
+      "is_active": true
+    },
+    {
+      "id": "s-it102",
+      "code": "IT102",
+      "title": "Computer Programming 1",
+      "is_active": true
+    },
+    {
+      "id": "s-it201",
+      "code": "IT201",
+      "title": "Data Structures and Algorithms",
+      "is_active": true
+    },
+    {
+      "id": "s-it202",
+      "code": "IT202",
+      "title": "Object-Oriented Programming",
+      "is_active": true
+    },
+    {
+      "id": "s-it301",
+      "code": "IT301",
+      "title": "Database Management Systems",
+      "is_active": true
+    },
+    {
+      "id": "s-it302",
+      "code": "IT302",
+      "title": "Web Systems and Technologies",
+      "is_active": true
+    },
+    {
+      "id": "s-it401",
+      "code": "IT401",
+      "title": "Capstone Project 1",
+      "is_active": true
+    },
+    {
+      "id": "s-cs101",
+      "code": "CS101",
+      "title": "Discrete Mathematics",
+      "is_active": true
+    },
+    {
+      "id": "s-cs201",
+      "code": "CS201",
+      "title": "Computer Organization",
+      "is_active": true
+    },
+    {
+      "id": "s-ba101",
+      "code": "BA101",
+      "title": "Principles of Management",
+      "is_active": true
+    },
+    {
+      "id": "s-ba102",
+      "code": "BA102",
+      "title": "Basic Accounting",
+      "is_active": true
+    },
+    {
+      "id": "s-ba201",
+      "code": "BA201",
+      "title": "Marketing Management",
+      "is_active": true
+    },
+    {
+      "id": "s-ge101",
+      "code": "GE101",
+      "title": "Purposive Communication",
+      "is_active": true
+    },
+    {
+      "id": "s-ge102",
+      "code": "GE102",
+      "title": "Mathematics in the Modern World",
+      "is_active": true
+    },
+    {
+      "id": "s-pe101",
+      "code": "PE101",
+      "title": "Physical Education 1",
+      "is_active": true
+    },
+    {
+      "id": "s-shs-ict1",
+      "code": "SHS-ICT1",
+      "title": "Computer Programming (SHS)",
+      "is_active": true
+    },
+    {
+      "id": "s-shs-abm1",
+      "code": "SHS-ABM1",
+      "title": "Fundamentals of ABM",
+      "is_active": true
+    },
+    {
+      "id": "s-shs-core1",
+      "code": "SHS-CORE1",
+      "title": "Oral Communication",
+      "is_active": true
+    },
+    {
+      "id": "s-css-1",
+      "code": "CSS-1",
+      "title": "Install and Configure Computer Systems",
+      "is_active": true
+    }
+  ],
+  "curriculum": [
+    {
+      "id": "cur-1",
+      "course_id": "c-bsit",
+      "subject_id": "s-it101"
+    },
+    {
+      "id": "cur-2",
+      "course_id": "c-bsit",
+      "subject_id": "s-it102"
+    },
+    {
+      "id": "cur-3",
+      "course_id": "c-bsit",
+      "subject_id": "s-ge101"
+    },
+    {
+      "id": "cur-4",
+      "course_id": "c-bsit",
+      "subject_id": "s-ge102"
+    },
+    {
+      "id": "cur-5",
+      "course_id": "c-bsit",
+      "subject_id": "s-pe101"
+    },
+    {
+      "id": "cur-6",
+      "course_id": "c-bsit",
+      "subject_id": "s-it201"
+    },
+    {
+      "id": "cur-7",
+      "course_id": "c-bsit",
+      "subject_id": "s-it202"
+    },
+    {
+      "id": "cur-8",
+      "course_id": "c-bsit",
+      "subject_id": "s-it301"
+    },
+    {
+      "id": "cur-9",
+      "course_id": "c-bsit",
+      "subject_id": "s-it302"
+    },
+    {
+      "id": "cur-10",
+      "course_id": "c-bsit",
+      "subject_id": "s-it401"
+    },
+    {
+      "id": "cur-11",
+      "course_id": "c-bscs",
+      "subject_id": "s-it101"
+    },
+    {
+      "id": "cur-12",
+      "course_id": "c-bscs",
+      "subject_id": "s-cs101"
+    },
+    {
+      "id": "cur-13",
+      "course_id": "c-bscs",
+      "subject_id": "s-ge101"
+    },
+    {
+      "id": "cur-14",
+      "course_id": "c-bscs",
+      "subject_id": "s-cs201"
+    },
+    {
+      "id": "cur-15",
+      "course_id": "c-bscs",
+      "subject_id": "s-it202"
+    },
+    {
+      "id": "cur-16",
+      "course_id": "c-bsba",
+      "subject_id": "s-ba101"
+    },
+    {
+      "id": "cur-17",
+      "course_id": "c-bsba",
+      "subject_id": "s-ba102"
+    },
+    {
+      "id": "cur-18",
+      "course_id": "c-bsba",
+      "subject_id": "s-ge101"
+    },
+    {
+      "id": "cur-19",
+      "course_id": "c-bsba",
+      "subject_id": "s-ba201"
+    },
+    {
+      "id": "cur-20",
+      "course_id": "c-ict",
+      "subject_id": "s-shs-ict1"
+    },
+    {
+      "id": "cur-21",
+      "course_id": "c-ict",
+      "subject_id": "s-shs-core1"
+    },
+    {
+      "id": "cur-22",
+      "course_id": "c-abm",
+      "subject_id": "s-shs-abm1"
+    },
+    {
+      "id": "cur-23",
+      "course_id": "c-abm",
+      "subject_id": "s-shs-core1"
+    }
+  ],
+  "employment_types": [
+    {
+      "id": "e-full",
+      "name": "Regular / Full-Time",
+      "min_units": 18,
+      "max_units": 24
+    },
+    {
+      "id": "e-part",
+      "name": "Part-Time",
+      "min_units": 0,
+      "max_units": 12
+    }
+  ],
+  "faculties": [
+    {
+      "id": "f-1",
+      "name": "Maria Santos",
+      "department_id": "d-ccs",
+      "employment_type_id": "e-full",
+      "is_active": true
+    },
+    {
+      "id": "f-2",
+      "name": "Jose Reyes",
+      "department_id": "d-ccs",
+      "employment_type_id": "e-full",
+      "is_active": true
+    },
+    {
+      "id": "f-3",
+      "name": "Ana Villanueva",
+      "department_id": "d-ccs",
+      "employment_type_id": "e-part",
+      "is_active": true
+    },
+    {
+      "id": "f-4",
+      "name": "Carlo Mendoza",
+      "department_id": "d-ccs",
+      "employment_type_id": "e-full",
+      "is_active": true
+    },
+    {
+      "id": "f-5",
+      "name": "Liza Fernandez",
+      "department_id": "d-cba",
+      "employment_type_id": "e-full",
+      "is_active": true
+    },
+    {
+      "id": "f-6",
+      "name": "Ramon Cruz",
+      "department_id": "d-cba",
+      "employment_type_id": "e-part",
+      "is_active": true
+    },
+    {
+      "id": "f-7",
+      "name": "Grace Tan",
+      "department_id": "d-shs",
+      "employment_type_id": "e-full",
+      "is_active": true
+    },
+    {
+      "id": "f-8",
+      "name": "Mark Aquino",
+      "department_id": "d-shs",
+      "employment_type_id": "e-full",
+      "is_active": true
+    },
+    {
+      "id": "f-9",
+      "name": "Joy Navarro",
+      "department_id": "d-shs",
+      "employment_type_id": "e-part",
+      "is_active": true
+    },
+    {
+      "id": "f-10",
+      "name": "Ben Ramos",
+      "department_id": "d-tesda",
+      "employment_type_id": "e-full",
+      "is_active": true
+    },
+    {
+      "id": "f-11",
+      "name": "Kristine Lim",
+      "department_id": "d-tesda",
+      "employment_type_id": "e-part",
+      "is_active": true
+    },
+    {
+      "id": "f-12",
+      "name": "Paolo Garcia",
+      "department_id": null,
+      "employment_type_id": null,
+      "is_active": true
+    },
+    {
+      "id": "f-13",
+      "name": "Elena Bautista",
+      "department_id": "d-ccs",
+      "employment_type_id": "e-full",
+      "is_active": false
+    },
+    {
+      "id": "f-14",
+      "name": "Victor Uy",
+      "department_id": "d-cba",
+      "employment_type_id": "e-full",
+      "is_active": true
+    }
+  ],
+  "schedule_entries": [],
+  "schedule_exceptions": []
 }

@@ -2,6 +2,8 @@ import { Navigate, Route, Routes } from 'react-router'
 import { DashboardPage } from '@/pages/dashboard'
 import { ForgotPasswordPage } from '@/pages/forgot-password'
 import { LoginPage } from '@/pages/login'
+import { ArchivesPage, ConfigurationPage, GeneratePage, ProblemReportsPage } from '@/pages/section-placeholder'
+import { AppShell } from '@/widgets/app-shell'
 import { PublicOnly, RequireAuth } from './guards'
 
 export function AppRoutes() {
@@ -12,7 +14,13 @@ export function AppRoutes() {
       </Route>
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route element={<RequireAuth />}>
-        <Route path="/" element={<DashboardPage />} />
+        <Route element={<AppShell />}>
+          <Route path="/" element={<DashboardPage />} />
+          <Route path="/configuration" element={<ConfigurationPage />} />
+          <Route path="/generate" element={<GeneratePage />} />
+          <Route path="/problems" element={<ProblemReportsPage />} />
+          <Route path="/archives" element={<ArchivesPage />} />
+        </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

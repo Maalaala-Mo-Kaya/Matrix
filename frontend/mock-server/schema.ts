@@ -2,6 +2,8 @@
 // It mirrors the tables the FastAPI backend will own. The real backend stores
 // hashes; this mock keeps plain-text values so developers can read and edit them.
 
+import { SCHOOL_KEYS, type SchoolData } from './school.ts'
+
 export type ThemePreference = 'system' | 'light' | 'dark'
 
 export interface AdminAccountRow {
@@ -33,7 +35,7 @@ export interface ResetTokenRow {
   expires_at: string
 }
 
-export interface Db {
+export interface Db extends SchoolData {
   _comment?: string
   admin_account: AdminAccountRow
   security_questions: SecurityQuestionRow[]
@@ -57,11 +59,53 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const isString = (value: unknown): value is string => typeof value === 'string'
 
+export const EMPTY_SCHOOL: SchoolData = {
+  semester_types: [],
+  academic_terms: [],
+  workspace: { term_id: null },
+  departments: [],
+  programs: [],
+  courses: [],
+  blocks: [],
+  buildings: [],
+  rooms: [],
+  subjects: [],
+  curriculum: [],
+  employment_types: [],
+  faculties: [],
+  schedule_entries: [],
+  schedule_exceptions: [],
+}
+
+/** Names of school tables the raw file lacks (an older db.json from before the Dashboard Hub). */
+export function missingSchoolKeys(raw: unknown): (keyof SchoolData)[] {
+  if (!isRecord(raw)) return [...SCHOOL_KEYS]
+  return SCHOOL_KEYS.filter((key) => !(key in raw))
+}
+
+/**
+ * The school tables of a raw file. They are dev sample data, so each table is
+ * only checked for the right container type; a missing one comes from
+ * `fallback` (the seed), or is empty.
+ */
+function parseSchool(raw: Record<string, unknown>, fallback: SchoolData | null): SchoolData {
+  const base = fallback ?? EMPTY_SCHOOL
+  const pick = <K extends keyof SchoolData>(key: K): SchoolData[K] => {
+    const value = raw[key]
+    if (key === 'workspace') {
+      return (isRecord(value) && (value.term_id === null || isString(value.term_id)) ? value : base[key]) as SchoolData[K]
+    }
+    return (Array.isArray(value) ? value : base[key]) as SchoolData[K]
+  }
+  return Object.fromEntries(SCHOOL_KEYS.map((key) => [key, pick(key)])) as unknown as SchoolData
+}
+
 /**
  * Validates a parsed db.json (which developers may edit by hand) and returns a
- * well-formed Db. Throws an Error naming the first broken field.
+ * well-formed Db. Throws an Error naming the first broken field. School tables
+ * the file lacks are taken from `fallback` (the seed) when given.
  */
-export function parseDb(raw: unknown): Db {
+export function parseDb(raw: unknown, fallback: SchoolData | null = null): Db {
   if (!isRecord(raw)) throw new Error('the top level must be a JSON object')
 
   const account = raw.admin_account
@@ -83,6 +127,7 @@ export function parseDb(raw: unknown): Db {
 
   return {
     ...(isString(raw._comment) ? { _comment: raw._comment } : {}),
+    ...parseSchool(raw, fallback),
     admin_account: {
       password: account.password,
       theme: isThemePreference(account.theme) ? account.theme : null,

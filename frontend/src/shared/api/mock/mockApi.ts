@@ -1,6 +1,8 @@
 import { IS_TEST } from '@/shared/config'
-import type { AuthApi, ThemePreference } from '../types'
-import { MOCK_DEV_PASSWORD, MOCK_LOCK_MS, MOCK_MAX_ATTEMPTS, MOCK_RECOVERY_QUESTIONS } from './fixtures'
+import { dashboardSummary, listTerms, selectWorkspaceTerm, type SchoolData } from '../../../../mock-server/school.ts'
+import { SessionExpiredError } from '../errors'
+import type { Api, ThemePreference } from '../types'
+import { MOCK_DEV_PASSWORD, MOCK_LOCK_MS, MOCK_MAX_ATTEMPTS, MOCK_RECOVERY_QUESTIONS, MOCK_SCHOOL } from './fixtures'
 
 /** All mock state lives in localStorage under these keys, so it survives a reload. */
 export const MOCK_STORAGE_KEYS = {
@@ -10,6 +12,7 @@ export const MOCK_STORAGE_KEYS = {
   lockedUntil: 'matrix.mock.recovery.lockedUntil',
   resetToken: 'matrix.mock.resetToken',
   theme: 'matrix.mock.theme',
+  school: 'matrix.mock.school',
 } as const
 
 const KEYS = MOCK_STORAGE_KEYS
@@ -22,7 +25,7 @@ export interface MockApiOptions {
   delayMs?: readonly [number, number]
 }
 
-export function createMockApi(options: MockApiOptions = {}): AuthApi {
+export function createMockApi(options: MockApiOptions = {}): Api {
   const [minDelay, maxDelay] = options.delayMs ?? (IS_TEST ? [0, 0] : [300, 600])
 
   const wait = () =>
@@ -30,6 +33,21 @@ export function createMockApi(options: MockApiOptions = {}): AuthApi {
 
   const currentPassword = () => localStorage.getItem(KEYS.password) ?? MOCK_DEV_PASSWORD
   const hasSession = () => localStorage.getItem(KEYS.session) === '1'
+  const requireSession = () => {
+    if (!hasSession()) throw new SessionExpiredError()
+  }
+
+  /** School data (terms, workspace, records) starts from the seed and persists in localStorage. */
+  const readSchool = (): SchoolData => {
+    const stored = localStorage.getItem(KEYS.school)
+    if (!stored) return MOCK_SCHOOL
+    try {
+      return { ...MOCK_SCHOOL, ...(JSON.parse(stored) as Partial<SchoolData>) }
+    } catch {
+      return MOCK_SCHOOL
+    }
+  }
+  const writeSchool = (school: SchoolData) => localStorage.setItem(KEYS.school, JSON.stringify(school))
 
   /** Returns the active lock; once it has expired, clears it and resets the attempt counter. */
   const activeLock = (): string | null => {
@@ -107,6 +125,28 @@ export function createMockApi(options: MockApiOptions = {}): AuthApi {
       return { ok: true }
     },
 
+    async getTerms() {
+      await wait()
+      requireSession()
+      return listTerms(readSchool())
+    },
+
+    async selectWorkspaceTerm(termId) {
+      await wait()
+      requireSession()
+      const school = readSchool()
+      const result = selectWorkspaceTerm(school, termId)
+      if (!result.ok) throw new Error(result.message)
+      if (result.next) writeSchool(result.next)
+      return { ...listTerms(result.next ?? school), archivedCount: result.archivedCount }
+    },
+
+    async getDashboardSummary() {
+      await wait()
+      requireSession()
+      return dashboardSummary(readSchool())
+    },
+
     async setThemePreference(theme) {
       await wait()
       if (!hasSession()) throw new Error('Not authenticated')
@@ -116,4 +156,4 @@ export function createMockApi(options: MockApiOptions = {}): AuthApi {
 }
 
 // Marked pure so production builds (which use httpApi) can drop the mock and its dev fixtures.
-export const mockApi: AuthApi = /* @__PURE__ */ createMockApi()
+export const mockApi: Api =/* @__PURE__ */ createMockApi()
