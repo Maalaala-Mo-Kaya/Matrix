@@ -1,4 +1,5 @@
-import type { AuthApi, RecoveryQuestion, Session, ThemePreference } from '../types'
+import { SessionExpiredError } from '../errors'
+import type { Api, DashboardSummary, RecoveryQuestion, Session, TermList, ThemePreference } from '../types'
 
 /**
  * REST contract (served by mock-server/ under `npm run dev`, later by FastAPI):
@@ -58,7 +59,18 @@ const unexpected = (path: string, { status, data }: JsonResponse): Error =>
 const lockedUntilOf = (data: Record<string, unknown>): string | null =>
   typeof data.lockedUntil === 'string' ? data.lockedUntil : null
 
-export const httpApi: AuthApi = {
+/**
+ * Requests a JSON payload the frontend trusts structurally (Hub reads). A 401
+ * means the session ended, so the caller can send the user back to Login.
+ */
+async function expectJson(method: string, path: string, body?: unknown): Promise<unknown> {
+  const result = await request(method, path, body)
+  if (result.status === 401) throw new SessionExpiredError()
+  if (result.status !== 200 || !isRecord(result.data)) throw unexpected(path, result)
+  return result.data
+}
+
+export const httpApi: Api = {
   async getSession(): Promise<Session> {
     const path = '/auth/session'
     const result = await request('GET', path)
@@ -120,6 +132,18 @@ export const httpApi: AuthApi = {
       return { ok: false, message: messageOf(result.data) ?? 'The password could not be reset. Start again.' }
     }
     throw unexpected(path, result)
+  },
+
+  async getTerms() {
+    return (await expectJson('GET', '/terms')) as TermList
+  },
+
+  async selectWorkspaceTerm(termId) {
+    return (await expectJson('PUT', '/workspace/term', { termId })) as TermList & { archivedCount: number }
+  },
+
+  async getDashboardSummary() {
+    return (await expectJson('GET', '/dashboard/summary')) as DashboardSummary
   },
 
   async setThemePreference(theme) {

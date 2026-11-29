@@ -5,6 +5,7 @@
 
 import { randomBytes } from 'node:crypto'
 import { validateNewPassword } from '../src/shared/lib/password.ts'
+import { dashboardSummary, listTerms, selectWorkspaceTerm } from './school.ts'
 import {
   isThemePreference,
   MAX_QUESTIONS,
@@ -249,7 +250,32 @@ const replaceQuestions: Route = (req, db, ctx) => {
   return json(200, { ok: true, questions: rows.map(({ id, text }) => ({ id, text })) }, next)
 }
 
+// ---------- Dashboard Hub (flowchart pages 03 and 05) ----------
+
+const getTerms: Route = (req, db) => {
+  if (!hasSession(db, req)) return unauthorized()
+  return json(200, listTerms(db))
+}
+
+const putWorkspaceTerm: Route = (req, db) => {
+  if (!hasSession(db, req)) return unauthorized()
+  const termId = isRecord(req.body) ? req.body.termId : undefined
+  if (!nonEmptyString(termId)) return badRequest('Body must be { "termId": string }.')
+  const result = selectWorkspaceTerm(db, termId)
+  if (!result.ok) return json(404, { ok: false, message: result.message })
+  const next: Db | null = result.next ? { ...db, ...result.next } : null
+  return json(200, { ...listTerms(next ?? db), archivedCount: result.archivedCount }, next)
+}
+
+const getDashboardSummary: Route = (req, db) => {
+  if (!hasSession(db, req)) return unauthorized()
+  return json(200, dashboardSummary(db))
+}
+
 const ROUTES: Record<string, Route> = {
+  'GET /api/terms': getTerms,
+  'PUT /api/workspace/term': putWorkspaceTerm,
+  'GET /api/dashboard/summary': getDashboardSummary,
   'GET /api/auth/session': getSession,
   'POST /api/auth/login': login,
   'POST /api/auth/logout': logout,

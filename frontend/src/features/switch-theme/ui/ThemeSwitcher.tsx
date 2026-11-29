@@ -13,7 +13,7 @@ const OPTIONS: { value: ThemePreference; icon: ReactNode }[] = [
  * Segmented Day / Night / System control. Saves through the API (which needs a
  * session) and localStorage. Render it only inside the authenticated layout.
  */
-export function ThemeSwitcher() {
+export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
   const { preference, setPreference } = useTheme()
 
   async function choose(theme: ThemePreference) {
@@ -28,7 +28,7 @@ export function ThemeSwitcher() {
   }
 
   return (
-    <div role="group" aria-label="Theme" className="inline-flex rounded-lg border border-line bg-surface p-0.5">
+    <div role="group" aria-label="Theme" className="inline-flex rounded-xl border border-line bg-surface p-1 shadow-card">
       {OPTIONS.map(({ value, icon }) => {
         const active = preference === value
         return (
@@ -36,13 +36,14 @@ export function ThemeSwitcher() {
             key={value}
             type="button"
             aria-pressed={active}
+            title={THEME_LABELS[value]}
             onClick={() => choose(value)}
-            className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition ${
+            className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition ${
               active ? 'bg-accent-solid text-accent-fg' : 'text-muted hover:text-fg'
             }`}
           >
             {icon}
-            <span className="max-sm:sr-only">{THEME_LABELS[value]}</span>
+            <span className={compact ? 'sr-only' : 'max-sm:sr-only'}>{THEME_LABELS[value]}</span>
           </button>
         )
       })}

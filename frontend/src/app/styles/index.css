@@ -1,51 +1,80 @@
 @import 'tailwindcss';
 
-/* Theme tokens (spec section 2). Day is the default; [data-theme='dark'] is Night. */
+/*
+ * Theme tokens. The palette is derived from the client's ACLC College Mandaue
+ * logo (royal blue + red on white), tuned for UI use:
+ * - blue carries the brand (primary buttons, active navigation, links, charts)
+ * - red is a brand accent used sparingly (the logo mark, small highlights),
+ *   kept apart from --danger, so errors never read as decoration
+ * - neutrals are cool, blue-tinted grays, so large surfaces stay calm
+ * Day is the default; [data-theme='dark'] is Night. Text pairs meet WCAG AA.
+ */
 :root {
-  --bg: #ffffff;
+  --bg: #f3f5fa;
   --surface: #ffffff;
-  --fg: #1f2333;
-  --muted: #6b7280;
-  --line: #d1d5db;
-  --accent: #4f46e5;
-  /* Button fill: equals --accent by day, deeper by night so white text keeps 4.5:1. */
-  --accent-solid: #4f46e5;
+  --surface-2: #f6f8fc;
+  --fg: #16213e;
+  --muted: #5d6882;
+  --line: #e1e6f0;
+  --accent: #1d3fa3;
+  /* Button fill and active nav: equals --accent by day. */
+  --accent-solid: #1d3fa3;
   --accent-fg: #ffffff;
+  /* Tinted backgrounds: icon chips, selected rows, chart tracks. */
+  --accent-soft: #e7ecfa;
+  --brand-red: #d3263b;
+  --brand-red-soft: #fde8eb;
   --focus: color-mix(in srgb, var(--accent) 40%, transparent);
-  --danger: #dc2626;
-  /* Darker than the spec's #D97706 / #059669 so small text on white meets WCAG AA. */
+  --danger: #c81e1e;
   --warn: #b45309;
+  --warn-soft: #fdf3e3;
   --ok: #047857;
+  --ok-soft: #e3f6ee;
+  --shadow: 0 1px 2px rgb(22 33 62 / 0.04), 0 4px 16px rgb(22 33 62 / 0.04);
 }
 
 [data-theme='dark'] {
-  --bg: #0b1020;
-  --surface: #121829;
-  --fg: #e6e8f0;
-  --muted: #9aa3b5;
-  --line: #2a3249;
-  --accent: #7c74ff;
-  --accent-solid: #5b52f0;
+  --bg: #0a1020;
+  --surface: #111a2e;
+  --surface-2: #16203a;
+  --fg: #e6ebf5;
+  --muted: #98a3bc;
+  --line: #233050;
+  --accent: #8aa6ff;
+  --accent-solid: #3355d1;
   --accent-fg: #ffffff;
+  --accent-soft: rgb(138 166 255 / 0.14);
+  --brand-red: #ff6175;
+  --brand-red-soft: rgb(255 97 117 / 0.14);
   --focus: color-mix(in srgb, var(--accent) 50%, transparent);
   --danger: #f87171;
   --warn: #fbbf24;
+  --warn-soft: rgb(251 191 36 / 0.12);
   --ok: #34d399;
+  --ok-soft: rgb(52 211 153 / 0.12);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.2);
 }
 
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-fg: var(--fg);
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-accent: var(--accent);
   --color-accent-solid: var(--accent-solid);
   --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-brand-red: var(--brand-red);
+  --color-brand-red-soft: var(--brand-red-soft);
   --color-focus: var(--focus);
   --color-danger: var(--danger);
   --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
   --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --shadow-card: var(--shadow);
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -60,4 +89,18 @@ body {
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
+}
+
+/* Native <dialog> backdrop for modals. */
+dialog::backdrop {
+  background: rgb(10 16 32 / 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

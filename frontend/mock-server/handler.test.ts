@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { handleApiRequest, readSessionId, type ApiRequest, type HandlerContext } from './handler.ts'
-import { RECOVERY_LOCK_MS, RESET_TOKEN_TTL_MS, type Db } from './schema.ts'
+import { EMPTY_SCHOOL, RECOVERY_LOCK_MS, RESET_TOKEN_TTL_MS, type Db } from './schema.ts'
 
 // Test-only values: never the real seed, so tests don't depend on (or reveal) dev data.
 const PASSWORD = 'Test-Pass-123'
 const makeDb = (): Db => ({
+  ...EMPTY_SCHOOL,
   admin_account: { password: PASSWORD, theme: null },
   security_questions: [
     { id: 'q1', text: 'First?', answer: 'Alpha' },

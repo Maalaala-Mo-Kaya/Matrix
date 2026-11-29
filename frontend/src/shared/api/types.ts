@@ -27,3 +27,64 @@ export interface AuthApi {
   /** Rejects when there is no session. */
   setThemePreference(theme: ThemePreference): Promise<void>
 }
+
+// ---------- Dashboard Hub (flowchart pages 03 and 05) ----------
+
+export interface Term {
+  id: string
+  academicYear: string
+  semesterTypeId: string
+  semesterName: string
+  semesterCode: string
+  /** Archived terms are read-only everywhere. */
+  isArchived: boolean
+  /** "AY 2025-2026 · 1st Semester" */
+  label: string
+}
+
+export interface TermList {
+  /** Newest first. */
+  terms: Term[]
+  /** null only when no term exists yet. */
+  workspaceTermId: string | null
+}
+
+export type KpiKey = 'faculties' | 'buildings' | 'subjects' | 'rooms' | 'programs' | 'departments' | 'courses' | 'blocks'
+
+export type SetupCheckKey =
+  | 'term'
+  | 'buildings'
+  | 'rooms'
+  | 'departments'
+  | 'blocks'
+  | 'subjects'
+  | 'curriculum'
+  | 'faculties'
+
+export interface SetupCheck {
+  key: SetupCheckKey
+  label: string
+  ok: boolean
+  detail: string
+  /** Ready, but with something worth fixing (for example a block without a headcount). */
+  warning: boolean
+}
+
+export interface DashboardSummary {
+  /** All records, active and inactive (flowchart 03 note). */
+  counts: Record<KpiKey, number>
+  activeCounts: Record<KpiKey, number>
+  blocksPerCourse: { courseId: string; code: string; name: string; programName: string; count: number }[]
+  /** The D3.3 prerequisites for generating the workspace term's schedule. */
+  setup: SetupCheck[]
+  schedule: { termId: string | null; slotCount: number; openExceptions: number }
+}
+
+export interface HubApi {
+  getTerms(): Promise<TermList>
+  /** Selecting a newer term archives every older one; the result reports how many. */
+  selectWorkspaceTerm(termId: string): Promise<TermList & { archivedCount: number }>
+  getDashboardSummary(): Promise<DashboardSummary>
+}
+
+export type Api = AuthApi & HubApi
