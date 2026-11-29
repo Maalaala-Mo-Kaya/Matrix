@@ -5,6 +5,7 @@
 
 import { randomBytes } from 'node:crypto'
 import { validateNewPassword } from '../src/shared/lib/password.ts'
+import { routeConfig } from './configRouter.ts'
 import { dashboardSummary, listTerms, selectWorkspaceTerm } from './school.ts'
 import {
   isThemePreference,
@@ -288,8 +289,17 @@ const ROUTES: Record<string, Route> = {
 
 const KNOWN_PATHS = new Set(Object.keys(ROUTES).map((key) => key.split(' ')[1]))
 
+/** Configuration (flowchart 04–17A): session-checked, then the shared pure router. */
+function configRoute(req: ApiRequest, path: string, db: Db, ctx: HandlerContext): ApiResult {
+  if (!hasSession(db, req)) return unauthorized()
+  const result = routeConfig(req.method, path.slice('/api/config/'.length), req.body, db, () => ctx.randomId().slice(0, 10))
+  const next: Db | null = result.next ? { ...db, ...result.next } : null
+  return result.status === 204 ? noContent(next) : json(result.status, result.body, next)
+}
+
 export function handleApiRequest(req: ApiRequest, db: Db, ctx: HandlerContext = defaultContext()): ApiResult {
   const path = req.path.length > 1 ? req.path.replace(/\/+$/, '') : req.path
+  if (path.startsWith('/api/config/')) return configRoute(req, path, db, ctx)
   const route = ROUTES[`${req.method.toUpperCase()} ${path}`]
   if (route) return route(req, db, ctx)
   if (KNOWN_PATHS.has(path)) return json(405, { ok: false, message: `${req.method} is not allowed on ${path}.` })

@@ -7,7 +7,8 @@
 import { randomBytes } from 'node:crypto'
 import { readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { missingSchoolKeys, parseDb, type Db } from './schema.ts'
+import { needsSchoolUpgrade, parseDb, type Db } from './schema.ts'
+import { SCHOOL_KEYS, type SchoolData } from './school.ts'
 
 export interface DbPaths {
   seedPath: string
@@ -68,9 +69,10 @@ export async function saveDb(db: Db, paths: DbPaths = DEFAULT_DB_PATHS): Promise
 }
 
 /**
- * Reads db.json, creating it from seed.json when it does not exist yet. A
- * db.json from before a table was added gets that table from the seed (and is
- * saved), so existing logins and passwords survive the upgrade.
+ * Reads db.json, creating it from seed.json when it does not exist yet. When
+ * the school tables are missing or from an older schema_version, they are all
+ * replaced from the seed (and saved); the password, questions and sessions
+ * survive the upgrade.
  */
 export async function loadDb(paths: DbPaths = DEFAULT_DB_PATHS): Promise<Db> {
   let raw: unknown
@@ -83,8 +85,11 @@ export async function loadDb(paths: DbPaths = DEFAULT_DB_PATHS): Promise<Db> {
     return seed
   }
 
-  if (missingSchoolKeys(raw).length === 0) return parseAt(paths.dbPath, raw)
-  const upgraded = parseAt(paths.dbPath, raw, await loadSeed(paths))
+  if (!needsSchoolUpgrade(raw)) return parseAt(paths.dbPath, raw)
+  const current = parseAt(paths.dbPath, raw)
+  const seed = await loadSeed(paths)
+  const school = Object.fromEntries(SCHOOL_KEYS.map((key) => [key, seed[key]])) as unknown as SchoolData
+  const upgraded: Db = { ...current, ...school }
   await saveDb(upgraded, paths)
   return upgraded
 }

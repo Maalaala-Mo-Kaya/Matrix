@@ -7,7 +7,64 @@ export interface SemesterTypeRow {
   name: string
   code: string
   sort_order: number
+  /** "Other Words" a prospectus uses for this semester (comma-separated), read by bulk upload. */
+  aliases: string
   is_active: boolean
+}
+
+export interface TimeShiftRow {
+  id: string
+  name: string
+  /** "HH:MM" */
+  start_time: string
+  end_time: string
+}
+
+export interface RoomPriorityRuleRow {
+  id: string
+  room_id: string
+  department_id: string
+  day: Day
+  start_time: string
+  end_time: string
+}
+
+export type Day = 'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat'
+export const DAYS: readonly Day[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+export interface UnitRuleRow {
+  unit_type: 'lecture' | 'lab'
+  hours_per_unit: number
+}
+
+export interface CurriculumVersionRow {
+  id: string
+  course_id: string
+  /** Start year of the effective school year, for example 2024 for SY 2024-2025. */
+  effective_year: number
+}
+
+export interface TeacherPriorityRow {
+  subject_id: string
+  faculty_id: string
+  /** 1 = highest priority. */
+  rank: number
+}
+
+export interface TesdaBatchRow {
+  id: string
+  term_id: string
+  course_id: string
+  year_level: number
+  /** "YYYY-MM-DD", or null while dates are pending. */
+  start_date: string | null
+  end_date: string | null
+}
+
+export interface TimeWindow {
+  day: Day
+  start: string
+  end: string
 }
 
 export interface TermRow {
@@ -51,6 +108,10 @@ export interface BlockRow {
   /** null = not configured yet (no headcount). */
   headcount: number | null
   merge_eligible: boolean
+  /** A named shift, or null when custom times are used. */
+  time_shift_id: string | null
+  custom_start: string | null
+  custom_end: string | null
   is_active: boolean
 }
 
@@ -58,7 +119,7 @@ export interface RoomRow {
   id: string
   building_id: string
   name: string
-  room_type: string
+  room_type_id: string
   capacity: number
   is_active: boolean
 }
@@ -67,13 +128,28 @@ export interface SubjectRow {
   id: string
   code: string
   title: string
+  lecture_units: number
+  lab_units: number
+  /** true = taught in every semester type, including ones added later. */
+  all_semesters: boolean
+  semester_type_ids: string[]
+  /** null = any room type. */
+  lecture_room_type_id: string | null
+  lab_room_type_id: string | null
+  /** null = engine default (two sessions on paired days). */
+  lecture_sessions: number | null
+  lab_sessions: number | null
+  department_id: string | null
   is_active: boolean
 }
 
 export interface CurriculumRow {
   id: string
+  version_id: string
   course_id: string
   subject_id: string
+  year_level: number
+  semester_type_id: string
 }
 
 export interface EmploymentTypeRow extends NamedRow {
@@ -87,21 +163,35 @@ export interface FacultyRow {
   /** null when saved incomplete (for example by bulk upload). */
   department_id: string | null
   employment_type_id: string | null
+  /** ['all'] or program ids, for example ['p-shs']. */
+  levels_taught: string[]
+  can_teach_all: boolean
+  subject_ids: string[]
+  time_windows: TimeWindow[]
   is_active: boolean
 }
 
 export interface ScheduleEntryRow {
   id: string
   term_id: string
+  faculty_id?: string | null
+  room_id?: string | null
+  block_id?: string | null
+  is_manual_override?: boolean
 }
 
 export interface ScheduleExceptionRow {
   id: string
   term_id: string
   status: 'Open' | 'Resolved'
+  reason?: string
+  subject_id?: string | null
+  block_id?: string | null
 }
 
 export interface SchoolData {
+  /** Bumped when a table's shape changes; an older db.json then gets fresh school tables from the seed. */
+  schema_version: number
   semester_types: SemesterTypeRow[]
   academic_terms: TermRow[]
   workspace: { term_id: string | null }
@@ -109,18 +199,26 @@ export interface SchoolData {
   programs: ProgramRow[]
   courses: CourseRow[]
   blocks: BlockRow[]
+  time_shifts: TimeShiftRow[]
   buildings: NamedRow[]
+  room_types: NamedRow[]
   rooms: RoomRow[]
+  room_priority_rules: RoomPriorityRuleRow[]
   subjects: SubjectRow[]
+  unit_rules: UnitRuleRow[]
+  subject_teacher_priority: TeacherPriorityRow[]
+  curriculum_versions: CurriculumVersionRow[]
   curriculum: CurriculumRow[]
   employment_types: EmploymentTypeRow[]
   faculties: FacultyRow[]
+  tesda_batches: TesdaBatchRow[]
   schedule_entries: ScheduleEntryRow[]
   schedule_exceptions: ScheduleExceptionRow[]
 }
 
 /** Every key of SchoolData; used to fill tables missing from an older db.json. */
 export const SCHOOL_KEYS: readonly (keyof SchoolData)[] = [
+  'schema_version',
   'semester_types',
   'academic_terms',
   'workspace',
@@ -128,15 +226,25 @@ export const SCHOOL_KEYS: readonly (keyof SchoolData)[] = [
   'programs',
   'courses',
   'blocks',
+  'time_shifts',
   'buildings',
+  'room_types',
   'rooms',
+  'room_priority_rules',
   'subjects',
+  'unit_rules',
+  'subject_teacher_priority',
+  'curriculum_versions',
   'curriculum',
   'employment_types',
   'faculties',
+  'tesda_batches',
   'schedule_entries',
   'schedule_exceptions',
 ]
+
+/** Current shape of the school tables; must match seed.json's schema_version. */
+export const SCHOOL_SCHEMA_VERSION = 2
 
 // ---------- API shapes (camelCase, as the frontend receives them) ----------
 
