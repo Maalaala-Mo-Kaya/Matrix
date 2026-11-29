@@ -1,0 +1,118 @@
+import { IS_TEST } from '@/shared/config'
+import type { AuthApi, ThemePreference } from '../types'
+import { MOCK_DEV_PASSWORD, MOCK_LOCK_MS, MOCK_MAX_ATTEMPTS, MOCK_RECOVERY_QUESTIONS } from './fixtures'
+
+/** All mock state lives in localStorage under these keys, so it survives a reload. */
+export const MOCK_STORAGE_KEYS = {
+  session: 'matrix.mock.session',
+  password: 'matrix.mock.password',
+  attempts: 'matrix.mock.recovery.attempts',
+  lockedUntil: 'matrix.mock.recovery.lockedUntil',
+  resetToken: 'matrix.mock.resetToken',
+  theme: 'matrix.mock.theme',
+} as const
+
+const KEYS = MOCK_STORAGE_KEYS
+const normalize = (value: string) => value.trim().toLowerCase()
+const isThemePreference = (value: unknown): value is ThemePreference =>
+  value === 'system' || value === 'light' || value === 'dark'
+
+export interface MockApiOptions {
+  /** Artificial latency range in ms. Default 300-600 (0 under Vitest). */
+  delayMs?: readonly [number, number]
+}
+
+export function createMockApi(options: MockApiOptions = {}): AuthApi {
+  const [minDelay, maxDelay] = options.delayMs ?? (IS_TEST ? [0, 0] : [300, 600])
+
+  const wait = () =>
+    new Promise<void>((resolve) => setTimeout(resolve, minDelay + Math.random() * (maxDelay - minDelay)))
+
+  const currentPassword = () => localStorage.getItem(KEYS.password) ?? MOCK_DEV_PASSWORD
+  const hasSession = () => localStorage.getItem(KEYS.session) === '1'
+
+  /** Returns the active lock; once it has expired, clears it and resets the attempt counter. */
+  const activeLock = (): string | null => {
+    const until = localStorage.getItem(KEYS.lockedUntil)
+    if (!until) return null
+    if (new Date(until).getTime() > Date.now()) return until
+    localStorage.removeItem(KEYS.lockedUntil)
+    localStorage.removeItem(KEYS.attempts)
+    return null
+  }
+
+  return {
+    async getSession() {
+      await wait()
+      const theme = localStorage.getItem(KEYS.theme)
+      return { authenticated: hasSession(), theme: isThemePreference(theme) ? theme : null }
+    },
+
+    async login(password) {
+      await wait()
+      if (password !== currentPassword()) return { ok: false, code: 'E1.1' }
+      localStorage.setItem(KEYS.session, '1')
+      return { ok: true }
+    },
+
+    async logout() {
+      await wait()
+      localStorage.removeItem(KEYS.session)
+    },
+
+    async getRecoveryQuestions() {
+      await wait()
+      return {
+        questions: MOCK_RECOVERY_QUESTIONS.map(({ id, text }) => ({ id, text })),
+        lockedUntil: activeLock(),
+      }
+    },
+
+    async verifyRecoveryAnswers(answers) {
+      await wait()
+      const locked = activeLock()
+      if (locked) return { ok: false, attemptsLeft: 0, lockedUntil: locked }
+
+      const allCorrect = MOCK_RECOVERY_QUESTIONS.every((question) => {
+        const given = answers.find((a) => a.id === question.id)
+        return given !== undefined && normalize(given.answer) === normalize(question.answer)
+      })
+
+      if (allCorrect) {
+        localStorage.removeItem(KEYS.attempts)
+        const token = crypto.randomUUID()
+        localStorage.setItem(KEYS.resetToken, token)
+        return { ok: true, resetToken: token }
+      }
+
+      const attempts = Number(localStorage.getItem(KEYS.attempts) ?? '0') + 1
+      if (attempts >= MOCK_MAX_ATTEMPTS) {
+        const until = new Date(Date.now() + MOCK_LOCK_MS).toISOString()
+        localStorage.setItem(KEYS.lockedUntil, until)
+        localStorage.removeItem(KEYS.attempts)
+        return { ok: false, attemptsLeft: 0, lockedUntil: until }
+      }
+      localStorage.setItem(KEYS.attempts, String(attempts))
+      return { ok: false, attemptsLeft: MOCK_MAX_ATTEMPTS - attempts, lockedUntil: null }
+    },
+
+    async resetPassword(resetToken, newPassword) {
+      await wait()
+      const issued = localStorage.getItem(KEYS.resetToken)
+      if (!issued || issued !== resetToken) {
+        return { ok: false, message: 'This reset link is no longer valid. Start again.' }
+      }
+      localStorage.removeItem(KEYS.resetToken) // a token works once
+      localStorage.setItem(KEYS.password, newPassword)
+      return { ok: true }
+    },
+
+    async setThemePreference(theme) {
+      await wait()
+      if (!hasSession()) throw new Error('Not authenticated')
+      localStorage.setItem(KEYS.theme, theme)
+    },
+  }
+}
+
+export const mockApi: AuthApi = createMockApi()
