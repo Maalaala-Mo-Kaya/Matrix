@@ -12,3 +12,4 @@ const requestedMode: unknown = import.meta.env.VITE_API_MODE
  */
 export const API_MODE: ApiMode =
   requestedMode === 'mock' || requestedMode === 'http' ? requestedMode : IS_TEST ? 'mock' : 'http'
+export { configLinkForCheck, configLinkForKpi } from './links'

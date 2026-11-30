@@ -171,22 +171,44 @@ export interface FacultyRow {
   is_active: boolean
 }
 
+export type SessionType = 'lecture' | 'lab'
+
+/** One class meeting: a block, subject and session type on one day (flowchart 20, 3.12). */
 export interface ScheduleEntryRow {
   id: string
   term_id: string
-  faculty_id?: string | null
-  room_id?: string | null
-  block_id?: string | null
-  is_manual_override?: boolean
+  subject_id: string
+  block_id: string
+  room_id: string | null
+  /** null after a faculty departure vacated the slot. */
+  faculty_id: string | null
+  session_type: SessionType
+  day: Day
+  start_time: string
+  end_time: string
+  /** Shared by the rows of a cross-course merged class. */
+  merged_group_id: string | null
+  /** True when the class sits in a TESDA-priority room and reserves a standby room. */
+  is_borrowed: boolean
+  standby_room_id: string | null
+  /** Locked manual fix: kept by Re-Generate. */
+  is_manual_override: boolean
+  batch_id: string | null
+  /** ISO timestamp of the run that made the slot. */
+  created_at: string
 }
 
 export interface ScheduleExceptionRow {
   id: string
   term_id: string
   status: 'Open' | 'Resolved'
-  reason?: string
-  subject_id?: string | null
-  block_id?: string | null
+  reason: string
+  subject_id: string | null
+  block_id: string | null
+  session_type?: SessionType | null
+  /** Plain-language explanation for Problem Reports. */
+  detail?: string
+  created_at?: string
 }
 
 export interface SchoolData {
@@ -244,7 +266,7 @@ export const SCHOOL_KEYS: readonly (keyof SchoolData)[] = [
 ]
 
 /** Current shape of the school tables; must match seed.json's schema_version. */
-export const SCHOOL_SCHEMA_VERSION = 2
+export const SCHOOL_SCHEMA_VERSION = 3
 
 // ---------- API shapes (camelCase, as the frontend receives them) ----------
 

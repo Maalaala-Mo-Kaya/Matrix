@@ -162,6 +162,13 @@ export const httpApi: Api = {
     return result.status === 204 ? undefined : result.data
   },
 
+  async schedule(method, path, body) {
+    const result = await request(method, path ? `/schedule/${path}` : '/schedule', body)
+    if (result.status === 401) throw new SessionExpiredError()
+    if (result.status >= 400) throw new ApiError(result.status, isRecord(result.data) ? result.data : {})
+    return result.data
+  },
+
   async setThemePreference(theme) {
     const path = '/preferences/theme'
     const result = await request('PUT', path, { theme })

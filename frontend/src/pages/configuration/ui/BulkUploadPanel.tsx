@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 import { configApi } from '@/shared/api'
-import { errorMessage, toCsv } from '@/shared/lib'
+import { downloadText, errorMessage, toCsv } from '@/shared/lib'
 import { Badge, Button, ConfirmDialog, DownloadIcon, Spinner, UploadIcon, useToast } from '@/shared/ui'
 import type { useStaging } from '../model/useStaging'
 import { Panel } from './Panel'
@@ -60,13 +60,7 @@ export function BulkUploadPanel(props: BulkUploadPanelProps) {
   }
 
   function downloadTemplate() {
-    const csv = toCsv([columns.map((c) => c.key), ...props.template])
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${kind}_upload_template.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(`${kind}_upload_template.csv`, toCsv([columns.map((c) => c.key), ...props.template]))
   }
 
   async function save() {

@@ -373,7 +373,7 @@
       "letter": "B",
       "name": "ICT121B",
       "headcount": 28,
-      "merge_eligible": false,
+      "merge_eligible": true,
       "is_active": true,
       "time_shift_id": "sh-am",
       "custom_start": null,
@@ -401,7 +401,7 @@
       "letter": "A",
       "name": "ABM121A",
       "headcount": 25,
-      "merge_eligible": false,
+      "merge_eligible": true,
       "is_active": true,
       "time_shift_id": "sh-am",
       "custom_start": null,
@@ -548,6 +548,22 @@
       "capacity": 30,
       "is_active": false,
       "room_type_id": "rt-workshop"
+    },
+    {
+      "id": "r-15",
+      "building_id": "bld-main",
+      "name": "AVR1",
+      "room_type_id": "rt-lecture",
+      "capacity": 80,
+      "is_active": true
+    },
+    {
+      "id": "r-16",
+      "building_id": "bld-main",
+      "name": "GYM",
+      "room_type_id": "rt-gym",
+      "capacity": 120,
+      "is_active": true
     }
   ],
   "subjects": [
@@ -1066,6 +1082,54 @@
       "version_id": "cv-abm-2024",
       "year_level": 11,
       "semester_type_id": "st-1"
+    },
+    {
+      "id": "cur-24",
+      "course_id": "c-css",
+      "subject_id": "s-css-1",
+      "version_id": "cv-css-2024",
+      "year_level": 1,
+      "semester_type_id": "st-1"
+    },
+    {
+      "id": "cur-25",
+      "course_id": "c-bsit",
+      "subject_id": "s-ge101",
+      "version_id": "cv-bsit-2024",
+      "year_level": 4,
+      "semester_type_id": "st-1"
+    },
+    {
+      "id": "cur-26",
+      "course_id": "c-bsba",
+      "subject_id": "s-ge102",
+      "version_id": "cv-bsba-2024",
+      "year_level": 2,
+      "semester_type_id": "st-1"
+    },
+    {
+      "id": "cur-27",
+      "course_id": "c-bsba",
+      "subject_id": "s-ba201",
+      "version_id": "cv-bsba-2024",
+      "year_level": 3,
+      "semester_type_id": "st-1"
+    },
+    {
+      "id": "cur-28",
+      "course_id": "c-ict",
+      "subject_id": "s-shs-core1",
+      "version_id": "cv-ict-2024",
+      "year_level": 12,
+      "semester_type_id": "st-1"
+    },
+    {
+      "id": "cur-29",
+      "course_id": "c-abm",
+      "subject_id": "s-shs-core1",
+      "version_id": "cv-abm-2024",
+      "year_level": 12,
+      "semester_type_id": "st-1"
     }
   ],
   "employment_types": [
@@ -1311,7 +1375,7 @@
   ],
   "schedule_entries": [],
   "schedule_exceptions": [],
-  "schema_version": 2,
+  "schema_version": 3,
   "time_shifts": [
     {
       "id": "sh-am",
@@ -1426,6 +1490,11 @@
     {
       "id": "cv-abm-2024",
       "course_id": "c-abm",
+      "effective_year": 2024
+    },
+    {
+      "id": "cv-css-2024",
+      "course_id": "c-css",
       "effective_year": 2024
     }
   ],

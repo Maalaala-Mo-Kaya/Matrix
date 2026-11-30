@@ -6,6 +6,7 @@
 import { randomBytes } from 'node:crypto'
 import { validateNewPassword } from '../src/shared/lib/password.ts'
 import { routeConfig } from './configRouter.ts'
+import { routeSchedule } from './schedule.ts'
 import { dashboardSummary, listTerms, selectWorkspaceTerm } from './school.ts'
 import {
   isThemePreference,
@@ -297,9 +298,18 @@ function configRoute(req: ApiRequest, path: string, db: Db, ctx: HandlerContext)
   return result.status === 204 ? noContent(next) : json(result.status, result.body, next)
 }
 
+/** Generate Schedule (flowchart 18 to 20): session-checked, then the shared pure router. */
+function scheduleRoute(req: ApiRequest, path: string, db: Db, ctx: HandlerContext): ApiResult {
+  if (!hasSession(db, req)) return unauthorized()
+  const result = routeSchedule(req.method, path.slice('/api/schedule'.length), req.body, db, () => ctx.randomId().slice(0, 10), ctx.now)
+  const next: Db | null = result.next ? { ...db, ...result.next } : null
+  return json(result.status, result.body, next)
+}
+
 export function handleApiRequest(req: ApiRequest, db: Db, ctx: HandlerContext = defaultContext()): ApiResult {
   const path = req.path.length > 1 ? req.path.replace(/\/+$/, '') : req.path
   if (path.startsWith('/api/config/')) return configRoute(req, path, db, ctx)
+  if (path === '/api/schedule' || path.startsWith('/api/schedule/')) return scheduleRoute(req, path, db, ctx)
   const route = ROUTES[`${req.method.toUpperCase()} ${path}`]
   if (route) return route(req, db, ctx)
   if (KNOWN_PATHS.has(path)) return json(405, { ok: false, message: `${req.method} is not allowed on ${path}.` })
