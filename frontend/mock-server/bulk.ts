@@ -2,33 +2,14 @@
 // pure functions. The browser parses the CSV into rows and sends them here to
 // be flagged; the user fixes or reviews every flag; then import saves all
 // rows in one change (all or nothing). The system never merges or guesses.
+import type { Flag, CheckedRow } from '../src/shared/api/types/bulk.ts'
+export type { Severity, Flag, CheckedRow } from '../src/shared/api/types/bulk.ts'
 
 import { DAYS, type CurriculumRow, type Day, type FacultyRow, type SchoolData, type SubjectRow, type TimeWindow } from './school.ts'
 
 type Input = Record<string, unknown>
 const str = (v: unknown) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : v === null || v === undefined ? '' : String(v).trim())
 const norm = (v: string) => v.replace(/\s+/g, '').toLowerCase()
-
-export type Severity = 'block' | 'review' | 'info'
-export interface Flag {
-  badge: string
-  severity: Severity
-  message: string
-  /** Column the flag points at, so the UI can mark the cell. */
-  field?: string
-}
-
-export interface CheckedRow {
-  row_id: string
-  values: Record<string, string>
-  flags: Flag[]
-  /** True when the row has no blocking flag, and every review flag is marked reviewed. */
-  ready: boolean
-  reviewed: boolean
-  use_existing: boolean
-  /** Existing subject or teacher id the row matched, when any. */
-  match_id: string | null
-}
 
 const finish = (row: Omit<CheckedRow, 'ready'>): CheckedRow => {
   const blocked = row.flags.some((f) => f.severity === 'block')

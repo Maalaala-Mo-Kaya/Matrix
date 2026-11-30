@@ -2,10 +2,10 @@ import { ApiError, SessionExpiredError } from '../errors'
 import type { Api, DashboardSummary, RecoveryQuestion, Session, TermList, ThemePreference } from '../types'
 
 /**
- * REST contract (served by mock-server/ under `npm run dev`, later by FastAPI):
+ * REST contract (served by FastAPI; `npm run dev` proxies /api to it when API_URL is set, else to the file-backed mock):
  *   GET  /api/auth/session             -> getSession            200 { authenticated, theme }
- *   POST /api/auth/login               -> login                 200 { ok: true } + HttpOnly cookie | 401 { ok: false, code: 'E1.1' }
- *   POST /api/auth/logout              -> logout                204
+ *   POST /api/auth/login               -> login                 200 { ok: true } + HttpOnly cookie | 401 { ok: false, code: 'E1.1' } | 429 { ok: false, message }
+ *   POST /api/auth/logout             -> logout                204
  *   GET  /api/auth/recovery/questions  -> getRecoveryQuestions  200 { questions: [{ id, text }], lockedUntil }
  *   POST /api/auth/recovery/verify     -> verifyRecoveryAnswers 200 { ok: true, resetToken } | 401 { ok: false, attemptsLeft, lockedUntil }
  *   POST /api/auth/recovery/reset      -> resetPassword         200 { ok: true } | 400 { ok: false, message }
@@ -86,6 +86,7 @@ export const httpApi: Api = {
     const result = await request('POST', path, { password })
     if (result.status === 200) return { ok: true }
     if (result.status === 401) return { ok: false, code: 'E1.1' }
+    if (result.status === 429) return { ok: false, code: 'THROTTLED', message: messageOf(result.data) ?? 'Too many attempts. Try again later.' }
     throw unexpected(path, result)
   },
 

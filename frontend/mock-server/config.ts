@@ -1,6 +1,8 @@
 // DEV ONLY: the Configuration API (flowchart pages 04–17A) over the school
 // tables, as pure functions. Rows travel in snake_case, as the FastAPI backend
 // will send them. No Node imports.
+import type { ConfigResource } from '../src/shared/api/types/config.ts'
+export type { ConfigResource } from '../src/shared/api/types/config.ts'
 
 import {
   DAYS,
@@ -18,21 +20,6 @@ import {
   type TesdaBatchRow,
   type TimeWindow,
 } from './school.ts'
-
-export type ConfigResource =
-  | 'semester-types'
-  | 'terms'
-  | 'buildings'
-  | 'tesda-batches'
-  | 'time-shifts'
-  | 'employment-types'
-  | 'departments'
-  | 'courses'
-  | 'blocks'
-  | 'subjects'
-  | 'faculties'
-  | 'rooms'
-  | 'room-priority-rules'
 
 export type ConfigResult<T = unknown> =
   | { ok: true; status: number; body: T; next: SchoolData | null }
