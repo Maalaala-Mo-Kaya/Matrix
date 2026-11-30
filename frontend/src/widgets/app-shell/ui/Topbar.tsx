@@ -31,7 +31,7 @@ export function Topbar({ onOpenMenu, menuOpen }: { onOpenMenu: () => void; menuO
           <div className="hidden items-center gap-2.5 border-l border-line pl-3 md:flex">
             <span
               aria-hidden="true"
-              className="grid h-9 w-9 place-items-center rounded-full bg-accent-solid text-sm font-semibold text-accent-fg"
+              className="grid h-9 w-9 place-items-center rounded-full bg-accent text-sm font-semibold text-accent-fg"
             >
               A
             </span>

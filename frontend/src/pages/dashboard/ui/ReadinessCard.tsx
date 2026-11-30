@@ -27,7 +27,7 @@ export function ReadinessCard({ summary }: { summary: DashboardSummary | null })
               cy="50"
               r={RADIUS}
               fill="none"
-              stroke={complete ? 'var(--ok)' : 'var(--accent-solid)'}
+              stroke={complete ? 'var(--ok)' : 'var(--accent)'}
               strokeWidth="10"
               strokeLinecap="round"
               strokeDasharray={`${CIRCUMFERENCE * share} ${CIRCUMFERENCE}`}

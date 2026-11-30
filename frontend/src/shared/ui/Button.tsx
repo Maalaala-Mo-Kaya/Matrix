@@ -14,7 +14,7 @@ interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'sty
   onClick?: MouseEventHandler<HTMLButtonElement>
 }
 
-// Colours mirror buttonStyles.ts (bg-accent-solid / text-accent-fg; border-line bg-surface text-fg).
+// Colours mirror buttonStyles.ts (bg-accent / text-accent-fg; border-line bg-surface text-fg).
 // The app CSS variables are used directly where the theme has no matching key.
 const Frame = styled(TamaguiButton, {
   rounded: 'lg',
@@ -25,7 +25,7 @@ const Frame = styled(TamaguiButton, {
   variants: {
     look: {
       primary: {
-        bg: 'var(--accent-solid)',
+        bg: 'var(--accent)',
         opacity: 'hover:0.9 press:0.8',
         color: 'var(--accent-fg)',
         borderWidth: 0,

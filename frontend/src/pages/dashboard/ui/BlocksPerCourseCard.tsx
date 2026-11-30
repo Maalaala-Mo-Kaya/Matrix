@@ -3,8 +3,8 @@ import type { DashboardSummary } from '@/shared/api'
 import { Card, CardHeader } from '@/shared/ui'
 
 const PROGRAM_TONE: Record<string, string> = {
-  College: 'bg-accent-solid',
-  SHS: 'bg-[color-mix(in_srgb,var(--accent-solid)_60%,var(--surface))]',
+  College: 'bg-accent',
+  SHS: 'bg-[color-mix(in_srgb,var(--accent)_60%,var(--surface))]',
   TESDA: 'bg-brand-red',
 }
 
@@ -55,7 +55,7 @@ export function BlocksPerCourseCard({ summary }: { summary: DashboardSummary | n
                   <div className="flex w-full max-w-12 flex-1 items-end rounded-t-lg bg-surface-2">
                     <div
                       title={`${row.name} · ${row.programName}`}
-                      className={`w-full rounded-t-lg transition-[height] duration-500 ${PROGRAM_TONE[row.programName] ?? 'bg-accent-solid'}`}
+                      className={`w-full rounded-t-lg transition-[height] duration-500 ${PROGRAM_TONE[row.programName] ?? 'bg-accent'}`}
                       style={{ height: `${Math.max(4, (row.count / max) * 100)}%` }}
                     />
                   </div>
@@ -66,7 +66,7 @@ export function BlocksPerCourseCard({ summary }: { summary: DashboardSummary | n
             <figcaption className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
               {programs.map((p) => (
                 <span key={p} className="inline-flex items-center gap-1.5">
-                  <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-sm ${PROGRAM_TONE[p] ?? 'bg-accent-solid'}`} />
+                  <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-sm ${PROGRAM_TONE[p] ?? 'bg-accent'}`} />
                   {p}
                 </span>
               ))}

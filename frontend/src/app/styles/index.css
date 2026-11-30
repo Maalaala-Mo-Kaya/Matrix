@@ -18,7 +18,6 @@
   --line: #e1e6f0;
   --accent: #1d3fa3;
   /* Button fill and active nav: equals --accent by day. */
-  --accent-solid: #1d3fa3;
   --accent-fg: #ffffff;
   /* Tinted backgrounds: icon chips, selected rows, chart tracks. */
   --accent-soft: #e7ecfa;
@@ -41,7 +40,6 @@
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-accent: var(--accent);
-  --color-accent-solid: var(--accent-solid);
   --color-accent-fg: var(--accent-fg);
   --color-accent-soft: var(--accent-soft);
   --color-brand-red: var(--brand-red);

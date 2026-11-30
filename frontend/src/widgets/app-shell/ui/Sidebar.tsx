@@ -38,7 +38,7 @@ function SidebarContent({ onClose }: { onClose: () => void }) {
                 className={({ isActive }) =>
                   `flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition ${
                     isActive
-                      ? 'bg-accent-solid text-accent-fg shadow-[0_6px_16px_-6px_var(--accent-solid)]'
+                      ? 'bg-accent text-accent-fg shadow-[0_6px_16px_-6px_var(--accent)]'
                       : 'text-muted hover:bg-surface-2 hover:text-fg'
                   }`
                 }

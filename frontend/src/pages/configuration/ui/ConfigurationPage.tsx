@@ -64,7 +64,7 @@ export function ConfigurationPage() {
                     to={`?tab=${tab.key}`}
                     aria-current={active ? 'page' : undefined}
                     className={`inline-flex h-9 items-center gap-2 rounded-xl px-3 text-sm font-medium whitespace-nowrap transition ${
-                      active ? 'bg-accent-solid text-accent-fg' : 'text-muted hover:bg-surface-2 hover:text-fg'
+                      active ? 'bg-accent text-accent-fg' : 'text-muted hover:bg-surface-2 hover:text-fg'
                     }`}
                   >
                     {tab.icon}

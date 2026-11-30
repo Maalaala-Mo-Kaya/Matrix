@@ -96,7 +96,7 @@ export function BulkUploadPanel(props: BulkUploadPanelProps) {
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <label
               htmlFor={fileId}
-              className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-accent-solid px-4 text-sm font-medium text-accent-fg hover:brightness-110 ${props.setupReady ? '' : 'pointer-events-none opacity-50'}`}
+              className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-accent px-4 text-sm font-medium text-accent-fg hover:brightness-110 ${props.setupReady ? '' : 'pointer-events-none opacity-50'}`}
             >
               <UploadIcon width={16} height={16} /> Choose file
             </label>
