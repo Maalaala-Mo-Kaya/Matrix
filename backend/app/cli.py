@@ -1,4 +1,8 @@
-"""Admin tooling. Run: `uv run python -m app.cli init-admin [--force]`."""
+"""Admin tooling. Run: `uv run python -m app.cli init-admin [--force]`.
+
+Sample data: `seed-sample --from <seed.json> [--sql-out f.sql]`,
+`export-snapshot [--term <uuid>] [--out f.json]`.
+"""
 
 import argparse
 import asyncio
@@ -19,6 +23,7 @@ from app.core.security import (
 )
 from app.database import AsyncSessionLocal, engine
 from app.models.auth import AdminAccount, ResetToken, SecurityQuestion, Session
+from app.services import snapshot
 
 MAX_QUESTIONS = 5
 
@@ -125,10 +130,46 @@ async def init_admin(force: bool, defaults: bool = False) -> int:
     return 0
 
 
+async def seed_sample(source: Path, sql_out: Path | None, force_append: bool) -> int:
+    seeded = snapshot.map_seed(json.loads(source.read_text(encoding="utf-8")))
+    stmts = snapshot.build_statements(seeded)
+    if sql_out is not None:
+        sql_out.write_text(snapshot.render_sql(stmts), encoding="utf-8")
+        print(f"Wrote {len(stmts)} statements to {sql_out}. Nothing was executed.")
+        return 0
+    async with AsyncSessionLocal() as db, db.begin():
+        busy = [] if force_append else await snapshot.occupied_tables(db)
+        if busy:
+            print("Refusing to seed: these tables already have live rows: " + ", ".join(busy))
+            print("Use --force-append to insert anyway.")
+            return 1
+        for stmt in stmts:
+            await db.execute(stmt)
+    print(f"Seeded the sample data ({len(stmts)} statements).")
+    return 0
+
+
+async def export_snapshot(term: uuid.UUID | None, out: Path | None) -> int:
+    async with AsyncSessionLocal() as db:
+        term_id = term or await snapshot.workspace_term(db)
+        tables = await snapshot.load_tables(db, term_id)
+    text = json.dumps(snapshot.build_snapshot(tables, term_id), indent=2, ensure_ascii=False)
+    if out is None:
+        print(text)
+    else:
+        out.write_text(text + "\n", encoding="utf-8")
+        print(f"Snapshot written to {out}.")
+    return 0
+
+
 async def _run(args: argparse.Namespace) -> int:
     try:
         if args.command == "init-admin":
             return await init_admin(args.force, args.defaults)
+        if args.command == "seed-sample":
+            return await seed_sample(args.source, args.sql_out, args.force_append)
+        if args.command == "export-snapshot":
+            return await export_snapshot(args.term, args.out)
         return 2
     finally:
         await engine.dispose()
@@ -144,6 +185,13 @@ def main() -> None:
         action="store_true",
         help="DEV ONLY: default login + 5 questions (mock seed + seed/admin_defaults.json).",
     )
+    seed = sub.add_parser("seed-sample", help="DEV ONLY: load the mock server's school tables.")
+    seed.add_argument("--from", dest="source", type=Path, required=True, help="Path to seed.json.")
+    seed.add_argument("--sql-out", type=Path, help="Write literal SQL to a file; run nothing.")
+    seed.add_argument("--force-append", action="store_true", help="Skip the empty-tables check.")
+    snap = sub.add_parser("export-snapshot", help="Write live rows as mock-shaped SchoolData JSON.")
+    snap.add_argument("--term", type=uuid.UUID, help="Term for schedule rows (default: workspace).")
+    snap.add_argument("--out", type=Path, help="Output file (default: stdout).")
     sys.exit(asyncio.run(_run(parser.parse_args())))
 
 
