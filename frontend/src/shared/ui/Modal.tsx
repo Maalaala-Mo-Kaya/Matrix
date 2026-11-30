@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, type FormEvent, type ReactNode } from 'react'
+import { useId, type FormEvent, type ReactNode } from 'react'
+import { Dialog } from 'tamagui'
 import { Button } from './Button'
 import { XIcon } from './icons'
 
-const SIZES = { sm: 'w-[min(28rem,calc(100vw-2rem))]', md: 'w-[min(36rem,calc(100vw-2rem))]', lg: 'w-[min(52rem,calc(100vw-2rem))]', xl: 'w-[min(72rem,calc(100vw-2rem))]' }
+const WIDTH_REM = { sm: 28, md: 36, lg: 52, xl: 72 }
 
 interface ModalProps {
   open: boolean
@@ -11,39 +12,43 @@ interface ModalProps {
   onClose: () => void
   children: ReactNode
   footer?: ReactNode
-  size?: keyof typeof SIZES
+  size?: keyof typeof WIDTH_REM
   /** While true, Escape and the close button do nothing. */
   busy?: boolean
 }
 
-/** Modal dialog on the native <dialog> element: focus trap, Escape to close, focus returns to the opener. */
+/** Modal dialog on Tamagui Dialog: focus trap, Escape and outside press close it, focus returns to the opener. */
 export function Modal({ open, title, description, onClose, children, footer, size = 'md', busy = false }: ModalProps) {
-  const ref = useRef<HTMLDialogElement>(null)
-  const titleId = useId()
-
-  useEffect(() => {
-    const dialog = ref.current
-    if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
-    if (!open && dialog.open) dialog.close()
-  }, [open])
-
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        event.preventDefault()
-        if (!busy) onClose()
-      }}
-      className={`m-auto max-h-[calc(100dvh-2rem)] ${SIZES[size]} flex-col rounded-2xl border border-line bg-surface p-0 text-fg shadow-xl open:flex`}
-    >
+    // While busy, Escape and outside presses are ignored.
+    <Dialog modal open={open} onOpenChange={(next) => !next && !busy && onClose()}>
+      {/* Dialog level (50), under Toast (60). A second dialog opened from the first portals later into
+          <body> at the same level, so it paints above. */}
+      <Dialog.Portal z="dialog">
+        <Dialog.Overlay bg="rgba(0, 0, 0, 0.5)" />
+        <Dialog.Content
+          bg="background"
+          color="color"
+          borderWidth={1}
+          borderColor="borderColor"
+          rounded={16}
+          p={0}
+          width={`min(${WIDTH_REM[size]}rem, calc(100vw - 2rem))`}
+          maxH="calc(100dvh - 2rem)"
+          overflow="hidden"
+          flexDirection="column"
+          boxShadow="0 20px 25px -5px rgb(0 0 0 / 0.2)"
+        >
       <header className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
         <div className="min-w-0">
-          <h2 id={titleId} className="text-lg font-semibold">
+          <Dialog.Title render="h2" m={0} fontSize={18} fontWeight="600" color="color">
             {title}
-          </h2>
-          {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
+          </Dialog.Title>
+          {description && (
+            <Dialog.Description render="p" m={0} mt={2} fontSize={14} color="var(--muted)">
+              {description}
+            </Dialog.Description>
+          )}
         </div>
         <button
           type="button"
@@ -57,7 +62,9 @@ export function Modal({ open, title, description, onClose, children, footer, siz
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{open && children}</div>
       {footer && <footer className="flex flex-col-reverse gap-2 border-t border-line px-6 py-4 sm:flex-row sm:justify-end">{footer}</footer>}
-    </dialog>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog>
   )
 }
 

@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { AlertDialog } from 'tamagui'
 import { Button } from './Button'
 
 interface ConfirmDialogProps {
@@ -14,8 +15,8 @@ interface ConfirmDialogProps {
 }
 
 /**
- * Modal confirmation on the native <dialog> element: focus is trapped, Escape
- * cancels, and focus returns to the opener when it closes.
+ * Modal confirmation on Tamagui AlertDialog: focus is trapped, Escape cancels
+ * (unless pending), and focus returns to the opener when it closes.
  */
 export function ConfirmDialog({
   open,
@@ -27,44 +28,39 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
-  const ref = useRef<HTMLDialogElement>(null)
-  const titleId = useId()
-  const bodyId = useId()
-
-  useEffect(() => {
-    const dialog = ref.current
-    if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
-    if (!open && dialog.open) dialog.close()
-  }, [open])
-
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby={titleId}
-      aria-describedby={bodyId}
-      onCancel={(event) => {
-        event.preventDefault()
-        if (!pending) onCancel()
-      }}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-0 text-fg shadow-xl"
-    >
-      <div className="p-6">
-        <h2 id={titleId} className="text-lg font-semibold">
-          {title}
-        </h2>
-        <div id={bodyId} className="mt-2 text-sm leading-relaxed text-muted">
-          {children}
-        </div>
-        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="ghost" onClick={onCancel} disabled={pending}>
-            {cancelLabel}
-          </Button>
-          <Button variant="primary" size="md" onClick={onConfirm} loading={pending}>
-            {confirmLabel}
-          </Button>
-        </div>
-      </div>
-    </dialog>
+    <AlertDialog open={open} onOpenChange={(next) => !next && !pending && onCancel()}>
+      {/* Dialog level (50), under Toast (60). */}
+      <AlertDialog.Portal z="dialog">
+        <AlertDialog.Overlay bg="rgba(0, 0, 0, 0.5)" />
+        <AlertDialog.Content
+          bg="background"
+          color="color"
+          borderWidth={1}
+          borderColor="borderColor"
+          rounded={16}
+          p={24}
+          width="min(28rem, calc(100vw - 2rem))"
+          maxH="calc(100dvh - 2rem)"
+          overflow="auto"
+          boxShadow="0 20px 25px -5px rgb(0 0 0 / 0.2)"
+        >
+          <AlertDialog.Title render="h2" m={0} fontSize={18} fontWeight="600" color="color">
+            {title}
+          </AlertDialog.Title>
+          <AlertDialog.Description render="div" mt={8} fontSize={14} lineHeight={22} color="var(--muted)">
+            {children}
+          </AlertDialog.Description>
+          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="ghost" onClick={onCancel} disabled={pending}>
+              {cancelLabel}
+            </Button>
+            <Button variant="primary" size="md" onClick={onConfirm} loading={pending}>
+              {confirmLabel}
+            </Button>
+          </div>
+        </AlertDialog.Content>
+      </AlertDialog.Portal>
+    </AlertDialog>
   )
 }
