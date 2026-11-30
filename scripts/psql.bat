@@ -1,10 +1,10 @@
 @echo off
 rem Open psql on the local Sched Matrix database.
 rem Usage:  scripts\psql.bat [user] [database] [extra psql args...]
-rem   scripts\psql.bat                      -> postgres on matrix
-rem   scripts\psql.bat matrix_app           -> matrix_app on matrix
-rem   scripts\psql.bat claude_ro postgres   -> claude_ro on postgres
-rem   scripts\psql.bat postgres matrix -c "select 1"
+rem   scripts\psql.bat                        -> Admin on matrix
+rem   scripts\psql.bat postgres postgres      -> postgres superuser (role/database tasks)
+rem   scripts\psql.bat claude_ro postgres     -> claude_ro on postgres
+rem   scripts\psql.bat Admin matrix -c "select 1"
 rem Passwords come from the pgpass file, never from this script.
 
 setlocal
@@ -14,7 +14,7 @@ if not defined PGPASSFILE set "PGPASSFILE=%USERPROFILE%\.postgres\pgpass.conf"
 if not defined PSQL set "PSQL=C:\Program Files\PostgreSQL\19\bin\psql.exe"
 
 set "PGUSER_ARG=%~1"
-if "%PGUSER_ARG%"=="" set "PGUSER_ARG=postgres"
+if "%PGUSER_ARG%"=="" set "PGUSER_ARG=Admin"
 set "PGDB_ARG=%~2"
 if "%PGDB_ARG%"=="" set "PGDB_ARG=matrix"
 
