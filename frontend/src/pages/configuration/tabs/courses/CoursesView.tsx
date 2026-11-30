@@ -19,7 +19,7 @@ interface Form {
 
 /**
  * Flowchart 11: pick the department, then manage its courses. Course codes are
- * unique (block names use them); code and program are fixed once added;
+ * unique (block names use them); department, code and program are fixed once added;
  * courses are deactivated, never deleted.
  */
 export function CoursesView() {
@@ -157,7 +157,7 @@ export function CoursesView() {
           placeholder="Choose a program"
           disabled={!editor.isNew}
           options={(data?.programs ?? []).map((p) => ({ value: p.id, label: `${p.name} (years ${p.min_year}–${p.max_year})` }))}
-          hint={editor.isNew ? 'The code and program are fixed once added. To change them, add a new course.' : 'The code and program cannot change.'}
+          hint={editor.isNew ? 'The department, code and program are fixed once added. To change them, add a new course.' : 'The department, code and program cannot change.'}
         />
       </FormModal>
       <ProgramYearsModal open={yearsOpen} onClose={() => setYearsOpen(false)} onSaved={reload} />
