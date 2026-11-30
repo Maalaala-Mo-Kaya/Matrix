@@ -212,6 +212,7 @@ To work on the UI without PostgreSQL or the backend, leave `API_URL` empty in `f
 | `run.bat` cannot find uv | Put uv on `PATH`, or install it to `%APPDATA%\Python\Python315\Scripts\uv.exe`. |
 | Health shows `"db": "down"` | Check `DATABASE_URL`, that `PGPASSFILE` is set in the shell that started the backend, and that the pgpass line matches host, port, database and user exactly. |
 | Sign-in says "Too many attempts" | Login is throttled after repeated failures. Wait the number of seconds shown. |
+| Need a big dataset, or a clean slate, in the dev database | `scripts\sim_inject.bat` loads a generated campus (empty school tables, `ENV=dev`); `scripts\sim_reset.bat` empties school data but keeps the admin login and reference data. See "Simulation data" in `backend\README.md`. |
 | Port 8002 already in use | Stop the other process, or start the backend on another port and change `API_URL` to match. |
 
 ---
