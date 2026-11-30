@@ -11,7 +11,7 @@ from app.core.middleware import (
     RequestContextMiddleware,
 )
 from app.database import engine
-from app.routers import health
+from app.routers import auth, health, hub
 
 
 @asynccontextmanager
@@ -30,6 +30,8 @@ def create_app() -> FastAPI:
     app.add_middleware(RequestContextMiddleware)
     register_exception_handlers(app)
     app.include_router(health.router)
+    app.include_router(auth.router)
+    app.include_router(hub.router)
     return app
 
 
