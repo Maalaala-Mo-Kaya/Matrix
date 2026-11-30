@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { AlertTriangleIcon, CheckIcon, XIcon } from './icons'
+import { IconButton } from './IconButton'
 import { ToastContext, type ToastApi } from './toastContext'
 
 type Tone = 'success' | 'error' | 'info'
@@ -47,9 +48,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               {t.tone === 'error' ? <AlertTriangleIcon width={14} height={14} /> : <CheckIcon width={14} height={14} />}
             </span>
             <p className="min-w-0 flex-1 pt-0.5">{t.message}</p>
-            <button type="button" onClick={() => dismiss(t.id)} aria-label="Dismiss" className="rounded p-0.5 text-muted hover:text-fg">
-              <XIcon width={16} height={16} />
-            </button>
+            <IconButton label="Dismiss" size="sm" icon={<XIcon width={16} height={16} />} onClick={() => dismiss(t.id)} />
           </div>
         ))}
       </div>

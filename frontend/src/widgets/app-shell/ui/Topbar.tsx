@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router'
 import { TermSelector } from '@/features/select-workspace-term'
-import { MenuIcon } from '@/shared/ui'
+import { IconButton, MenuIcon } from '@/shared/ui'
 import { findNavItem } from '../config/nav'
 
 /** Page title on the left; the global term bar and account on the right. */
@@ -11,16 +11,15 @@ export function Topbar({ onOpenMenu, menuOpen }: { onOpenMenu: () => void; menuO
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-bg/85 backdrop-blur">
       <div className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6 lg:px-8">
-        <button
-          type="button"
-          onClick={onOpenMenu}
-          aria-label="Open menu"
-          aria-expanded={menuOpen}
-          aria-controls="app-sidebar"
-          className="-ml-1 rounded-lg p-2 text-muted hover:bg-surface hover:text-fg lg:hidden"
-        >
-          <MenuIcon />
-        </button>
+        <span className="lg:hidden">
+          <IconButton
+            label="Open menu"
+            icon={<MenuIcon />}
+            onClick={onOpenMenu}
+            aria-expanded={menuOpen}
+            aria-controls="app-sidebar"
+          />
+        </span>
 
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-lg font-semibold text-fg sm:text-xl">{page.label}</h1>
