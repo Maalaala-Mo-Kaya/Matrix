@@ -5,7 +5,7 @@ import { LoginPage } from '@/pages/login'
 import { ConfigurationPage } from '@/pages/configuration'
 import { GeneratePage } from '@/pages/generate'
 import { ProblemReportsPage } from '@/pages/problem-reports'
-import { ArchivesPage } from '@/pages/section-placeholder'
+import { ArchivesPage } from '@/pages/archives'
 import { AppShell } from '@/widgets/app-shell'
 import { PublicOnly, RequireAuth } from './guards'
 

@@ -1,11 +1,12 @@
 // Typed client for the Generate Schedule API (/api/schedule/*). DTOs are
 // shared with the mock server for now (type-only imports, erased from the build).
-import type { GenerateSummaryDto, ScheduleSlotDto, ScheduleViewDto } from '../../../mock-server/schedule.ts'
+import type { GenerateSummaryDto, ScheduleSlotDto, ScheduleViewDto, TermScheduleSummaryDto } from '../../../mock-server/schedule.ts'
 import type { SetupCheckDto } from '../../../mock-server/school.ts'
 import type { OverrideWarning, ProblemItemDto, ProblemsViewDto, ResolveOptionsDto } from '../../../mock-server/problems.ts'
 import type { Day } from '../../../mock-server/school.ts'
 import { api } from './index'
 
+export type { TermScheduleSummaryDto as TermScheduleSummary }
 export type { GenerateSummaryDto as GenerateSummary, ScheduleSlotDto as ScheduleSlot, ScheduleViewDto as ScheduleView }
 export type { SessionType } from '../../../mock-server/school.ts'
 
@@ -18,6 +19,8 @@ export const scheduleApi = {
    */
   generate: async (confirmOverwrite: boolean) =>
     ((await api.schedule('POST', 'generate', { confirm_overwrite: confirmOverwrite })) as { summary: GenerateSummaryDto }).summary,
+  /** Every term with its schedule status (Archives, 5.1). */
+  terms: async () => ((await api.schedule('GET', 'terms')) as { terms: TermScheduleSummaryDto[] }).terms,
   validate: async () => (await api.schedule('GET', 'validate')) as { ok: boolean; violations: string[] },
 }
 
