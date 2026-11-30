@@ -1,6 +1,10 @@
 export type ButtonVariant = 'primary' | 'ghost'
 
-/** Shared look for buttons and for links styled as buttons. */
+/**
+ * Shared look for links styled as buttons. Documented exception: this stays
+ * Tailwind because router <Link>s cannot be a Tamagui Button. Keep colours,
+ * radius and heights in step with Button.tsx.
+ */
 export const BUTTON_BASE =
   'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition disabled:cursor-not-allowed disabled:opacity-60'
 
