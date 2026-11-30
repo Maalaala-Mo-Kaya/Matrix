@@ -47,7 +47,7 @@ These come from the Phase 1 frontend audit on 2026-11-29: branch `worktree-agent
 - **B6.** Every non-public endpoint checks the session on the server; the route guards are only for UX.
 - **B7.** Validate API responses at the `httpApi` boundary (`Session.theme`, the text fields).
 - **B8.** Hash the answers with argon2id. Normalize with NFKC, collapse whitespace and lowercase, then compare in constant time. Check new passwords against a breached-password list.
-- **B9.** Add CSP and security headers. Move the inline theme script to `public/theme-init.js` first.
+- **B9.** Add CSP and security headers. (The inline theme script is gone since R1, light-only.) Tamagui (user decision 2026-11-30) injects runtime styles, including an inline `<style>`, so the CSP needs `style-src 'self' 'unsafe-inline'` or a nonce. Keep `script-src 'self'` strict.
 - **Info:**
   - the logout failure is swallowed silently
   - the recovery questions are readable without auth, which is acceptable but should be recorded as intended
