@@ -28,11 +28,18 @@ export const EXCEPTION_REASONS = [
 export type ExceptionReason = (typeof EXCEPTION_REASONS)[number]
 
 export interface EngineResult {
-  /** Every slot of the term after the run: the kept locked slots plus the new ones. */
+  /** Every slot of the term after the run: the slots it started with (some moved) plus the new ones. */
   entries: ScheduleEntryRow[]
   /** Exceptions logged by this run. */
   exceptions: ScheduleExceptionRow[]
   placedItems: number
+  /** Borrowed regular slots moved to their standby room to free a TESDA-priority room. */
+  movedSlots: number
+}
+
+export interface EngineOptions {
+  /** Place only these blocks (TESDA Placement places one batch). */
+  onlyBlockIds?: ReadonlySet<string>
 }
 
 // ---------- time helpers ----------
@@ -64,6 +71,11 @@ class Busy {
     const list = this.map.get(k) ?? []
     list.push([start, end])
     this.map.set(k, list)
+  }
+  remove(key: string, day: Day, start: number, end: number) {
+    const list = this.map.get(`${key}|${day}`) ?? []
+    const i = list.findIndex(([s, e]) => s === start && e === end)
+    if (i >= 0) list.splice(i, 1)
   }
   free(key: string, day: Day, start: number, end: number) {
     return !(this.map.get(`${key}|${day}`) ?? []).some(([s, e]) => overlaps(s, e, start, end))
@@ -169,6 +181,8 @@ interface Context {
   term: TermRow
   newId: () => string
   now: string
+  /** Working copy of the term's slots: the starting slots (cloned, may be moved) plus the new ones. */
+  rows: ScheduleEntryRow[]
 }
 
 export function blockWindow(db: SchoolData, block: BlockRow): [number, number] {
@@ -178,11 +192,14 @@ export function blockWindow(db: SchoolData, block: BlockRow): [number, number] {
 }
 
 /**
- * Runs a generation for the workspace term. `db` must already have the
- * automated slots and the clearable exceptions of the term removed.
+ * Places classes for a term around the slots it already has. Generate passes
+ * the data with the automated slots and the clearable exceptions removed, so
+ * only locked slots remain; TESDA Placement passes the whole term and one
+ * batch's blocks.
  */
-export function runEngine(db: SchoolData, term: TermRow, newId: () => string, now: string): EngineResult {
-  const ctx: Context = { db, term, newId, now }
+export function runEngine(db: SchoolData, term: TermRow, newId: () => string, now: string, options: EngineOptions = {}): EngineResult {
+  const existing = db.schedule_entries.filter((s) => s.term_id === term.id)
+  const ctx: Context = { db, term, newId, now, rows: existing.map((s) => ({ ...s })) }
   const exceptions: ScheduleExceptionRow[] = []
   const logException = (reason: ExceptionReason, block: BlockRow, subject: SubjectRow | null, type: SessionType | null, detail: string) =>
     exceptions.push({
@@ -197,15 +214,14 @@ export function runEngine(db: SchoolData, term: TermRow, newId: () => string, no
       created_at: now,
     })
 
-  const locked = db.schedule_entries.filter((s) => s.term_id === term.id && s.is_manual_override)
   const unitsFor = (s: SubjectRow, type: SessionType) => (type === 'lecture' ? s.lecture_units : s.lab_units)
   const hoursPerUnit = (type: SessionType) => db.unit_rules.find((r) => r.unit_type === type)?.hours_per_unit ?? (type === 'lecture' ? 1 : 3)
 
-  // Occupancy and teaching loads start from the locked slots (flowchart 19, 3.6).
+  // Occupancy and teaching loads start from the slots the term already has (flowchart 19, 3.6).
   const busy = new Busy()
   const load = new Map<string, number>()
   const counted = new Set<string>()
-  for (const s of locked) {
+  for (const s of existing) {
     const [start, end] = [toMinutes(s.start_time), toMinutes(s.end_time)]
     if (s.room_id) busy.add(`room:${s.room_id}`, s.day, start, end)
     if (s.standby_room_id) busy.add(`room:${s.standby_room_id}`, s.day, start, end)
@@ -228,6 +244,7 @@ export function runEngine(db: SchoolData, term: TermRow, newId: () => string, no
   const blocks = db.blocks
     .filter((b) => b.is_active && b.semester_type_id === term.semester_type_id && (b.headcount ?? 0) > 0)
     .filter((b) => db.courses.find((c) => c.id === b.course_id)?.is_active)
+    .filter((b) => !options.onlyBlockIds || options.onlyBlockIds.has(b.id))
     .sort((a, b) => a.name.localeCompare(b.name))
 
   for (const block of blocks) {
@@ -255,7 +272,7 @@ export function runEngine(db: SchoolData, term: TermRow, newId: () => string, no
       for (const type of ['lecture', 'lab'] as const) {
         const units = unitsFor(subject, type)
         if (units <= 0) continue
-        if (locked.some((s) => s.block_id === block.id && s.subject_id === subject.id && s.session_type === type)) continue
+        if (existing.some((s) => s.block_id === block.id && s.subject_id === subject.id && s.session_type === type)) continue
         const hours = units * hoursPerUnit(type)
         const override = type === 'lecture' ? subject.lecture_sessions : subject.lab_sessions
         const sessions = Math.max(1, Math.min(DAYS.length, override ?? (hours <= 1 ? 1 : 2)))
@@ -296,8 +313,8 @@ export function runEngine(db: SchoolData, term: TermRow, newId: () => string, no
           ?.department_id ?? null
       : null
 
-  const newEntries: ScheduleEntryRow[] = []
   let placedItems = 0
+  let movedSlots = 0
   const queue = [...items]
 
   while (queue.length > 0) {
@@ -328,17 +345,18 @@ export function runEngine(db: SchoolData, term: TermRow, newId: () => string, no
 
     const outcome = placeItem(ctx, item, busy, load, reservedFor)
     if (outcome.ok) {
-      newEntries.push(...outcome.entries)
+      ctx.rows.push(...outcome.entries)
       placedItems += 1
+      movedSlots += outcome.moved
     } else {
       for (const block of item.blocks) logException(outcome.reason, block, item.subject, item.type, outcome.detail)
     }
   }
 
-  return { entries: [...locked, ...newEntries], exceptions, placedItems }
+  return { entries: ctx.rows, exceptions, placedItems, movedSlots }
 }
 
-type PlaceOutcome = { ok: true; entries: ScheduleEntryRow[] } | { ok: false; reason: ExceptionReason; detail: string }
+type PlaceOutcome = { ok: true; entries: ScheduleEntryRow[]; moved: number } | { ok: false; reason: ExceptionReason; detail: string }
 
 function placeItem(
   ctx: Context,
@@ -394,14 +412,35 @@ function placeItem(
 
     // Rooms free at this time, with borrowing rules (flowchart 19, D3.4).
     const free = (r: RoomRow) => days.every((d) => busy.free(`room:${r.id}`, d, start, end))
+    // TESDA Placement (flowchart 21): a room held only by borrowed regular classes can be
+    // freed by moving them to their standby room. A class that is not borrowed never moves.
+    const movable = (r: RoomRow): ScheduleEntryRow[] | null => {
+      if (!item.isTesda) return null
+      const at = ctx.rows.filter(
+        (s) => days.includes(s.day) && overlaps(toMinutes(s.start_time), toMinutes(s.end_time), start, end) && (s.room_id === r.id || s.standby_room_id === r.id),
+      )
+      if (at.length === 0 || at.some((s) => s.room_id !== r.id || !s.is_borrowed || !s.standby_room_id)) return null
+      return at
+    }
+    const toMove = new Map<string, ScheduleEntryRow[]>()
+    for (const r of rooms) {
+      if (free(r)) continue
+      const rows = movable(r)
+      if (rows) toMove.set(r.id, rows)
+    }
     const borrowedFrom = (r: RoomRow) => days.some((d) => {
       const dept = reservedFor(r.id, d, start, end)
       return dept !== null && dept !== item.departmentId
     })
     const ownPriority = (r: RoomRow) => item.isTesda && days.some((d) => reservedFor(r.id, d, start, end) === item.departmentId)
     const candidates = rooms
-      .filter(free)
-      .sort((a, b) => Number(ownPriority(b)) - Number(ownPriority(a)) || Number(borrowedFrom(a)) - Number(borrowedFrom(b)))
+      .filter((r) => free(r) || toMove.has(r.id))
+      .sort(
+        (a, b) =>
+          Number(ownPriority(b)) - Number(ownPriority(a)) ||
+          Number(toMove.has(a.id)) - Number(toMove.has(b.id)) ||
+          Number(borrowedFrom(a)) - Number(borrowedFrom(b)),
+      )
     let room: RoomRow | null = null
     let standby: RoomRow | null = null
     for (const r of candidates) {
@@ -409,7 +448,7 @@ function placeItem(
         room = r
         break
       }
-      const spare = candidates.find((s) => s.id !== r.id && !borrowedFrom(s) && !days.some((d) => reservedFor(s.id, d, start, end) !== null))
+      const spare = candidates.find((s) => s.id !== r.id && free(s) && !borrowedFrom(s) && !days.some((d) => reservedFor(s.id, d, start, end) !== null))
       if (spare) {
         room = r
         standby = spare
@@ -439,6 +478,15 @@ function placeItem(
       break
     }
     if (!teacher) continue
+
+    // Move the borrowed classes that held the room to their standby room (flowchart 21).
+    const moving = toMove.get(room.id) ?? []
+    for (const row of moving) {
+      busy.remove(`room:${room.id}`, row.day, toMinutes(row.start_time), toMinutes(row.end_time))
+      row.room_id = row.standby_room_id
+      row.is_borrowed = false
+      row.standby_room_id = null
+    }
 
     // Save (flowchart 20, 3.12): one row per block and day.
     const group = item.blocks.length > 1 ? `mg-${ctx.newId()}` : null
@@ -470,7 +518,7 @@ function placeItem(
       }
     }
     load.set(teacher.id, (load.get(teacher.id) ?? 0) + item.units)
-    return { ok: true, entries }
+    return { ok: true, entries, moved: moving.length }
   }
 
   if (!roomFound) return { ok: false, reason: 'No Room Available', detail: `No free room of the right type at any time in the block's hours (${label}).` }
