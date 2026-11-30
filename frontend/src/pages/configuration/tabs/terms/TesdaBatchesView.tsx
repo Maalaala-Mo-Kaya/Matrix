@@ -1,6 +1,7 @@
-import { useSearchParams } from 'react-router'
+import { useRef } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
 import { useWorkspaceTerm } from '@/entities/term'
-import type { TesdaBatchRow } from '@/shared/api'
+import { configApi, type PlacementSummary, type TesdaBatchRow } from '@/shared/api'
 import { useConfigList } from '@/shared/lib'
 import { Badge, DataTable, FormModal, RowButton, SelectInput, TextInput, useToast } from '@/shared/ui'
 import { nameOf, useLookups } from '../../model/lookupsContext'
@@ -18,14 +19,16 @@ interface Form {
 
 /**
  * Flowchart 07: one batch per TESDA course and year level per term. Dates can
- * stay pending (a pending batch holds no rooms). Saving dates starts TESDA
- * Placement for that batch (flowchart 21) once the engine exists.
+ * stay pending (a pending batch holds no rooms). Saving runs TESDA Placement
+ * for that batch (flowchart 21) and reports what it did.
  */
 export function TesdaBatchesView() {
   const list = useConfigList<TesdaBatchRow>('tesda-batches')
   const { data } = useLookups()
   const { terms, workspace } = useWorkspaceTerm()
   const toast = useToast()
+  const navigate = useNavigate()
+  const placement = useRef<PlacementSummary | null>(null)
   const [params, setParams] = useSearchParams()
   const termId = params.get('term') || workspace?.id || ''
   const term = terms.find((t) => t.id === termId) ?? null
@@ -39,14 +42,38 @@ export function TesdaBatchesView() {
     empty: () => ({ course_id: '', year_level: '', start_date: '', end_date: '' }),
     toForm: (r) => ({ course_id: r.course_id, year_level: String(r.year_level), start_date: r.start_date ?? '', end_date: r.end_date ?? '' }),
     toBody: (f) => ({ ...f, term_id: termId }),
+    save: async (form, row) => {
+      const saved = await configApi.saveTesdaBatch(row?.id ?? null, { ...form, term_id: termId })
+      placement.current = saved.placement
+      return saved.row
+    },
     onSaved: (row) => {
       list.setRows((rows) => upsert(rows, row))
-      if (row.start_date) toast.info('Dates saved. TESDA Placement will place this batch once the schedule engine is built.')
+      reportPlacement(placement.current)
     },
   })
   const action = useRecordAction<TesdaBatchRow>('tesda-batches', {
     onDone: (row, updated) => list.setRows((rows) => applyAction(rows, row, updated)),
   })
+
+  const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+  function reportPlacement(p: PlacementSummary | null) {
+    if (!p) return
+    if (p.status === 'released') {
+      if (p.clearedSlots > 0) toast.info(`Dates are pending, so the batch released ${count(p.clearedSlots, 'slot')} to regular classes.`)
+    } else if (p.status === 'waiting') {
+      toast.info('This term has no schedule yet. Generate Schedule will place the batch.')
+    } else if (p.status === 'placed') {
+      const moved = p.movedSlots > 0 ? `, ${count(p.movedSlots, 'borrowed slot')} moved to standby rooms` : ''
+      if (p.problems > 0) {
+        toast.info(`TESDA batch placed: ${count(p.placedClasses, 'class', 'classes')}${moved}. ${count(p.problems, 'problem')} logged; opening Problem Reports.`)
+        navigate('/problems')
+      } else {
+        toast.success(`TESDA batch placed with no conflicts: ${count(p.placedClasses, 'class', 'classes')}${moved}.`)
+      }
+    }
+  }
 
   const courseName = (id: string) => nameOf(data?.courses, id, (c) => `${c.code} · ${c.name}`)
   const rows = list.rows.filter((r) => r.term_id === termId)

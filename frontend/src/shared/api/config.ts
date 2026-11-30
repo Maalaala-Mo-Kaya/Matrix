@@ -4,6 +4,7 @@
 // real backend lands, they move here.
 import type { CheckedRow, Flag } from '../../../mock-server/bulk.ts'
 import type { ConfigResource } from '../../../mock-server/config.ts'
+import type { PlacementSummary } from '../../../mock-server/tesda.ts'
 import type {
   BlockRow,
   CourseRow,
@@ -28,6 +29,7 @@ import type {
 } from '../../../mock-server/school.ts'
 import { api } from './index'
 
+export type { PlacementSummary }
 export type {
   BlockRow,
   CheckedRow,
@@ -105,6 +107,14 @@ export const configApi = {
   createRoomType: async (name: string) => ((await api.config('POST', 'room-types', { name })) as { row: NamedRow }).row,
   createPriorityRules: async (body: Body) =>
     ((await api.config('POST', 'room-priority-rules/bulk', body)) as { rows: RoomPriorityRuleRow[] }).rows,
+  /** Saves a TESDA batch; the response says what TESDA Placement did (flowchart 21). */
+  saveTesdaBatch: async (id: string | null, body: Body) => {
+    const result = (await api.config(id ? 'PUT' : 'POST', id ? `tesda-batches/${encodeURIComponent(id)}` : 'tesda-batches', body)) as {
+      row: TesdaBatchRow
+      placement?: PlacementSummary[]
+    }
+    return { row: result.row, placement: result.placement?.[0] ?? null }
+  },
   departFaculty: async (id: string, option: 'A' | 'B') =>
     (await api.config('POST', `faculties/${id}/depart`, { option })) as { vacated: number; regenerate: boolean },
   curriculum: async (courseId: string) =>
