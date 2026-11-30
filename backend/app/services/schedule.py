@@ -57,15 +57,15 @@ def _hhmm(value: time) -> str:
     return value.strftime("%H:%M")
 
 
-def _new_id() -> str:
+def new_id() -> str:
     return str(uuid.uuid7())
 
 
-def _iso_now() -> str:
+def iso_now() -> str:
     return datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
-def _uid(value: str | None) -> uuid.UUID | None:
+def uid(value: str | None) -> uuid.UUID | None:
     return uuid.UUID(value) if value else None
 
 
@@ -243,7 +243,7 @@ async def term_summaries(db: AsyncSession) -> TermSummariesDto:
 # ---------- validate ----------
 
 
-async def _snapshot(db: AsyncSession, term_id: uuid.UUID) -> SchoolData:
+async def snapshot(db: AsyncSession, term_id: uuid.UUID) -> SchoolData:
     return cast(SchoolData, build_snapshot(await load_tables(db, term_id), term_id))
 
 
@@ -251,7 +251,7 @@ async def validate(db: AsyncSession) -> ValidateDto:
     term_id = await hub.workspace_term_id(db)
     if term_id is None:
         return ValidateDto(ok=True, violations=[])
-    snap = await _snapshot(db, term_id)
+    snap = await snapshot(db, term_id)
     violations = await run_in_threadpool(validate_schedule, snap, str(term_id))
     return ValidateDto(ok=not violations, violations=violations)
 
@@ -259,23 +259,30 @@ async def validate(db: AsyncSession) -> ValidateDto:
 # ---------- generate ----------
 
 
-def _entry_values(row: ScheduleEntryRow) -> dict[str, Any]:
+async def lock_term(db: AsyncSession, term_id: uuid.UUID) -> None:
+    """Per-term transaction lock shared by generate and every Problem Reports mutation."""
+    await db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtext('schedule:' || :t))"), {"t": str(term_id)}
+    )
+
+
+def entry_values(row: ScheduleEntryRow) -> dict[str, Any]:
     return {
         "id": uuid.UUID(row["id"]),
         "term_id": uuid.UUID(row["term_id"]),
         "subject_id": uuid.UUID(row["subject_id"]),
         "block_id": uuid.UUID(row["block_id"]),
-        "room_id": _uid(row["room_id"]),
-        "faculty_id": _uid(row["faculty_id"]),
+        "room_id": uid(row["room_id"]),
+        "faculty_id": uid(row["faculty_id"]),
         "session_type": row["session_type"],
         "day": row["day"],
         "start_time": time.fromisoformat(row["start_time"]),
         "end_time": time.fromisoformat(row["end_time"]),
-        "merged_group_id": _uid(row["merged_group_id"]),
+        "merged_group_id": uid(row["merged_group_id"]),
         "is_borrowed": row["is_borrowed"],
-        "standby_room_id": _uid(row["standby_room_id"]),
+        "standby_room_id": uid(row["standby_room_id"]),
         "is_manual_override": row["is_manual_override"],
-        "batch_id": _uid(row["batch_id"]),
+        "batch_id": uid(row["batch_id"]),
         "created_at": datetime.fromisoformat(row["created_at"]),
     }
 
@@ -286,11 +293,11 @@ def _exception_values(row: ScheduleExceptionRow) -> dict[str, Any]:
         "term_id": uuid.UUID(row["term_id"]),
         "status": row["status"],
         "reason": row["reason"],
-        "subject_id": _uid(row["subject_id"]),
-        "block_id": _uid(row["block_id"]),
+        "subject_id": uid(row["subject_id"]),
+        "block_id": uid(row["block_id"]),
         "session_type": row.get("session_type"),
         "detail": row.get("detail") or "",
-        "entry_id": _uid(row.get("entry_id")),
+        "entry_id": uid(row.get("entry_id")),
         "created_at": datetime.fromisoformat(row["created_at"]) if "created_at" in row else None,
     }
 
@@ -313,9 +320,7 @@ async def generate(
             409, "This term is archived and read-only. View it in Archives.", code="TERM_ARCHIVED"
         )
 
-    await db.execute(
-        text("SELECT pg_advisory_xact_lock(hashtext('schedule:' || :t))"), {"t": str(term_id)}
-    )
+    await lock_term(db, term_id)
 
     existing = (
         await db.scalar(
@@ -341,7 +346,7 @@ async def generate(
             missing=[m.model_dump(by_alias=True) for m in missing],
         )
 
-    snap = await _snapshot(db, term_id)
+    snap = await snapshot(db, term_id)
     term = next(t for t in snap["academic_terms"] if t["id"] == str(term_id))
     old_entries = {s["id"]: s for s in snap["schedule_entries"]}
 
@@ -358,21 +363,21 @@ async def generate(
     }
 
     started = clock.perf_counter()
-    result = await run_in_threadpool(run_engine, cleared, term, _new_id, _iso_now())
+    result = await run_in_threadpool(run_engine, cleared, term, new_id, iso_now())
     duration_ms = round((clock.perf_counter() - started) * 1000)
 
     entries = result["entries"]
     locked_ids = {s["id"] for s in locked}
     archive_entries = [uuid.UUID(i) for i in old_entries if i not in locked_ids]
     moved = [
-        _entry_values(s)
+        entry_values(s)
         for s in entries
         if s["id"] in locked_ids and _moved(s, old_entries[s["id"]])
     ]
-    added = [_entry_values(s) for s in entries if s["id"] not in old_entries]
+    added = [entry_values(s) for s in entries if s["id"] not in old_entries]
 
     now = datetime.now(UTC)
-    archived_by = _uid(request_id)
+    archived_by = uid(request_id)
     if cleared_ids:
         await db.execute(
             update(ScheduleException)
