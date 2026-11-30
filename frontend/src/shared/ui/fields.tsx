@@ -1,4 +1,6 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { useId, type ChangeEvent, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { Checkbox as TamaguiCheckbox, Label, Paragraph, Text, ToggleGroup, XStack, YStack } from 'tamagui'
+import { CheckIcon } from './icons'
 
 export const INPUT_CLASS =
   'h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-sm text-fg placeholder:text-muted transition focus:border-accent focus:outline-none focus:ring-3 focus:ring-focus disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted aria-invalid:border-danger'
@@ -96,21 +98,56 @@ export function SelectInput({ label, hint, error, className, required, options, 
   )
 }
 
-interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
+type CheckboxProps = {
   label: ReactNode
   description?: ReactNode
-}
+  className?: string
+} & Pick<InputHTMLAttributes<HTMLInputElement>, 'checked' | 'onChange' | 'disabled' | 'name' | 'id' | 'required'>
 
-export function Checkbox({ label, description, className = '', ...input }: CheckboxProps) {
-  const id = useId()
+/**
+ * Tamagui checkbox with a clickable label. `onChange` keeps the native shape:
+ * callers read `e.target.checked`, so we hand them a ChangeEvent-like object.
+ */
+export function Checkbox({ label, description, className, checked = false, onChange, disabled, name, id, required }: CheckboxProps) {
+  const autoId = useId()
+  const inputId = id ?? autoId
+  const descId = `${inputId}-desc`
   return (
-    <label htmlFor={id} className={`flex cursor-pointer items-start gap-3 ${className}`}>
-      <input id={id} type="checkbox" className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-[var(--accent-solid)]" {...input} />
-      <span className="text-sm">
-        <span className="font-medium text-fg">{label}</span>
-        {description && <span className="block text-xs text-muted">{description}</span>}
-      </span>
-    </label>
+    <div className={className}>
+      <XStack items="flex-start" gap={12} minH={44} py={8} opacity={disabled ? 0.6 : 1}>
+        <TamaguiCheckbox
+          id={inputId}
+          name={name}
+          width={22} height={22}
+          checked={checked}
+          disabled={disabled}
+          required={required}
+          aria-describedby={description ? descId : undefined}
+          onCheckedChange={(next) => {
+            const value = next === true
+            onChange?.({ target: { checked: value, name: name ?? '' }, currentTarget: { checked: value, name: name ?? '' } } as ChangeEvent<HTMLInputElement>)
+          }}
+          mt={1}
+          borderWidth={1}
+          borderColor={checked ? 'var(--accent)' : 'var(--line)'}
+          bg={checked ? 'var(--accent)' : 'var(--surface)'}
+        >
+          <TamaguiCheckbox.Indicator>
+            <CheckIcon style={{ color: '#fff', width: 14, height: 14 }} />
+          </TamaguiCheckbox.Indicator>
+        </TamaguiCheckbox>
+        <YStack flex={1}>
+          <Label htmlFor={inputId} cursor={disabled ? 'not-allowed' : 'pointer'} fontSize={14} fontWeight="500" color="var(--fg)" lineHeight={20}>
+            {label}
+          </Label>
+          {description && (
+            <Paragraph id={descId} fontSize={12} lineHeight={16} color="var(--muted)">
+              {description}
+            </Paragraph>
+          )}
+        </YStack>
+      </XStack>
+    </div>
   )
 }
 
@@ -165,25 +202,52 @@ export function SegmentedChoice<T extends string>({
   value: T
   onChange: (value: T) => void
 }) {
+  const legendId = useId()
   return (
-    <fieldset>
-      <legend className="mb-1.5 text-sm font-semibold text-fg">{legend}</legend>
-      <div role="radiogroup" className="inline-flex flex-wrap rounded-xl border border-line bg-surface-2 p-1">
-        {options.map((o) => (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={value === o.value}
-            onClick={() => onChange(o.value)}
-            className={`h-9 rounded-lg px-3.5 text-sm font-medium transition ${
-              value === o.value ? 'bg-surface text-accent shadow-card' : 'text-muted hover:text-fg'
-            }`}
-          >
-            {o.label}
-          </button>
-        ))}
-      </div>
-    </fieldset>
+    <div>
+      <p id={legendId} className="mb-1.5 text-sm font-semibold text-fg">
+        {legend}
+      </p>
+      <ToggleGroup
+        type="single"
+        orientation="horizontal"
+        aria-labelledby={legendId}
+        value={value}
+        disableDeactivation
+        onValueChange={(next: string) => {
+          if (next) onChange(next as T)
+        }}
+        flexWrap="wrap"
+        self="flex-start"
+        p={4}
+        gap={4}
+        borderWidth={1}
+        borderColor="var(--line)"
+        bg="var(--surface-2)"
+        rounded={12}
+      >
+        {options.map((o) => {
+          const selected = value === o.value
+          return (
+            <ToggleGroup.Item
+              key={o.value}
+              value={o.value}
+              cursor="pointer"
+              items="center"
+              justify="center"
+              minH={44}
+              px={14}
+              rounded={8}
+              borderWidth={0}
+              bg={selected ? 'var(--accent)' : 'transparent'}
+            >
+              <Text fontSize={14} fontWeight="500" color={selected ? '#fff' : 'var(--muted)'}>
+                {o.label}
+              </Text>
+            </ToggleGroup.Item>
+          )
+        })}
+      </ToggleGroup>
+    </div>
   )
 }
