@@ -15,6 +15,7 @@ from app.core.errors import ApiProblem
 from app.core.security import utcnow
 from app.services.config_base import NOT_FOUND, Body, ResourceDef
 from app.services.config_defs import RESOURCES
+from app.services.tesda import with_placement
 
 
 def resource_def(name: str) -> ResourceDef:
@@ -89,7 +90,8 @@ async def create_row(db: AsyncSession, name: str, body: Body, request_id: str) -
     await db.refresh(row)  # pick up server defaults before serializing
     if d.after_save:
         await d.after_save(db, row, links, uuid.UUID(request_id))
-    return {"row": (await present(db, d, [row]))[0]}
+    body_out = {"row": (await present(db, d, [row]))[0]}
+    return await with_placement(db, name, body_out, uuid.UUID(request_id))
 
 
 async def update_row(
@@ -106,7 +108,8 @@ async def update_row(
     await _flush(db, d)
     if d.after_save:
         await d.after_save(db, row, links, uuid.UUID(request_id))
-    return {"row": (await present(db, d, [row]))[0]}
+    body_out = {"row": (await present(db, d, [row]))[0]}
+    return await with_placement(db, name, body_out, uuid.UUID(request_id))
 
 
 async def archive_row(db: AsyncSession, name: str, raw_id: str, request_id: str) -> None:
@@ -127,7 +130,9 @@ async def archive_row(db: AsyncSession, name: str, raw_id: str, request_id: str)
         await d.on_archive(db, row, row.archived_request_id)
 
 
-async def set_active(db: AsyncSession, name: str, raw_id: str, active: bool) -> dict[str, Any]:
+async def set_active(
+    db: AsyncSession, name: str, raw_id: str, active: bool, request_id: str
+) -> dict[str, Any]:
     d = resource_def(name)
     if not d.deactivatable:
         raise ApiProblem(409, "This record cannot be deactivated.")
@@ -136,7 +141,8 @@ async def set_active(db: AsyncSession, name: str, raw_id: str, active: bool) -> 
         await d.active_check(db, row, active)
     row.is_active = active
     await db.flush()
-    return {"row": (await present(db, d, [row]))[0]}
+    body_out = {"row": (await present(db, d, [row]))[0]}
+    return await with_placement(db, name, body_out, uuid.UUID(request_id))
 
 
 async def usage_of(db: AsyncSession, name: str, raw_id: str) -> dict[str, Any]:

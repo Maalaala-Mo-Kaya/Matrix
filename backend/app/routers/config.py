@@ -1,14 +1,17 @@
+import uuid
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
 
 from app.core.deps import DbDep, require_session
 from app.schemas.bulk import CheckResult, ImportResult
-from app.services import bulk
+from app.schemas.tesda import DepartOut
+from app.services import bulk, departure
 from app.services import config as service
 from app.services import config_academic as academic
 from app.services import config_special as special
 from app.services import config_staff as staff
+from app.services.tesda import with_placement
 
 # Order matters: the fixed paths (lookups, programs, unit-rules, room-types, and B2b's
 # `blocks/bulk` and friends) must be declared before the generic `/{res}` routes.
@@ -43,8 +46,9 @@ async def post_room_type(body: OptionalBody, db: DbDep) -> dict[str, Any]:
 
 
 @router.post("/blocks/bulk", status_code=201)
-async def post_blocks_bulk(body: OptionalBody, db: DbDep) -> dict[str, Any]:
-    return await academic.create_several_blocks(db, body or {})
+async def post_blocks_bulk(body: OptionalBody, request: Request, db: DbDep) -> dict[str, Any]:
+    made = await academic.create_several_blocks(db, body or {})
+    return await with_placement(db, "blocks", made, uuid.UUID(request.state.request_id))
 
 
 @router.post("/room-priority-rules/bulk", status_code=201)
@@ -70,6 +74,11 @@ async def post_bulk_faculty_check(body: OptionalBody, db: DbDep) -> CheckResult:
 @router.post("/bulk/faculty/import")
 async def post_bulk_faculty_import(body: OptionalBody, db: DbDep) -> ImportResult:
     return await bulk.import_faculty(db, body or {})
+
+
+@router.post("/faculties/{faculty_id}/depart")
+async def post_depart(faculty_id: str, body: OptionalBody, db: DbDep) -> DepartOut:
+    return await departure.depart_faculty(db, faculty_id, body or {})
 
 
 @router.get("/subjects/{subject_id}/priority")
@@ -112,8 +121,11 @@ async def archive_row(res: str, row_id: str, request: Request, db: DbDep) -> Non
 
 
 @router.post("/{res}/{row_id}/active")
-async def post_active(res: str, row_id: str, body: OptionalBody, db: DbDep) -> dict[str, Any]:
-    return await service.set_active(db, res, row_id, (body or {}).get("active") is True)
+async def post_active(
+    res: str, row_id: str, body: OptionalBody, request: Request, db: DbDep
+) -> dict[str, Any]:
+    active = (body or {}).get("active") is True
+    return await service.set_active(db, res, row_id, active, request.state.request_id)
 
 
 @router.get("/{res}/{row_id}/usage")
