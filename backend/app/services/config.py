@@ -1,0 +1,125 @@
+"""Generic list / create / update / archive / activate / usage over the `RESOURCES` table.
+
+Rows are never deleted (ADR-M07): DELETE sets `archived_at` and `archived_request_id`.
+Every read ignores archived rows.
+"""
+
+import uuid
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.errors import ApiProblem
+from app.core.security import utcnow
+from app.services.config_base import NOT_FOUND, Body, ResourceDef
+from app.services.config_defs import RESOURCES
+
+
+def resource_def(name: str) -> ResourceDef:
+    found = RESOURCES.get(name)
+    if found is None:
+        raise ApiProblem(404, f'No configuration resource "{name}".')
+    return found
+
+
+def parse_id(raw: str) -> uuid.UUID:
+    try:
+        return uuid.UUID(raw)
+    except ValueError:
+        raise ApiProblem(404, NOT_FOUND) from None
+
+
+async def _load(db: AsyncSession, d: ResourceDef, raw_id: str) -> Any:
+    key = parse_id(raw_id)
+    stmt = select(d.model).where(d.model.id == key, d.model.archived_at.is_(None))
+    row = (await db.execute(stmt)).scalar_one_or_none()
+    if row is None:
+        raise ApiProblem(404, NOT_FOUND)
+    return row
+
+
+async def _flush(db: AsyncSession, d: ResourceDef) -> None:
+    """Flush, turning a unique-index race into the same field message as the pre-check."""
+    try:
+        await db.flush()
+    except IntegrityError as exc:
+        detail = str(exc.orig)
+        for index, (field_key, message) in d.conflicts.items():
+            if index in detail:
+                raise ApiProblem(400, message, field_key) from exc
+        raise
+
+
+async def _usage(db: AsyncSession, d: ResourceDef, rid: uuid.UUID) -> dict[str, int]:
+    parts = d.usage(rid)
+    if not parts:
+        return {}
+    stmt = select(*[q.scalar_subquery().label(f"c{i}") for i, (_, q) in enumerate(parts)])
+    counts = (await db.execute(stmt)).one()
+    return {label: int(counts[i]) for i, (label, _) in enumerate(parts)}
+
+
+def _describe(usage: dict[str, int]) -> str:
+    return ", ".join(f"{n} {label}" for label, n in usage.items() if n > 0)
+
+
+async def list_rows(db: AsyncSession, name: str) -> dict[str, Any]:
+    d = resource_def(name)
+    stmt = select(d.model).where(d.model.archived_at.is_(None)).order_by(*d.order, d.model.id)
+    return {"rows": [d.serialize(r) for r in (await db.execute(stmt)).scalars()]}
+
+
+async def create_row(db: AsyncSession, name: str, body: Body) -> dict[str, Any]:
+    d = resource_def(name)
+    if d.guard and (refused := await d.guard(db, None)):
+        raise ApiProblem(409, refused)
+    row = d.model(**await d.build(db, body, None))
+    db.add(row)
+    await _flush(db, d)
+    await db.refresh(row)  # pick up server defaults before serializing
+    return {"row": d.serialize(row)}
+
+
+async def update_row(db: AsyncSession, name: str, raw_id: str, body: Body) -> dict[str, Any]:
+    d = resource_def(name)
+    row = await _load(db, d, raw_id)
+    if d.guard and (refused := await d.guard(db, row)):
+        raise ApiProblem(409, refused)
+    for key, value in (await d.build(db, body, row)).items():
+        setattr(row, key, value)
+    await _flush(db, d)
+    return {"row": d.serialize(row)}
+
+
+async def archive_row(db: AsyncSession, name: str, raw_id: str, request_id: str) -> None:
+    d = resource_def(name)
+    row = await _load(db, d, raw_id)
+    if not d.deletable:
+        raise ApiProblem(409, "This record is never deleted. Deactivate it instead.")
+    if d.guard and (refused := await d.guard(db, row)):
+        raise ApiProblem(409, refused)
+    used = _describe(await _usage(db, d, row.id))
+    if used:
+        hint = " Use Deactivate instead." if d.deactivatable else ""
+        raise ApiProblem(409, f"Cannot delete: it is used by {used}.{hint}")
+    row.archived_at = utcnow()
+    row.archived_request_id = uuid.UUID(request_id)
+    await db.flush()
+
+
+async def set_active(db: AsyncSession, name: str, raw_id: str, active: bool) -> dict[str, Any]:
+    d = resource_def(name)
+    if not d.deactivatable:
+        raise ApiProblem(409, "This record cannot be deactivated.")
+    row = await _load(db, d, raw_id)
+    row.is_active = active
+    await db.flush()
+    return {"row": d.serialize(row)}
+
+
+async def usage_of(db: AsyncSession, name: str, raw_id: str) -> dict[str, Any]:
+    d = resource_def(name)
+    row = await _load(db, d, raw_id)
+    return {"usage": await _usage(db, d, row.id)}
