@@ -23,6 +23,7 @@ from app.models.reference import (
 )
 from app.models.schedule import ScheduleEntry
 from app.schemas.base import iso
+from app.services.config_academic import ACADEMIC_RESOURCES
 from app.services.config_base import (
     Body,
     ResourceDef,
@@ -307,3 +308,5 @@ RESOURCES: dict[str, ResourceDef] = {
         conflicts={"uq_departments_name": ("name", "A department with this name already exists.")},
     ),
 }
+
+RESOURCES.update(ACADEMIC_RESOURCES)

@@ -44,13 +44,15 @@ async def list_rows(res: str, db: DbDep) -> dict[str, Any]:
 
 
 @router.post("/{res}", status_code=201)
-async def create_row(res: str, body: OptionalBody, db: DbDep) -> dict[str, Any]:
-    return await service.create_row(db, res, body or {})
+async def create_row(res: str, body: OptionalBody, request: Request, db: DbDep) -> dict[str, Any]:
+    return await service.create_row(db, res, body or {}, request.state.request_id)
 
 
 @router.put("/{res}/{row_id}")
-async def update_row(res: str, row_id: str, body: OptionalBody, db: DbDep) -> dict[str, Any]:
-    return await service.update_row(db, res, row_id, body or {})
+async def update_row(
+    res: str, row_id: str, body: OptionalBody, request: Request, db: DbDep
+) -> dict[str, Any]:
+    return await service.update_row(db, res, row_id, body or {}, request.state.request_id)
 
 
 @router.delete("/{res}/{row_id}", status_code=204)

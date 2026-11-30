@@ -65,32 +65,48 @@ def _describe(usage: dict[str, int]) -> str:
     return ", ".join(f"{n} {label}" for label, n in usage.items() if n > 0)
 
 
+async def present(db: AsyncSession, d: ResourceDef, rows: list[Any]) -> list[dict[str, Any]]:
+    """Serialize rows, adding link-table arrays with one query per link table."""
+    extra = await d.extras(db, rows) if d.extras and rows else {}
+    return [d.serialize(r) | extra.get(r.id, {}) for r in rows]
+
+
 async def list_rows(db: AsyncSession, name: str) -> dict[str, Any]:
     d = resource_def(name)
     stmt = select(d.model).where(d.model.archived_at.is_(None)).order_by(*d.order, d.model.id)
-    return {"rows": [d.serialize(r) for r in (await db.execute(stmt)).scalars()]}
+    return {"rows": await present(db, d, list((await db.execute(stmt)).scalars()))}
 
 
-async def create_row(db: AsyncSession, name: str, body: Body) -> dict[str, Any]:
+async def create_row(db: AsyncSession, name: str, body: Body, request_id: str) -> dict[str, Any]:
     d = resource_def(name)
     if d.guard and (refused := await d.guard(db, None)):
         raise ApiProblem(409, refused)
-    row = d.model(**await d.build(db, body, None))
+    values = await d.build(db, body, None)
+    links = values.pop("_links", None)
+    row = d.model(**values)
     db.add(row)
     await _flush(db, d)
     await db.refresh(row)  # pick up server defaults before serializing
-    return {"row": d.serialize(row)}
+    if d.after_save:
+        await d.after_save(db, row, links, uuid.UUID(request_id))
+    return {"row": (await present(db, d, [row]))[0]}
 
 
-async def update_row(db: AsyncSession, name: str, raw_id: str, body: Body) -> dict[str, Any]:
+async def update_row(
+    db: AsyncSession, name: str, raw_id: str, body: Body, request_id: str
+) -> dict[str, Any]:
     d = resource_def(name)
     row = await _load(db, d, raw_id)
     if d.guard and (refused := await d.guard(db, row)):
         raise ApiProblem(409, refused)
-    for key, value in (await d.build(db, body, row)).items():
+    values = await d.build(db, body, row)
+    links = values.pop("_links", None)
+    for key, value in values.items():
         setattr(row, key, value)
     await _flush(db, d)
-    return {"row": d.serialize(row)}
+    if d.after_save:
+        await d.after_save(db, row, links, uuid.UUID(request_id))
+    return {"row": (await present(db, d, [row]))[0]}
 
 
 async def archive_row(db: AsyncSession, name: str, raw_id: str, request_id: str) -> None:
@@ -107,6 +123,8 @@ async def archive_row(db: AsyncSession, name: str, raw_id: str, request_id: str)
     row.archived_at = utcnow()
     row.archived_request_id = uuid.UUID(request_id)
     await db.flush()
+    if d.on_archive:
+        await d.on_archive(db, row, row.archived_request_id)
 
 
 async def set_active(db: AsyncSession, name: str, raw_id: str, active: bool) -> dict[str, Any]:
@@ -114,9 +132,11 @@ async def set_active(db: AsyncSession, name: str, raw_id: str, active: bool) -> 
     if not d.deactivatable:
         raise ApiProblem(409, "This record cannot be deactivated.")
     row = await _load(db, d, raw_id)
+    if d.active_check:
+        await d.active_check(db, row, active)
     row.is_active = active
     await db.flush()
-    return {"row": d.serialize(row)}
+    return {"row": (await present(db, d, [row]))[0]}
 
 
 async def usage_of(db: AsyncSession, name: str, raw_id: str) -> dict[str, Any]:

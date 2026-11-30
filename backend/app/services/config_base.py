@@ -7,7 +7,7 @@ frontend mock (`mock-server/config.ts`), so the forms show the same errors on ei
 import math
 import re
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Hashable
 from dataclasses import dataclass, field
 from datetime import time
 from typing import Any
@@ -16,6 +16,7 @@ from sqlalchemy import ColumnElement, Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ApiProblem
+from app.core.security import utcnow
 
 Body = dict[str, Any]
 Values = dict[str, Any]
@@ -42,6 +43,18 @@ def text(body: Body, key: str, label: str, *, max_length: int = 120, optional: b
     if len(value) > max_length:
         raise invalid(key, f"{label} must be at most {max_length} characters.")
     return value
+
+
+def integer_optional(
+    body: Body, key: str, label: str, *, minimum: int = 0, maximum: int = 100000
+) -> int | None:
+    if body.get(key) is None or body.get(key) == "":
+        return None
+    return integer(body, key, label, minimum=minimum, maximum=maximum)
+
+
+def boolean(body: Body, key: str) -> bool:
+    return body.get(key) is True
 
 
 def integer(body: Body, key: str, label: str, *, minimum: int = 0, maximum: int = 100000) -> int:
@@ -118,6 +131,33 @@ async def ref_optional(
     return await _find_ref(db, body, key, label, model, where)
 
 
+async def id_list(
+    db: AsyncSession, body: Body, key: str, label: str, model: Any
+) -> list[uuid.UUID]:
+    """A de-duplicated list of ids that all name live rows of `model` (missing key = empty)."""
+    raw = body.get(key)
+    if raw is None:
+        return []
+    bad = invalid(key, f"Some {label} do not exist.")
+    if not isinstance(raw, list):
+        raise bad
+    ids: list[uuid.UUID] = []
+    for item in raw:
+        try:
+            value = uuid.UUID(item) if isinstance(item, str) else None
+        except ValueError:
+            value = None
+        if value is None:
+            raise bad
+        if value not in ids:
+            ids.append(value)
+    if ids:
+        stmt = select(func.count()).where(model.id.in_(ids), model.archived_at.is_(None))
+        if (await db.execute(stmt)).scalar_one() != len(ids):
+            raise bad
+    return ids
+
+
 async def is_taken(
     db: AsyncSession,
     model: Any,
@@ -155,3 +195,39 @@ class ResourceDef:
     # Unique index name -> (field, message): the race backstop for `is_taken`.
     conflicts: dict[str, tuple[str, str]] = field(default_factory=dict)
     order: tuple[Any, ...] = ()
+    # Extra keys per row id (link-table arrays), read for a whole list in one query per table.
+    extras: Callable[[AsyncSession, list[Any]], Awaitable[dict[uuid.UUID, Values]]] | None = None
+    # `build` returns link data under `_links`; this writes it once the row is flushed
+    # (db, row, links, request_id) and archives link rows that left the set.
+    after_save: Callable[[AsyncSession, Any, Any, uuid.UUID], Awaitable[None]] | None = None
+    # Raises ApiProblem to refuse switching the record to `active` (db, row, active).
+    active_check: Callable[[AsyncSession, Any, bool], Awaitable[None]] | None = None
+    # Runs after the row itself is archived (db, row, request_id).
+    on_archive: Callable[[AsyncSession, Any, uuid.UUID], Awaitable[None]] | None = None
+
+
+async def sync_links(
+    db: AsyncSession,
+    model: Any,
+    parent: ColumnElement[bool],
+    key_of: Callable[[Any], Hashable],
+    wanted: dict[Hashable, Values],
+    request_id: uuid.UUID,
+) -> None:
+    """Make the live link rows of one parent equal `wanted` (key -> column values).
+
+    Rows that left the set are archived (never deleted); unchanged ones stay; new ones are
+    inserted. Archiving is flushed first so the live-only unique indexes never see both.
+    """
+    stmt = select(model).where(model.archived_at.is_(None), parent)
+    kept: set[Hashable] = set()
+    for link in (await db.execute(stmt)).scalars():
+        key = key_of(link)
+        if key in wanted and key not in kept:
+            kept.add(key)
+        else:
+            link.archived_at = utcnow()
+            link.archived_request_id = request_id
+    await db.flush()
+    db.add_all(model(**values) for key, values in wanted.items() if key not in kept)
+    await db.flush()
