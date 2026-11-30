@@ -1,4 +1,4 @@
-"""DEV ONLY: a large, reproducible, fictional campus in the mock `SchoolData` shape (schema v3).
+"""DEV ONLY: a large, reproducible, fictional campus in the `SchoolData` shape (schema v3).
 
 Pure (no database). The CLI feeds the result through `snapshot.map_seed`, so there is no second
 mapper. Reference rows (semester types, programs, unit rules) mirror migration 0002.

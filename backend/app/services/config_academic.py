@@ -1,6 +1,6 @@
 """Courses, blocks, subjects and TESDA batches of the Configuration API (B2b).
 
-Messages, field keys and rules follow `frontend/mock-server/config.ts` exactly.
+Messages, field keys and rules follow the original configuration rules exactly.
 """
 
 import uuid

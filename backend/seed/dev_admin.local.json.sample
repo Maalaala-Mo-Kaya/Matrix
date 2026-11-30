@@ -1,0 +1,7 @@
+{
+  "password": "change-me-dev-only",
+  "security_questions": [
+    { "id": "q1", "text": "Placeholder question one?", "answer": "change-me-dev-only" },
+    { "id": "q2", "text": "Placeholder question two?", "answer": "change-me-dev-only" }
+  ]
+}

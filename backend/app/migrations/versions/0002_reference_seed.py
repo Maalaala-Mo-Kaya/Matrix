@@ -1,7 +1,7 @@
 """reference seed: semester types, unit rules, programs
 
 Idempotent: each row is inserted only when its live natural key is absent.
-Values come from frontend/mock-server/seed.json. No admin account (see `cli init-admin`, B1).
+Values were taken from the original sample seed. No admin account (see `cli init-admin`, B1).
 
 Revision ID: 0002
 Revises: 0001

@@ -1,6 +1,6 @@
 """Bulk uploads: curriculum (flowchart 14) and faculty (flowchart 15A), check and import.
 
-Badges, severities, messages and summary keys follow `frontend/mock-server/bulk.ts`. The browser
+Badges, severities, messages and summary keys follow the original bulk-upload rules. The browser
 holds the staged rows (ADR-M05): a check is a pure read that flags every row; an import runs the
 same check inside its own transaction and then saves everything, or nothing. The system never
 merges or guesses. Lookup data is read once per request, never per row.
@@ -32,7 +32,7 @@ YEAR_PROMPT = "Enter the effective school year (for example 2024 for SY 2024-202
 
 
 def squash(value: str) -> str:
-    """The mock's `norm`: no whitespace at all, lowercase (codes and names compare this way)."""
+    """The `norm` rule: no whitespace at all, lowercase (codes and names compare this way)."""
     return "".join(value.split()).lower()
 
 

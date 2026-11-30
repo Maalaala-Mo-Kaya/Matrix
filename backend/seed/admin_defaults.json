@@ -1,5 +1,5 @@
 {
-  "_note": "DEV DEFAULTS ONLY. `python -m app.cli init-admin --defaults` uses the mock login password and its 3 questions from frontend/mock-server/seed.json plus these 2 extra questions. The admin must change the password and questions after first login. Refused when ENV=prod.",
+  "_note": "DEV DEFAULTS ONLY. `python -m app.cli init-admin --defaults` uses the dev password and 3 questions from the gitignored seed/dev_admin.local.json (see the .sample file) plus these 2 extra questions. The admin must change the password and questions after first login. Refused when ENV=prod.",
   "extra_questions": [
     {
       "text": "What is the name of the default scheduling room?",

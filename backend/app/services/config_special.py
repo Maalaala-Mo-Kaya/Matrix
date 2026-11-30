@@ -45,7 +45,7 @@ async def _rows(db: AsyncSession, model: Any, *order: Any) -> list[Any]:
 
 
 async def _unit_rules(db: AsyncSession) -> list[dict[str, Any]]:
-    # 'lecture' sorts after 'lab', so descending puts lecture first like the mock.
+    # 'lecture' sorts after 'lab', so descending puts lecture first.
     rules = await _rows(db, UnitRule, UnitRule.unit_type.desc())
     return [_unit_rule_row(r) for r in rules]
 

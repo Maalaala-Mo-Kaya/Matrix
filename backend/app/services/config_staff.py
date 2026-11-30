@@ -1,6 +1,6 @@
 """Faculties, rooms, room priority rules, teacher priority and curriculum (B2b).
 
-Messages, field keys and rules follow `frontend/mock-server/config.ts` exactly.
+Messages, field keys and rules follow the original configuration rules exactly.
 """
 
 import uuid
@@ -97,7 +97,7 @@ def _parse_windows(body: Body) -> list[tuple[str, time, time]]:
 
 
 async def _levels(db: AsyncSession, body: Body) -> tuple[bool, list[uuid.UUID]]:
-    """(teaches all levels, program ids); unknown ids are dropped like the mock does."""
+    """(teaches all levels, program ids); unknown ids are dropped."""
     raw = body.get("levels_taught")
     items: list[Any] = raw if isinstance(raw, list) else ["all"]
     if "all" in items:

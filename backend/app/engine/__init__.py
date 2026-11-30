@@ -1,5 +1,5 @@
-"""Pure schedule engine and validator: a port of frontend/mock-server/engine.ts.
+"""Pure schedule engine and validator: ported from the original TypeScript engine.
 
 No database, FastAPI or SQLAlchemy imports belong here. Input and output are the
-mock's SchoolData row shapes (see types.py).
+SchoolData row shapes (see types.py).
 """

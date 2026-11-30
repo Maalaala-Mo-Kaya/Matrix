@@ -1,6 +1,6 @@
-"""Bridge between the mock server's `SchoolData` JSON (schema v3) and the database.
+"""Bridge between the `SchoolData` JSON (schema v3) and the database.
 
-`map_seed` turns seed.json into insert-ready rows (mock ids -> new UUIDv7). `build_snapshot`
+`map_seed` turns a seed file into insert-ready rows (file ids -> new UUIDv7). `build_snapshot`
 is the inverse, from live rows back to the JSON shape. Both are pure (no database), driven by
 the same table specs, so a round trip can be checked offline.
 """
@@ -75,7 +75,7 @@ class Spec:
     times: tuple[str, ...] = ()
     dates: tuple[str, ...] = ()
     stamps: tuple[str, ...] = ()
-    optional: tuple[str, ...] = ()  # exported only when not null (the mock omits them)
+    optional: tuple[str, ...] = ()  # exported only when not null (omitted otherwise)
     derived: tuple[str, ...] = ()  # in the seed only; no column (rebuilt on export)
 
     @property
@@ -321,23 +321,23 @@ def _to_json(value: Any) -> Any:
 
 
 class Ids:
-    """Mock id -> database id, one dict per seed table."""
+    """File id -> database id, one dict per seed table."""
 
     def __init__(self) -> None:
         self.maps: dict[str, dict[str, Any]] = {}
 
-    def register(self, table: str, mock_id: str, value: Any = None) -> Any:
+    def register(self, table: str, file_id: str, value: Any = None) -> Any:
         new = uuid.uuid7() if value is None else value
-        self.maps.setdefault(table, {})[mock_id] = new
+        self.maps.setdefault(table, {})[file_id] = new
         return new
 
-    def get(self, table: str, mock_id: str) -> Any:
+    def get(self, table: str, file_id: str) -> Any:
         known = self.maps.setdefault(table, {})
-        if mock_id in known:
-            return known[mock_id]
+        if file_id in known:
+            return known[file_id]
         if table == MERGED_GROUPS:
-            return self.register(table, mock_id)
-        raise KeyError(f"{table}: unknown id {mock_id!r}")
+            return self.register(table, file_id)
+        raise KeyError(f"{table}: unknown id {file_id!r}")
 
 
 def _from_json(spec: Spec, name: str, value: Any, ids: Ids) -> Any:

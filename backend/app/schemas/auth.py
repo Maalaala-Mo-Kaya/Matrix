@@ -33,7 +33,7 @@ class QuestionsSavedOut(SnakeModel):
 
 
 class QuestionsIn(SnakeModel):
-    # Items are checked by the service so the messages match the mock.
+    # Items are checked by the service so the messages stay consistent.
     questions: list[Any] = []
 
 
