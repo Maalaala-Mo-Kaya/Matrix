@@ -1,5 +1,5 @@
 import { useId, type ChangeEvent, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
-import { Checkbox as TamaguiCheckbox, Label, Paragraph, XStack, YStack } from 'tamagui'
+import { Checkbox as TamaguiCheckbox, Label, Paragraph, Text, ToggleGroup, XStack, YStack } from 'tamagui'
 import { CheckIcon } from './icons'
 
 export const INPUT_CLASS =
@@ -202,25 +202,52 @@ export function SegmentedChoice<T extends string>({
   value: T
   onChange: (value: T) => void
 }) {
+  const legendId = useId()
   return (
-    <fieldset>
-      <legend className="mb-1.5 text-sm font-semibold text-fg">{legend}</legend>
-      <div role="radiogroup" className="inline-flex flex-wrap rounded-xl border border-line bg-surface-2 p-1">
-        {options.map((o) => (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={value === o.value}
-            onClick={() => onChange(o.value)}
-            className={`h-9 rounded-lg px-3.5 text-sm font-medium transition ${
-              value === o.value ? 'bg-surface text-accent shadow-card' : 'text-muted hover:text-fg'
-            }`}
-          >
-            {o.label}
-          </button>
-        ))}
-      </div>
-    </fieldset>
+    <div>
+      <p id={legendId} className="mb-1.5 text-sm font-semibold text-fg">
+        {legend}
+      </p>
+      <ToggleGroup
+        type="single"
+        orientation="horizontal"
+        aria-labelledby={legendId}
+        value={value}
+        disableDeactivation
+        onValueChange={(next: string) => {
+          if (next) onChange(next as T)
+        }}
+        flexWrap="wrap"
+        self="flex-start"
+        p={4}
+        gap={4}
+        borderWidth={1}
+        borderColor="var(--line)"
+        bg="var(--surface-2)"
+        rounded={12}
+      >
+        {options.map((o) => {
+          const selected = value === o.value
+          return (
+            <ToggleGroup.Item
+              key={o.value}
+              value={o.value}
+              cursor="pointer"
+              items="center"
+              justify="center"
+              minH={44}
+              px={14}
+              rounded={8}
+              borderWidth={0}
+              bg={selected ? 'var(--accent)' : 'transparent'}
+            >
+              <Text fontSize={14} fontWeight="500" color={selected ? '#fff' : 'var(--muted)'}>
+                {o.label}
+              </Text>
+            </ToggleGroup.Item>
+          )
+        })}
+      </ToggleGroup>
+    </div>
   )
 }
