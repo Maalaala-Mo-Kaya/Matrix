@@ -51,6 +51,26 @@ export default defineConfig([
   },
   {
     files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['tamagui', '@tamagui/*', '@heroicons/react', '@heroicons/react/*'],
+              message: 'Import UI libraries only inside src/shared/ui',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/shared/ui/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-imports': 'off' },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
     plugins: { boundaries },
     settings: {
       'import/resolver': {

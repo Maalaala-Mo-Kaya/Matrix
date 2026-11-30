@@ -12,6 +12,7 @@ export { SearchInput } from './SearchInput'
 export { Spinner } from './Spinner'
 export { StrengthMeter } from './StrengthMeter'
 export { TextField, type TextFieldProps } from './TextField'
+export { UiProvider } from './tamagui/UiProvider'
 export { ToastProvider } from './Toast'
 export { useToast } from './toastContext'
 export {

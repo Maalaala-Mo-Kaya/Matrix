@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react'
 import { AuthProvider } from '@/entities/session'
-import { ToastProvider } from '@/shared/ui'
+import { ToastProvider, UiProvider } from '@/shared/ui'
 
 export function AppProviders({ children }: { children: ReactNode }) {
   return (
-    <ToastProvider>
-      <AuthProvider>{children}</AuthProvider>
-    </ToastProvider>
+    <UiProvider>
+      <ToastProvider>
+        <AuthProvider>{children}</AuthProvider>
+      </ToastProvider>
+    </UiProvider>
   )
 }
