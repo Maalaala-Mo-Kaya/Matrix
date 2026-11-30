@@ -5,7 +5,8 @@ from fastapi import APIRouter, Depends, Request
 
 from app.core.deps import DbDep, require_session
 from app.schemas.bulk import CheckResult, ImportResult
-from app.services import bulk
+from app.schemas.tesda import DepartOut
+from app.services import bulk, departure
 from app.services import config as service
 from app.services import config_academic as academic
 from app.services import config_special as special
@@ -73,6 +74,11 @@ async def post_bulk_faculty_check(body: OptionalBody, db: DbDep) -> CheckResult:
 @router.post("/bulk/faculty/import")
 async def post_bulk_faculty_import(body: OptionalBody, db: DbDep) -> ImportResult:
     return await bulk.import_faculty(db, body or {})
+
+
+@router.post("/faculties/{faculty_id}/depart")
+async def post_depart(faculty_id: str, body: OptionalBody, db: DbDep) -> DepartOut:
+    return await departure.depart_faculty(db, faculty_id, body or {})
 
 
 @router.get("/subjects/{subject_id}/priority")
