@@ -2,6 +2,7 @@
 // plus an independent checker of the hard constraints. No Node imports.
 
 import { EXCEPTION_REASONS, isCompleteTeacher, runEngine, toMinutes } from './engine.ts'
+import { routeProblems } from './problems.ts'
 import { dashboardSummary, listTerms, type Day, type SchoolData, type SessionType, type SetupCheckDto, type TermDto } from './school.ts'
 
 // ---------- API shapes (camelCase, as the frontend receives them) ----------
@@ -37,6 +38,8 @@ export interface ScheduleViewDto {
   term: TermDto | null
   slots: ScheduleSlotDto[]
   generatedAt: string | null
+  /** Set by Finalize on Problem Reports; null while the schedule is a draft. */
+  finalizedAt: string | null
   openExceptions: number
   /** Open exceptions per reason, in the flowchart's reason order. */
   exceptionsByReason: { reason: string; count: number }[]
@@ -70,7 +73,7 @@ const workspace = (db: SchoolData) => {
 /** Flowchart 18, 3.2 and 3.13: the Master Schedule of the workspace term. */
 export function scheduleView(db: SchoolData): ScheduleViewDto {
   const { dto, row } = workspace(db)
-  if (!row) return { term: null, slots: [], generatedAt: null, openExceptions: 0, exceptionsByReason: [] }
+  if (!row) return { term: null, slots: [], generatedAt: null, finalizedAt: null, openExceptions: 0, exceptionsByReason: [] }
   const entries = db.schedule_entries.filter((s) => s.term_id === row.id)
   const byId = <T extends { id: string }>(list: T[]) => new Map(list.map((x) => [x.id, x]))
   const [subjects, blocks, courses, rooms, buildings, faculties] = [
@@ -120,6 +123,7 @@ export function scheduleView(db: SchoolData): ScheduleViewDto {
   return {
     term: dto,
     slots,
+    finalizedAt: row.finalized_at ?? null,
     generatedAt: entries.reduce<string | null>((latest, s) => (!latest || s.created_at > latest ? s.created_at : latest), null),
     openExceptions: open.length,
     exceptionsByReason: reasons.map((reason) => ({ reason, count: open.filter((e) => e.reason === reason).length })).filter((r) => r.count > 0),
@@ -161,6 +165,7 @@ export function generateSchedule(db: SchoolData, input: Record<string, unknown>,
   const result = runEngine(cleared, term, newId, new Date(nowMs).toISOString())
   const next: SchoolData = {
     ...cleared,
+    academic_terms: cleared.academic_terms.map((t) => (t.id === term.id ? { ...t, finalized_at: null } : t)),
     schedule_entries: [...cleared.schedule_entries.filter((s) => s.term_id !== term.id), ...result.entries],
     schedule_exceptions: [...cleared.schedule_exceptions, ...result.exceptions],
   }
@@ -242,5 +247,8 @@ export function routeSchedule(method: string, path: string, body: unknown, db: S
   if (p === 'prerequisites' && m === 'GET') return ok({ missing: missingPrerequisites(db) })
   if (p === 'generate' && m === 'POST') return generateSchedule(db, input, newId, nowMs)
   if (p === 'validate' && m === 'GET') return ok(validateSchedule(db))
+  if (p === 'problems' || p.startsWith('problems/')) {
+      return routeProblems(m, p.slice('problems'.length), input, db, newId, nowMs)
+  }
   return fail(404, `No schedule route for ${m} /api/schedule/${p}.`)
 }

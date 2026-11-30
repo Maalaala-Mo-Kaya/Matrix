@@ -1,22 +1,5 @@
-import { AlertTriangleIcon, ArchiveIcon } from '@/shared/ui'
+import { ArchiveIcon } from '@/shared/ui'
 import { SectionPlaceholderPage } from './SectionPlaceholderPage'
-
-export function ProblemReportsPage() {
-  return (
-    <SectionPlaceholderPage
-      icon={<AlertTriangleIcon />}
-      title="Problem Reports"
-      flowchartPages="22"
-      summary="Everything the engine could not place, and the tools to fix it."
-      plans={[
-        'Open conflicts and slots vacated by faculty departures',
-        'Auto-Fill unassigned slots',
-        'Manual override with the three-button warning',
-        'Finalize the schedule',
-      ]}
-    />
-  )
-}
 
 export function ArchivesPage() {
   return (
