@@ -13,15 +13,17 @@ test('generate, problems, timetable, archives, terms, tesda, upload, security', 
   if (!process.env.SKIP_GEN) {
   setArea('Generate')
   await page.goto('/generate')
-  await check(page, 'generate page loads', async () => { await expect(page.getByRole('button', { name: 'Generate Master Schedule' })).toBeVisible() }, 'generate-before')
+  // First run shows "Generate Master Schedule"; once a schedule exists the same action reads "Re-Generate".
+  const generateButton = page.getByRole('button', { name: /^(Generate Master Schedule|Re-Generate)$/ }).first()
+  await check(page, 'generate page loads', async () => { await expect(generateButton).toBeVisible() }, 'generate-before')
   await check(page, 'run Generate Master Schedule on simulated data', async () => {
     const t0 = Date.now()
-    await page.getByRole('button', { name: 'Generate Master Schedule' }).click()
+    await generateButton.click()
     await page.waitForTimeout(800)
     await shot(page, 'generate-running')
     const confirm = dialogs(page).getByRole('button', { name: /Generate|Confirm|Overwrite|Continue/ }).last()
     if (await confirm.count()) await confirm.click()
-    await expect(page.getByText(/Generate Master Schedule/).first()).toBeVisible()
+    await expect(page.getByText(/Generation complete/).first()).toBeVisible({ timeout: 240_000 })
     // wait until the page shows a result (a grid, a summary or problems)
     await page.waitForFunction(() => !/Generating|Checking|Building/i.test(document.body.innerText) && !/No schedule yet/i.test(document.body.innerText), null, { timeout: 240_000 })
     const secs = ((Date.now() - t0) / 1000).toFixed(1)

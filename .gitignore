@@ -2,3 +2,5 @@
 # Claude files
 CLAUDE.md
 .claude/
+# Playwright screenshot numbering helper
+docs/audit/.counter
