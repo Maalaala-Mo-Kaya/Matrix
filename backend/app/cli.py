@@ -3,11 +3,14 @@
 import argparse
 import asyncio
 import getpass
+import json
 import sys
 import uuid
+from pathlib import Path
 
 from sqlalchemy import select, update
 
+from app.config import settings
 from app.core.security import (
     hash_secret,
     normalize_answer,
@@ -51,7 +54,24 @@ def _ask_questions() -> list[tuple[str, str]]:
     return items
 
 
-async def init_admin(force: bool) -> int:
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+MOCK_SEED = BACKEND_DIR.parent / "frontend" / "mock-server" / "seed.json"
+ADMIN_DEFAULTS = BACKEND_DIR / "seed" / "admin_defaults.json"
+
+
+def _default_credentials() -> tuple[str, list[tuple[str, str]]]:
+    """DEV ONLY: the mock login password + its questions, plus the extra default questions."""
+    mock = json.loads(MOCK_SEED.read_text(encoding="utf-8"))
+    extra = json.loads(ADMIN_DEFAULTS.read_text(encoding="utf-8"))["extra_questions"]
+    questions = [(q["text"], q["answer"]) for q in mock["security_questions"]]
+    questions += [(q["text"], q["answer"]) for q in extra]
+    return mock["admin_account"]["password"], questions[:MAX_QUESTIONS]
+
+
+async def init_admin(force: bool, defaults: bool = False) -> int:
+    if defaults and settings.env != "dev":
+        print("--defaults is for development only (ENV=dev).")
+        return 1
     async with AsyncSessionLocal() as db, db.begin():
         existing = (
             await db.execute(select(AdminAccount).where(AdminAccount.id == 1).with_for_update())
@@ -60,8 +80,11 @@ async def init_admin(force: bool) -> int:
             print("An admin account already exists. Use --force to replace it.")
             return 1
 
-        password = _ask_password()
-        questions = _ask_questions()
+        if defaults:
+            password, questions = _default_credentials()
+        else:
+            password = _ask_password()
+            questions = _ask_questions()
         now = utcnow()
         password_hash = await hash_secret(password)
 
@@ -96,14 +119,16 @@ async def init_admin(force: bool) -> int:
                     answer_hash=await hash_secret(normalize_answer(answer)),
                 )
             )
-    print("Admin account saved.")
+    print(f"Admin account saved with {len(questions)} security questions.")
+    if defaults:
+        print("Default credentials are in use: change the password and questions after login.")
     return 0
 
 
 async def _run(args: argparse.Namespace) -> int:
     try:
         if args.command == "init-admin":
-            return await init_admin(args.force)
+            return await init_admin(args.force, args.defaults)
         return 2
     finally:
         await engine.dispose()
@@ -114,6 +139,11 @@ def main() -> None:
     sub = parser.add_subparsers(dest="command", required=True)
     init = sub.add_parser("init-admin", help="Create the admin account (hashes only are stored).")
     init.add_argument("--force", action="store_true", help="Replace an existing admin account.")
+    init.add_argument(
+        "--defaults",
+        action="store_true",
+        help="DEV ONLY: default login + 5 questions (mock seed + seed/admin_defaults.json).",
+    )
     sys.exit(asyncio.run(_run(parser.parse_args())))
 
 
