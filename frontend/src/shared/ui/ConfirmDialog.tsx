@@ -60,7 +60,7 @@ export function ConfirmDialog({
           <Button variant="ghost" onClick={onCancel} disabled={pending}>
             {cancelLabel}
           </Button>
-          <Button variant="primary" className="h-10!" onClick={onConfirm} loading={pending}>
+          <Button variant="primary" size="md" onClick={onConfirm} loading={pending}>
             {confirmLabel}
           </Button>
         </div>

@@ -88,7 +88,7 @@ export function FormModal({ onSubmit, submitLabel = 'Save', pending = false, err
           <Button variant="ghost" onClick={modal.onClose} disabled={pending}>
             Cancel
           </Button>
-          <Button type="submit" form={formId} className="h-10!" loading={pending}>
+          <Button type="submit" form={formId} size="md" loading={pending}>
             {submitLabel}
           </Button>
         </>
