@@ -75,23 +75,37 @@ export function TextArea({ label, hint, error, className, required, ...input }: 
   )
 }
 
+type SelectOption = { value: string; label: string; disabled?: boolean }
+
 interface SelectProps extends Base, Omit<SelectHTMLAttributes<HTMLSelectElement>, 'children'> {
-  options: { value: string; label: string; disabled?: boolean }[]
+  options: SelectOption[]
+  /** When given, renders one `<optgroup>` per group instead of the flat `options`. */
+  groups?: { label: string; options: SelectOption[] }[]
   /** Text of the empty first option; omit to have no empty option. */
   placeholder?: string
 }
 
-export function SelectInput({ label, hint, error, className, required, options, placeholder, ...select }: SelectProps) {
+function renderOption(o: SelectOption) {
+  return (
+    <option key={o.value} value={o.value} disabled={o.disabled}>
+      {o.label}
+    </option>
+  )
+}
+
+export function SelectInput({ label, hint, error, className, required, options, groups, placeholder, ...select }: SelectProps) {
   return (
     <Field label={label} hint={hint} error={error} required={required} className={className}>
       {({ id, describedBy, invalid }) => (
         <select id={id} aria-describedby={describedBy} aria-invalid={invalid || undefined} required={required} className={`${INPUT_CLASS} pr-8`} {...select}>
           {placeholder !== undefined && <option value="">{placeholder}</option>}
-          {options.map((o) => (
-            <option key={o.value} value={o.value} disabled={o.disabled}>
-              {o.label}
-            </option>
-          ))}
+          {groups
+            ? groups.map((g) => (
+                <optgroup key={g.label} label={g.label}>
+                  {g.options.map(renderOption)}
+                </optgroup>
+              ))
+            : options.map(renderOption)}
         </select>
       )}
     </Field>

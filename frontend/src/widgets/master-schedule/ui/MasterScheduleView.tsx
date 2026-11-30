@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { scheduleCsv, scheduleFileName, sortSlots, Timetable, type ScheduleCsvKind } from '@/entities/schedule'
+import { groupBlocksByCourse, scheduleCsv, scheduleFileName, sortSlots, Timetable, type ScheduleCsvKind } from '@/entities/schedule'
 import type { ScheduleSlot, Term } from '@/shared/api'
 import { downloadText, errorMessage, matches } from '@/shared/lib'
 import { Badge, Button, Card, CardHeader, DataTable, RowButton, DownloadIcon, SearchInput, SegmentedChoice, SelectInput, useToast, type Column } from '@/shared/ui'
@@ -103,6 +103,8 @@ export function MasterScheduleView({
     return [...map].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))
   }, [slots, mode])
 
+  const blockGroups = useMemo(() => (mode === 'block' ? groupBlocksByCourse(slots) : undefined), [slots, mode])
+
   const selectedId = mode === 'all' ? '' : entities.some((e) => e.value === picked[mode]) ? picked[mode] : (entities[0]?.value ?? '')
   const selectedName = entities.find((e) => e.value === selectedId)?.label ?? ''
   const entitySlots = mode === 'all' ? [] : slots.filter((s) => entityOf[mode](s)[0] === selectedId)
@@ -147,6 +149,7 @@ export function MasterScheduleView({
               value={selectedId}
               onChange={(e) => setPicked((p) => ({ ...p, [mode]: e.target.value }))}
               options={entities}
+              groups={blockGroups}
             />
             {selectedId !== UNASSIGNED && (
               <Button variant="ghost" onClick={() => download(mode, entitySlots, selectedName)}>
