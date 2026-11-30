@@ -3,6 +3,8 @@ from typing import Any
 from fastapi import APIRouter, Depends, Request
 
 from app.core.deps import DbDep, require_session
+from app.schemas.bulk import CheckResult, ImportResult
+from app.services import bulk
 from app.services import config as service
 from app.services import config_academic as academic
 from app.services import config_special as special
@@ -48,6 +50,26 @@ async def post_blocks_bulk(body: OptionalBody, db: DbDep) -> dict[str, Any]:
 @router.post("/room-priority-rules/bulk", status_code=201)
 async def post_rules_bulk(body: OptionalBody, db: DbDep) -> dict[str, Any]:
     return await staff.create_priority_rules(db, body or {})
+
+
+@router.post("/bulk/curriculum/check")
+async def post_bulk_curriculum_check(body: OptionalBody, db: DbDep) -> CheckResult:
+    return await bulk.check_curriculum(db, body or {})
+
+
+@router.post("/bulk/curriculum/import")
+async def post_bulk_curriculum_import(body: OptionalBody, db: DbDep) -> ImportResult:
+    return await bulk.import_curriculum(db, body or {})
+
+
+@router.post("/bulk/faculty/check")
+async def post_bulk_faculty_check(body: OptionalBody, db: DbDep) -> CheckResult:
+    return await bulk.check_faculty(db, body or {})
+
+
+@router.post("/bulk/faculty/import")
+async def post_bulk_faculty_import(body: OptionalBody, db: DbDep) -> ImportResult:
+    return await bulk.import_faculty(db, body or {})
 
 
 @router.get("/subjects/{subject_id}/priority")
