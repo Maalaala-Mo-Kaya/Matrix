@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { TermStatusBadge, useWorkspaceTerm } from '@/entities/term'
 import { LogoutButton } from '@/features/logout'
-import { CalendarIcon, Drawer, Logo, XIcon } from '@/shared/ui'
+import { CalendarIcon, Drawer, IconButton, Logo, XIcon } from '@/shared/ui'
 import { NAV_ITEMS } from '../config/nav'
 
 interface SidebarProps {
@@ -21,14 +21,9 @@ function SidebarContent({ onClose }: { onClose: () => void }) {
         <Link to="/" onClick={onClose} className="rounded-lg">
           <Logo caption="ACLC College of Mandaue" />
         </Link>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close menu"
-          className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg lg:hidden"
-        >
-          <XIcon />
-        </button>
+        <span className="lg:hidden">
+          <IconButton label="Close menu" icon={<XIcon />} onClick={onClose} />
+        </span>
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3">

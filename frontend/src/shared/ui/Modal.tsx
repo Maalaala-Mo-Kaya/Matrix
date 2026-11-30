@@ -1,6 +1,7 @@
 import { useId, type FormEvent, type ReactNode } from 'react'
 import { Dialog } from 'tamagui'
 import { Button } from './Button'
+import { IconButton } from './IconButton'
 import { XIcon } from './icons'
 
 const WIDTH_REM = { sm: 28, md: 36, lg: 52, xl: 72 }
@@ -50,15 +51,7 @@ export function Modal({ open, title, description, onClose, children, footer, siz
             </Dialog.Description>
           )}
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={busy}
-          aria-label="Close"
-          className="-mr-2 rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg disabled:opacity-50"
-        >
-          <XIcon />
-        </button>
+        <IconButton label="Close" icon={<XIcon />} onClick={onClose} disabled={busy} />
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{open && children}</div>
       {footer && <footer className="flex flex-col-reverse gap-2 border-t border-line px-6 py-4 sm:flex-row sm:justify-end">{footer}</footer>}

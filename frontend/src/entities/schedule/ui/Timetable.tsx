@@ -54,7 +54,7 @@ export function Timetable({ slots, caption, detail, onSelect }: TimetableProps) 
         {DAY_LIST.map((day, i) => (
           <div
             key={day}
-            className="flex items-center justify-center border-b border-l border-line bg-surface-2 text-xs font-semibold tracking-wide text-muted uppercase"
+            className="flex items-center justify-center border-b border-l border-line bg-surface-2 font-display text-xs font-semibold tracking-wide text-muted uppercase"
             style={{ gridColumn: i + 2, gridRow: 1 }}
           >
             {day}
@@ -65,7 +65,7 @@ export function Timetable({ slots, caption, detail, onSelect }: TimetableProps) 
           <div
             key={h}
             aria-hidden="true"
-            className="sticky left-0 z-10 border-t border-line bg-surface px-2 pt-1 text-[11px] text-muted"
+            className="sticky left-0 z-10 border-t border-line bg-surface px-2 pt-1 text-[11px] text-muted tabular-nums"
             style={{ gridColumn: 1, gridRow: `${i * 2 + 2} / span 2` }}
           >
             {clock(h)}
@@ -103,7 +103,7 @@ export function Timetable({ slots, caption, detail, onSelect }: TimetableProps) 
               style={{ gridColumn: DAY_LIST.indexOf(s.day) + 2, gridRow: `${row} / span ${span}` }}
             >
               <span className="sr-only">{onSelect ? `Edit ${label}` : label}</span>
-              <span aria-hidden="true" className="block truncate font-semibold">
+              <span aria-hidden="true" className="block truncate font-display font-semibold">
                 {s.subjectCode}
                 <span className="ml-1 font-normal text-muted">{s.sessionType === 'lab' ? 'Lab' : 'Lec'}</span>
                 {s.isLocked && <span className="ml-1 font-medium text-accent">· Override</span>}
