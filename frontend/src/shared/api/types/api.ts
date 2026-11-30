@@ -17,7 +17,8 @@ export interface RecoveryAnswer {
 
 export interface AuthApi {
   getSession(): Promise<Session>
-  login(password: string): Promise<{ ok: true } | { ok: false; code: 'E1.1' }>
+  /** code 'THROTTLED' (HTTP 429) carries the server's message, shown instead of the generic error. */
+  login(password: string): Promise<{ ok: true } | { ok: false; code: 'E1.1' } | { ok: false; code: 'THROTTLED'; message: string }>
   logout(): Promise<void>
   getRecoveryQuestions(): Promise<{ questions: RecoveryQuestion[]; lockedUntil: string | null }>
   verifyRecoveryAnswers(

@@ -1,26 +1,11 @@
 // DEV ONLY: TESDA Placement (flowchart 21). Places one TESDA batch's classes
 // when its dates are saved or changed, or when a block joins a dated batch.
 // Pure, no Node imports (the in-browser mock uses it too).
+import type { PlacementSummary } from '../src/shared/api/types/tesda.ts'
+export type { PlacementSummary } from '../src/shared/api/types/tesda.ts'
 
 import { runEngine } from './engine.ts'
 import type { SchoolData } from './school.ts'
-
-export interface PlacementSummary {
-  /**
-   * placed: the batch was placed; released: dates pending, so its automated
-   * slots were removed; archived: the term is read-only; waiting: the term
-   * has no schedule yet, so Generate places the batch.
-   */
-  status: 'placed' | 'released' | 'archived' | 'waiting'
-  batchId: string
-  placedClasses: number
-  /** Borrowed regular slots moved to their standby room. */
-  movedSlots: number
-  /** Problems logged by this placement (open in Problem Reports). */
-  problems: number
-  /** Automated slots of the batch removed before placing (a re-placement) or because dates were cleared. */
-  clearedSlots: number
-}
 
 /** Reasons a placement logs and clears again on a re-placement (not Faculty Departure). */
 const PLACEMENT_REASONS = new Set(['No Room Available', 'No Qualified Teacher Available', 'Schedule Clash', 'No Curriculum', 'Subject Not Offered'])

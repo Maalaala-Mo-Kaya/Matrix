@@ -1,58 +1,13 @@
 // DEV ONLY: the Generate Schedule service (flowchart 18) around the mock engine,
 // plus an independent checker of the hard constraints. No Node imports.
+import type { ScheduleSlotDto, ScheduleViewDto, GenerateSummaryDto, TermScheduleSummaryDto } from '../src/shared/api/types/schedule.ts'
+export type { ScheduleSlotDto, ScheduleViewDto, GenerateSummaryDto, TermScheduleSummaryDto } from '../src/shared/api/types/schedule.ts'
 
 import { EXCEPTION_REASONS, isCompleteTeacher, runEngine, toMinutes } from './engine.ts'
 import { routeProblems } from './problems.ts'
-import { dashboardSummary, listTerms, type Day, type SchoolData, type SessionType, type SetupCheckDto, type TermDto } from './school.ts'
+import { dashboardSummary, listTerms, type SchoolData, type SetupCheckDto } from './school.ts'
 
 // ---------- API shapes (camelCase, as the frontend receives them) ----------
-
-export interface ScheduleSlotDto {
-  id: string
-  subjectId: string
-  subjectCode: string
-  subjectTitle: string
-  sessionType: SessionType
-  units: number
-  blockId: string
-  blockName: string
-  courseCode: string
-  yearLevel: number
-  roomId: string | null
-  roomName: string | null
-  buildingName: string | null
-  facultyId: string | null
-  facultyName: string | null
-  day: Day
-  start: string
-  end: string
-  mergedGroupId: string | null
-  /** Other blocks in the same merged class. */
-  mergedWith: string[]
-  isBorrowed: boolean
-  standbyRoomName: string | null
-  isLocked: boolean
-}
-
-export interface ScheduleViewDto {
-  term: TermDto | null
-  slots: ScheduleSlotDto[]
-  generatedAt: string | null
-  /** Set by Finalize on Problem Reports; null while the schedule is a draft. */
-  finalizedAt: string | null
-  openExceptions: number
-  /** Open exceptions per reason, in the flowchart's reason order. */
-  exceptionsByReason: { reason: string; count: number }[]
-}
-
-export interface GenerateSummaryDto {
-  slotCount: number
-  lockedKept: number
-  placedClasses: number
-  newExceptions: number
-  openExceptions: number
-  durationMs: number
-}
 
 export type ScheduleResponse = { status: number; body?: unknown; next: SchoolData | null }
 
@@ -128,14 +83,6 @@ export function scheduleView(db: SchoolData): ScheduleViewDto {
     openExceptions: open.length,
     exceptionsByReason: reasons.map((reason) => ({ reason, count: open.filter((e) => e.reason === reason).length })).filter((r) => r.count > 0),
   }
-}
-
-export interface TermScheduleSummaryDto {
-  term: TermDto
-  slotCount: number
-  openExceptions: number
-  generatedAt: string | null
-  finalizedAt: string | null
 }
 
 /** Flowchart 23, 5.1: every term (active and archived), newest first, with its schedule status. */

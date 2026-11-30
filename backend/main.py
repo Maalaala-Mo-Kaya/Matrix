@@ -2,6 +2,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from starlette.middleware.gzip import GZipMiddleware
 
 from app.config import settings
 from app.core.errors import register_exception_handlers
@@ -22,12 +23,14 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Sched Matrix API", lifespan=lifespan)
-    # Last added is outermost: request context wraps everything so every reply gets headers.
+    # Last added is outermost. Request context wraps the guards so every reply gets headers.
     app.add_middleware(BodyLimitMiddleware)
     app.add_middleware(
         OriginCheckMiddleware, allowed_origins=settings.allowed_origins, dev=settings.env == "dev"
     )
     app.add_middleware(RequestContextMiddleware)
+    # Outermost: compresses big replies (GET /api/schedule); X-Request-ID is already set by then.
+    app.add_middleware(GZipMiddleware, minimum_size=1000)
     register_exception_handlers(app)
     app.include_router(health.router)
     app.include_router(auth.router)

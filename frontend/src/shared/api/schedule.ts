@@ -1,14 +1,13 @@
-// Typed client for the Generate Schedule API (/api/schedule/*). DTOs are
-// shared with the mock server for now (type-only imports, erased from the build).
-import type { GenerateSummaryDto, ScheduleSlotDto, ScheduleViewDto, TermScheduleSummaryDto } from '../../../mock-server/schedule.ts'
-import type { SetupCheckDto } from '../../../mock-server/school.ts'
-import type { OverrideWarning, ProblemItemDto, ProblemsViewDto, ResolveOptionsDto } from '../../../mock-server/problems.ts'
-import type { Day } from '../../../mock-server/school.ts'
+// Typed client for the Generate Schedule API (/api/schedule/*). DTO types live in ./types.
+import type { GenerateSummaryDto, ScheduleSlotDto, ScheduleViewDto, TermScheduleSummaryDto } from './types/schedule.ts'
+import type { SetupCheckDto } from './types/school.ts'
+import type { OverrideWarning, ProblemItemDto, ProblemsViewDto, ResolveOptionsDto } from './types/problems.ts'
+import type { Day } from './types/school.ts'
 import { api } from './index'
 
 export type { TermScheduleSummaryDto as TermScheduleSummary }
 export type { GenerateSummaryDto as GenerateSummary, ScheduleSlotDto as ScheduleSlot, ScheduleViewDto as ScheduleView }
-export type { SessionType } from '../../../mock-server/school.ts'
+export type { SessionType } from './types/school.ts'
 
 export const scheduleApi = {
   view: async () => (await api.schedule('GET', '')) as ScheduleViewDto,

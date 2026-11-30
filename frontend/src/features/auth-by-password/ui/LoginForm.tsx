@@ -35,7 +35,7 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
     setError(null)
     try {
       const result = await api.login(password)
-      if (!result.ok) return fail(ERRORS.incorrect)
+      if (!result.ok) return fail(result.code === 'THROTTLED' ? result.message : ERRORS.incorrect)
       await refresh()
       onSuccess()
     } catch {

@@ -22,7 +22,7 @@ npm run dev
 
 Open the local URL printed by Vite, usually [http://localhost:5173](http://localhost:5173). Edits to files in `src/` appear in the browser while the server is running. Press Ctrl+C to stop it.
 
-Until the backend is ready, `npm run dev` serves a mock API backed by a JSON file. See [Mock database](#mock-database). To use the real backend instead, set `API_URL` (see [API modes](#api-modes)) and follow the [backend setup](../backend/README.md) in a second terminal.
+`npm run dev` talks to the FastAPI backend when `API_URL` is set (copy `.env.sample` to `.env`; `run.bat` at the repository root starts both, see the [backend setup](../backend/README.md)). With `API_URL` empty it serves a mock API backed by a JSON file instead. See [Mock database](#mock-database) and [API modes](#api-modes).
 
 ## Development commands
 
@@ -55,7 +55,7 @@ While `npm run dev` runs, Vite serves the `/api` routes from a JSON file, so the
 
 **Start over** (for example after a lockout or a forgotten reset password): `npm run mockdb:reset`.
 
-The mock serves the same routes the FastAPI backend will provide:
+The mock serves the same routes as the FastAPI backend:
 - `GET /api/auth/session`
 - `POST /api/auth/login`, which sets an HttpOnly session cookie
 - `POST /api/auth/logout`
@@ -68,7 +68,7 @@ The mock serves the same routes the FastAPI backend will provide:
 
 | Setting | Effect |
 | --- | --- |
-| *(nothing)* | `npm run dev` uses the mock database above. Tests use an in-browser mock. |
-| `API_URL=http://127.0.0.1:8002` (in `frontend/.env.local` or the shell) | Vite proxies `/api` to that backend, and the mock server turns off. |
+| *(empty or unset)* | `npm run dev` uses the mock database above (opt-in mock). Tests use an in-browser mock. |
+| `API_URL=http://127.0.0.1:8002` (in `frontend/.env`, `.env.local` or the shell) | Vite proxies `/api` to that backend, and the mock server turns off. |
 | `VITE_API_MODE=mock` | Forces the in-browser localStorage mock, with no server needed. |
 

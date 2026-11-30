@@ -1,10 +1,8 @@
 // Typed client for the Configuration API (/api/config/*). Rows are snake_case,
-// as the FastAPI backend will send them. The row types are shared with the
-// mock server for now (type-only imports, erased from the build); when the
-// real backend lands, they move here.
-import type { CheckedRow, Flag } from '../../../mock-server/bulk.ts'
-import type { ConfigResource } from '../../../mock-server/config.ts'
-import type { PlacementSummary } from '../../../mock-server/tesda.ts'
+// as the FastAPI backend sends them. Row types live in ./types.
+import type { CheckedRow, Flag } from './types/bulk.ts'
+import type { ConfigResource } from './types/config.ts'
+import type { PlacementSummary } from './types/tesda.ts'
 import type {
   BlockRow,
   CourseRow,
@@ -26,7 +24,7 @@ import type {
   TimeShiftRow,
   TimeWindow,
   UnitRuleRow,
-} from '../../../mock-server/school.ts'
+} from './types/school.ts'
 import { api } from './index'
 
 export type { PlacementSummary }
