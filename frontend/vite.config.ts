@@ -1,6 +1,7 @@
 import { fileURLToPath, URL } from 'node:url'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { tamaguiPlugin } from '@tamagui/vite-plugin'
 import { loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
 import { mockApiPlugin } from './mock-server/plugin.ts'
@@ -14,7 +15,16 @@ export default defineConfig(({ mode }) => {
   const useMockApi = !apiUrl && !process.env.VITEST
 
   return {
-    plugins: [react(), tailwindcss(), ...(useMockApi ? [mockApiPlugin()] : [])],
+    plugins: [
+      react(),
+      tamaguiPlugin({
+        config: './src/shared/ui/tamagui/tamagui.config.ts',
+        components: ['tamagui'],
+        disableExtraction: true,
+      }),
+      tailwindcss(),
+      ...(useMockApi ? [mockApiPlugin()] : []),
+    ],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
