@@ -145,7 +145,7 @@ export function ExportCard({ slots, term }: { slots: ScheduleSlot[]; term: Term 
               options={entities}
             />
           )}
-          <Button className="h-10" onClick={openPreview} disabled={scope !== 'master' && !entityId}>
+          <Button size="md" onClick={openPreview} disabled={scope !== 'master' && !entityId}>
             <EyeIcon width={16} height={16} aria-hidden="true" />
             Preview
           </Button>
@@ -190,7 +190,7 @@ export function ExportCard({ slots, term }: { slots: ScheduleSlot[]; term: Term 
                 <Button variant="ghost" onClick={() => (exported ? setPreview(null) : navigate('/'))}>
                   Close
                 </Button>
-                <Button className="h-10" onClick={exportCsv}>
+                <Button size="md" onClick={exportCsv}>
                   <DownloadIcon width={16} height={16} aria-hidden="true" />
                   Download CSV
                 </Button>

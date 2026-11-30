@@ -39,7 +39,7 @@ export function MissingSetupCard({ missing, onDismiss }: { missing: SetupCheck[]
           </ul>
           <p className="mt-4 text-sm font-semibold text-fg">Complete the setup now?</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <Button className="h-10" onClick={() => navigate(configLinkForCheck(missing[0].key))}>
+            <Button size="md" onClick={() => navigate(configLinkForCheck(missing[0].key))}>
               Yes, open {missing[0].label}
             </Button>
             <Button variant="ghost" onClick={onDismiss}>

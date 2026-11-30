@@ -27,14 +27,6 @@ export function AppShell() {
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired)
   }, [handleSessionExpired])
 
-  // The drawer closes on Escape; its links close it on click.
-  useEffect(() => {
-    if (!menuOpen) return
-    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setMenuOpen(false)
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [menuOpen])
-
   return (
     <TermProvider onSessionExpired={handleSessionExpired}>
       <div className="flex min-h-screen bg-bg">

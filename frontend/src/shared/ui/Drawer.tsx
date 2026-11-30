@@ -45,6 +45,10 @@ export function Drawer({ open, onClose, label, children }: DrawerProps) {
           shadowColor="rgba(10, 16, 32, 0.25)"
           shadowRadius={24}
         >
+          {/* Hidden title: gives the dialog its accessible name and silences Tamagui's missing-title warning. */}
+          <div className="sr-only">
+            <Dialog.Title>{label}</Dialog.Title>
+          </div>
           {children}
         </Dialog.Content>
       </Dialog.Portal>

@@ -119,7 +119,7 @@ export function GeneratePage() {
           </p>
         </div>
         {hasSchedule && (
-          <Button className="h-11 shrink-0" onClick={() => setConfirmOpen(true)} loading={running}>
+          <Button className="shrink-0" onClick={() => setConfirmOpen(true)} loading={running}>
             <SparkIcon width={18} height={18} aria-hidden="true" />
             Re-Generate
           </Button>

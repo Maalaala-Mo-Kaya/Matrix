@@ -133,7 +133,7 @@ export function ProblemReportsPage() {
               <SparkIcon width={16} height={16} aria-hidden="true" />
               Re-Generate
             </Link>
-            <Button className="h-10" onClick={() => setFinalizeOpen(true)}>
+            <Button size="md" onClick={() => setFinalizeOpen(true)}>
               Finalize
             </Button>
           </div>
