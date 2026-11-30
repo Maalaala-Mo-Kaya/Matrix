@@ -10,7 +10,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ApiProblem
-from app.models.academic import Block, Course, TesdaBatch
+from app.models.academic import Block, Course, Subject, TesdaBatch
+from app.models.faculty import Faculty, Room
 from app.models.reference import (
     AcademicTerm,
     Building,
@@ -59,15 +60,32 @@ async def lookups(db: AsyncSession) -> dict[str, Any]:
         "semester_types": plain("semester-types", await _rows(db, SemesterType)),
         "departments": plain("departments", await _rows(db, Department)),
         "programs": [_program_row(p) for p in await _rows(db, Program)],
-        # Filled by B2b together with their resource definitions.
-        "courses": [],
+        "courses": plain("courses", await _rows(db, Course)),
         "time_shifts": plain("time-shifts", await _rows(db, TimeShift)),
         "buildings": plain("buildings", await _rows(db, Building)),
         "room_types": [{"id": str(r.id), "name": r.name} for r in room_types],
-        "rooms": [],
+        "rooms": plain("rooms", await _rows(db, Room)),
         "employment_types": plain("employment-types", await _rows(db, EmploymentType)),
-        "subjects": [],
-        "faculties": [],
+        "subjects": [
+            {
+                "id": str(s.id),
+                "code": s.code,
+                "title": s.title,
+                "is_active": s.is_active,
+                "lecture_units": s.lecture_units,
+                "lab_units": s.lab_units,
+            }
+            for s in await _rows(db, Subject)
+        ],
+        "faculties": [
+            {
+                "id": str(f.id),
+                "name": f.name,
+                "department_id": str(f.department_id) if f.department_id else None,
+                "is_active": f.is_active,
+            }
+            for f in await _rows(db, Faculty)
+        ],
         "unit_rules": await _unit_rules(db),
         "workspace_term": term_row(workspace) if workspace else None,
     }

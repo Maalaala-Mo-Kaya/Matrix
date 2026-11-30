@@ -38,6 +38,7 @@ from app.services.config_base import (
     ref,
     text,
 )
+from app.services.config_staff import STAFF_RESOURCES
 
 Usage = list[tuple[str, Select[Any]]]
 
@@ -310,3 +311,4 @@ RESOURCES: dict[str, ResourceDef] = {
 }
 
 RESOURCES.update(ACADEMIC_RESOURCES)
+RESOURCES.update(STAFF_RESOURCES)

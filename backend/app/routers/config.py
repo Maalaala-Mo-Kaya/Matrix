@@ -4,7 +4,9 @@ from fastapi import APIRouter, Depends, Request
 
 from app.core.deps import DbDep, require_session
 from app.services import config as service
+from app.services import config_academic as academic
 from app.services import config_special as special
+from app.services import config_staff as staff
 
 # Order matters: the fixed paths (lookups, programs, unit-rules, room-types, and B2b's
 # `blocks/bulk` and friends) must be declared before the generic `/{res}` routes.
@@ -36,6 +38,33 @@ async def put_unit_rules(body: OptionalBody, db: DbDep) -> dict[str, Any]:
 @router.post("/room-types", status_code=201)
 async def post_room_type(body: OptionalBody, db: DbDep) -> dict[str, Any]:
     return await special.create_room_type(db, body or {})
+
+
+@router.post("/blocks/bulk", status_code=201)
+async def post_blocks_bulk(body: OptionalBody, db: DbDep) -> dict[str, Any]:
+    return await academic.create_several_blocks(db, body or {})
+
+
+@router.post("/room-priority-rules/bulk", status_code=201)
+async def post_rules_bulk(body: OptionalBody, db: DbDep) -> dict[str, Any]:
+    return await staff.create_priority_rules(db, body or {})
+
+
+@router.get("/subjects/{subject_id}/priority")
+async def get_priority(subject_id: str, db: DbDep) -> dict[str, Any]:
+    return await staff.get_teacher_priority(db, subject_id)
+
+
+@router.put("/subjects/{subject_id}/priority")
+async def put_priority(
+    subject_id: str, body: OptionalBody, request: Request, db: DbDep
+) -> dict[str, Any]:
+    return await staff.set_teacher_priority(db, subject_id, body or {}, request.state.request_id)
+
+
+@router.get("/courses/{course_id}/curriculum")
+async def get_curriculum(course_id: str, db: DbDep) -> dict[str, Any]:
+    return await staff.get_curriculum(db, course_id)
 
 
 @router.get("/{res}")
