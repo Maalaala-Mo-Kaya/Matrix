@@ -4,14 +4,14 @@ This guide sets up Sched Matrix on one Windows PC: PostgreSQL, the FastAPI backe
 
 To try the UI without a database, skip to [Mock mode](#mock-mode-no-database).
 
-The application uses **one database role, `Admin`** (case-sensitive; written `"Admin"` in SQL). It owns the `matrix` database and the backend connects as it. The `postgres` superuser is used only once, by setup, to create that role and database.
+The application connects to PostgreSQL as the superuser **`postgres`** (the account the PostgreSQL installer creates): there is one database user and no separate application role. That is fine on a single local PC. On a shared or production server, use a separate least-privilege role instead.
 
 ---
 
 ## Quick setup
 
 1. Install the prerequisites in section 1 (PostgreSQL 18+, uv, Node.js 24, Git) and make sure the PostgreSQL service is running.
-2. Optional: add the superuser to `%USERPROFILE%\.postgres\pgpass.conf` so setup does not ask for its password. Without this line psql prompts for the `postgres` password.
+2. Add the `postgres` password to `%USERPROFILE%\.postgres\pgpass.conf`. The backend needs this line to connect, and without it psql prompts for the password.
 
    ```text
    127.0.0.1:5432:*:postgres:<postgres password>
@@ -23,13 +23,12 @@ The application uses **one database role, `Admin`** (case-sensitive; written `"A
    .\setup.bat
    ```
 
-   It asks you to choose a password for the `Admin` role (stored only in pgpass), then creates the role and database, applies the schema, installs backend and frontend dependencies, creates the `.env` files and asks for the app admin password and security questions. It is safe to re-run: finished steps are skipped and nothing is dropped or overwritten.
+   It creates the `matrix` database, applies the schema, installs backend and frontend dependencies, creates the `.env` files and asks for the app admin password and security questions. It is safe to re-run: finished steps are skipped and nothing is dropped or overwritten.
 
    | Switch | Effect |
    | --- | --- |
    | `-DbName <name>` | Database name (default `matrix`). |
-   | `-DbUser <name>` | Application role (default `Admin`). |
-   | `-SampleData` | Development only: load the sample school data when `courses` is empty. |
+      | `-SampleData` | Development only: load the sample school data when `courses` is empty. |
    | `-DevAdmin` | Development only: create the app admin with `init-admin --defaults` (needs `ENV=dev`). |
 
 4. Start the app:
@@ -69,11 +68,10 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 
 Passwords never go into the repository or `.env` files. PostgreSQL clients and the backend read them from a pgpass file.
 
-1. Create `%USERPROFILE%\.postgres\pgpass.conf` with one line per role (fill in your own passwords; the `postgres` line is optional and only needed for the role and database steps):
+1. Create `%USERPROFILE%\.postgres\pgpass.conf` with one line (fill in your own password). The backend needs it to connect:
 
    ```text
    127.0.0.1:5432:*:postgres:<postgres password>
-   127.0.0.1:5432:*:Admin:<Admin password>
    ```
 
 2. Point `PGPASSFILE` at it for your user (open a new terminal afterwards):
@@ -84,33 +82,31 @@ Passwords never go into the repository or `.env` files. PostgreSQL clients and t
 
 `scripts\psql.bat` and `run.bat` also default to this path.
 
-### 2.2 Role and database
+### 2.2 Database
 
-Make sure the PostgreSQL service is running (from an administrator shell: `net start postgresql-x64-19`). Then open psql as the `postgres` superuser:
+Make sure the PostgreSQL service is running (from an administrator shell: `net start postgresql-x64-19`). Then open psql as `postgres`:
 
 ```powershell
 scripts\psql.bat postgres postgres
 ```
 
-In psql, create the application role and its database. `\password` prompts for the password, so it never appears in your shell history. Use the same password you put in pgpass:
+In psql, create the database (it is owned by `postgres`):
 
 ```sql
-CREATE ROLE "Admin" LOGIN;
-\password Admin
-CREATE DATABASE matrix OWNER "Admin";
+CREATE DATABASE matrix;
 \q
 ```
 
 ### 2.3 Schema and reference data
 
-Apply the reviewed SQL files from `backend/sql/`, in order, as `Admin` (so `Admin` owns the new tables):
+Apply the reviewed SQL files from `backend/sql/`, in order, as `postgres`:
 
 ```powershell
-scripts\psql.bat Admin matrix -f backend/sql/B0_0001_baseline.sql
+scripts\psql.bat postgres matrix -f backend/sql/B0_0001_baseline.sql
 ```
 
 ```powershell
-scripts\psql.bat Admin matrix -f backend/sql/B0_0002_reference_seed.sql
+scripts\psql.bat postgres matrix -f backend/sql/B0_0002_reference_seed.sql
 ```
 
 These files also record the Alembic revision, so `run.bat`'s migration check passes afterwards.
@@ -134,7 +130,7 @@ Edit `backend/.env`:
 
 | Key | Value |
 | --- | --- |
-| `DATABASE_URL` | `postgresql+asyncpg://Admin@127.0.0.1:5432/matrix` (no password: it comes from pgpass) |
+| `DATABASE_URL` | `postgresql+asyncpg://postgres@127.0.0.1:5432/matrix` (no password: it comes from pgpass) |
 | `ALLOWED_ORIGINS` | Browser origins allowed to send changes. The default covers the Vite dev server. |
 | `COOKIE_SECURE` | `false` on localhost; `true` behind HTTPS. |
 | `SESSION_TTL_HOURS` | Session lifetime, default `12`. |
@@ -207,9 +203,9 @@ To work on the UI without PostgreSQL or the backend, leave `API_URL` empty in `f
 
 | Symptom | Fix |
 | --- | --- |
-| `role "Admin" does not exist` | The role has not been created yet. Run `setup.bat`. |
-| `password authentication failed for user "Admin"` | The pgpass line for `Admin` is missing or has a different password. Run `setup.bat` again (it asks for a new password and updates the line), or fix `pgpass.conf`. |
+| `password authentication failed for user "postgres"` | The pgpass `postgres` line is missing or wrong. Add or fix `127.0.0.1:5432:*:postgres:<password>` in `pgpass.conf`. |
 | `run.bat`: "Run setup.bat first." | `backend\.env`, `frontend\.env`, `frontend\node_modules` or `backend\.venv` is missing. Run `setup.bat`. |
+| psql says `password authentication failed for user Admin` (your Windows user name) | psql defaults to your Windows user name. Pass the user explicitly, e.g. `scripts\psql.bat postgres matrix`. |
 | Slow or failed DB connections | Use `127.0.0.1` everywhere, not `localhost`. |
 | `run.bat`: "PostgreSQL is not ready" | Start the service from an administrator shell: `net start postgresql-x64-19`. If PostgreSQL is installed elsewhere, set `PGBIN` to its `bin` folder. |
 | `run.bat`: "A migration is pending" | Review and apply the new SQL in `backend\sql\` (section 2.3), then run it again. |

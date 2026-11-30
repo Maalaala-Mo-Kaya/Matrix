@@ -3,21 +3,22 @@
   One-shot, re-runnable setup for Sched Matrix on Windows (automates SETUP.md).
 
 .DESCRIPTION
-  Creates the single application role ("Admin") and database (matrix) using the postgres
-  superuser, applies the reviewed baseline SQL, installs backend and frontend dependencies and
-  creates the .env files. Safe to re-run: finished steps are skipped, and nothing is ever
-  dropped, deleted or overwritten (roles, databases, data, existing .env files).
-  No password is written to a repo file, a command line or a log. The Admin password is kept
-  only in the pgpass file (outside the repo).
+  Uses the single PostgreSQL superuser "postgres" (created by the PostgreSQL installer) for
+  everything: it creates the database (matrix) if missing, applies the reviewed baseline SQL,
+  installs backend and frontend dependencies and creates the .env files. The backend connects
+  as postgres too, so the password must be in the pgpass file (outside the repo).
+  One superuser is fine for a single local PC; a shared or production server should use a
+  separate least-privilege role instead.
+  Safe to re-run: finished steps are skipped, and nothing is ever dropped, deleted or
+  overwritten (databases, data, existing .env files). No password is written to a repo file,
+  a command line or a log, and this script never asks for or stores the postgres password.
 
 .PARAMETER DbName    Database name (default matrix).
-.PARAMETER DbUser    Application role, case-sensitive (default Admin).
 .PARAMETER SampleData  DEV ONLY: load backend\sql\B4_sample_seed.sql when courses is empty.
 .PARAMETER DevAdmin    DEV ONLY: create the app admin with init-admin --defaults (needs ENV=dev).
 #>
 param(
     [string]$DbName = 'matrix',
-    [string]$DbUser = 'Admin',
     [switch]$SampleData,
     [switch]$DevAdmin
 )
@@ -26,12 +27,13 @@ $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $Backend = Join-Path $Root 'backend'
 $Frontend = Join-Path $Root 'frontend'
-$Total = 9
+$Total = 8
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $OutputEncoding = $Utf8NoBom
 $env:PGCLIENTENCODING = 'UTF8'
 $DbHost = '127.0.0.1'
 $DbPort = '5432'
+$PgUser = 'postgres'
 
 function Write-Step([int]$n, [string]$text) { Write-Host ("[{0}/{1}] {2}" -f $n, $Total, $text) -ForegroundColor Cyan }
 function Assert-Ok([string]$what) {
@@ -56,26 +58,6 @@ function Invoke-SqlFile([string]$User, [string]$Db, [string]$File) {
     Assert-Ok "applying $(Split-Path $File -Leaf)"
 }
 
-function ConvertTo-PlainText([System.Security.SecureString]$Secure) {
-    $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($Secure)
-    try { return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) }
-    finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
-}
-
-function Read-NewPassword([string]$User) {
-    while ($true) {
-        $a = Read-Host -AsSecureString "Choose a password for database role $User"
-        $b = Read-Host -AsSecureString 'Repeat the password'
-        $pa = ConvertTo-PlainText $a
-        $pb = ConvertTo-PlainText $b
-        $ok = ($pa.Length -gt 0) -and ($pa -ceq $pb)
-        $pb = $null
-        if ($ok) { return $pa }
-        $pa = $null
-        Write-Host 'Passwords are empty or do not match. Try again.' -ForegroundColor Yellow
-    }
-}
-
 function Get-PgpassUserPattern([string]$User) {
     return '^' + [regex]::Escape($DbHost) + ':' + $DbPort + ':[^:]*:' + [regex]::Escape($User) + ':'
 }
@@ -86,25 +68,10 @@ function Test-PgpassHasUser([string]$File, [string]$User) {
     return $false
 }
 
-# Replaces any existing line for this user with the new one (other users' lines are kept).
-function Set-PgpassLine([string]$File, [string]$User, [string]$Password) {
-    $escaped = $Password.Replace('\', '\\').Replace(':', '\:')
-    $newLine = "${DbHost}:${DbPort}:*:${User}:$escaped"
-    $pattern = Get-PgpassUserPattern $User
-    $kept = New-Object System.Collections.Generic.List[string]
-    foreach ($line in [IO.File]::ReadAllLines($File)) {
-        if ($line.Trim().Length -gt 0 -and $line -notmatch $pattern) { $kept.Add($line) }
-    }
-    $kept.Add($newLine)
-    [IO.File]::WriteAllLines($File, $kept.ToArray(), $Utf8NoBom)
-}
-
 function Hide-Secrets([string]$Line) { return ($Line -replace '://([^:@/]+):[^@]*@', '://$1:***@') }
 
 try {
     Test-Identifier $DbName 'DbName'
-    Test-Identifier $DbUser 'DbUser'
-    $qUser = '"' + $DbUser + '"'
     $qDb = '"' + $DbName + '"'
 
     # ---- 1. Tools ---------------------------------------------------------
@@ -156,6 +123,9 @@ try {
     }
     $env:PGPASSFILE = $pgpass
     Write-Host "  $pgpass"
+    if (-not (Test-PgpassHasUser $pgpass $PgUser)) {
+        Write-Host "  Note: add a line ${DbHost}:${DbPort}:*:${PgUser}:<your postgres password> to $pgpass to avoid password prompts; psql will ask for it otherwise."
+    }
 
     # ---- 3. PostgreSQL ready ---------------------------------------------
     Write-Step 3 "Checking PostgreSQL on ${DbHost}:${DbPort}"
@@ -164,67 +134,41 @@ try {
         throw "PostgreSQL is not ready. From an administrator shell run: net start postgresql-x64-$pgMajor"
     }
 
-    # ---- 4. Role ----------------------------------------------------------
-    Write-Step 4 "Checking database role $DbUser (as postgres)"
-    Write-Host '  If psql asks for the postgres password, enter it (add a postgres line to pgpass to avoid this).'
-    $roleExists = (Invoke-Sql 'postgres' 'postgres' "SELECT 1 FROM pg_roles WHERE rolname='$DbUser'") -eq '1'
-    $hasLine = Test-PgpassHasUser $pgpass $DbUser
-    if ($roleExists -and $hasLine) {
-        Write-Host "  role $DbUser exists and pgpass has its password: skipped"
-    } else {
-        $plain = Read-NewPassword $DbUser
-        try {
-            $literal = "'" + $plain.Replace("'", "''") + "'"
-            if ($roleExists) { $sql = "ALTER ROLE $qUser WITH LOGIN PASSWORD $literal;" }
-            else { $sql = "CREATE ROLE $qUser LOGIN PASSWORD $literal;" }
-            [void](Invoke-Sql 'postgres' 'postgres' $sql)
-            Set-PgpassLine $pgpass $DbUser $plain
-        } finally {
-            $plain = $null
-            $literal = $null
-            $sql = $null
-        }
-        if ($roleExists) { Write-Host "  password of role $DbUser updated and saved to pgpass" }
-        else { Write-Host "  role $DbUser created and its password saved to pgpass" }
-    }
-
-    # ---- 5. Database ------------------------------------------------------
-    Write-Step 5 "Checking database $DbName (as postgres)"
-    $owner = Invoke-Sql 'postgres' 'postgres' "SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname='$DbName'"
+    # ---- 4. Database ------------------------------------------------------
+    Write-Step 4 "Checking database $DbName (as $PgUser)"
+    $owner = Invoke-Sql $PgUser 'postgres' "SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname='$DbName'"
     if (-not $owner) {
-        [void](Invoke-Sql 'postgres' 'postgres' "CREATE DATABASE $qDb OWNER $qUser;")
-        Write-Host "  database $DbName created, owned by $DbUser"
-    } elseif ($owner -cne $DbUser) {
-        Write-Host "  WARNING: database $DbName exists but is owned by '$owner', not '$DbUser'. Left unchanged." -ForegroundColor Yellow
+        [void](Invoke-Sql $PgUser 'postgres' "CREATE DATABASE $qDb;")
+        Write-Host "  database $DbName created"
     } else {
-        Write-Host "  database $DbName exists (owner $DbUser): skipped"
+        Write-Host "  database $DbName exists (owner $owner): skipped"
     }
 
-    # ---- 6. Schema --------------------------------------------------------
-    Write-Step 6 "Applying the schema as $DbUser"
+    # ---- 5. Schema --------------------------------------------------------
+    Write-Step 5 "Applying the schema as $PgUser"
     $sqlDir = Join-Path $Backend 'sql'
-    $hasAlembic = (Invoke-Sql $DbUser $DbName "SELECT to_regclass('public.alembic_version') IS NOT NULL") -eq 't'
+    $hasAlembic = (Invoke-Sql $PgUser $DbName "SELECT to_regclass('public.alembic_version') IS NOT NULL") -eq 't'
     $checkMigrations = $false
     if (-not $hasAlembic) {
-        Invoke-SqlFile $DbUser $DbName (Join-Path $sqlDir 'B0_0001_baseline.sql')
-        Invoke-SqlFile $DbUser $DbName (Join-Path $sqlDir 'B0_0002_reference_seed.sql')
+        Invoke-SqlFile $PgUser $DbName (Join-Path $sqlDir 'B0_0001_baseline.sql')
+        Invoke-SqlFile $PgUser $DbName (Join-Path $sqlDir 'B0_0002_reference_seed.sql')
         Write-Host '  baseline and reference data applied'
     } else {
-        Write-Host '  schema already present: baseline skipped (migration check runs after step 7)'
+        Write-Host '  schema already present: baseline skipped (migration check runs after step 6)'
         $checkMigrations = $true
     }
     if ($SampleData) {
-        $courses = Invoke-Sql $DbUser $DbName 'SELECT count(*) FROM courses'
+        $courses = Invoke-Sql $PgUser $DbName 'SELECT count(*) FROM courses'
         if ($courses -eq '0') {
-            Invoke-SqlFile $DbUser $DbName (Join-Path $sqlDir 'B4_sample_seed.sql')
+            Invoke-SqlFile $PgUser $DbName (Join-Path $sqlDir 'B4_sample_seed.sql')
             Write-Host '  sample data loaded (development only)'
         } else {
             Write-Host "  sample data skipped: courses already has $courses row(s)"
         }
     }
 
-    # ---- 7. Backend -------------------------------------------------------
-    Write-Step 7 'Setting up the backend (Python, dependencies, .env)'
+    # ---- 6. Backend -------------------------------------------------------
+    Write-Step 6 'Setting up the backend (Python, dependencies, .env)'
     Push-Location $Backend
     try {
         & $Uv python install 3.14
@@ -235,7 +179,7 @@ try {
         $envFile = Join-Path $Backend '.env'
         if (-not (Test-Path $envFile)) {
             $text = [IO.File]::ReadAllText((Join-Path $Backend '.env.sample'))
-            $url = "DATABASE_URL=postgresql+asyncpg://$DbUser@${DbHost}:${DbPort}/$DbName"
+            $url = "DATABASE_URL=postgresql+asyncpg://$PgUser@${DbHost}:${DbPort}/$DbName"
             $text = [regex]::Replace($text, '(?m)^DATABASE_URL=[^\r\n]*', $url.Replace('$', '$$'))
             [IO.File]::WriteAllText($envFile, $text, $Utf8NoBom)
             Write-Host '  created backend\.env from .env.sample'
@@ -260,9 +204,9 @@ try {
             }
         }
 
-        # ---- 8. App admin account ----------------------------------------
-        Write-Step 8 'Checking the app admin account'
-        $admins = Invoke-Sql $DbUser $DbName 'SELECT count(*) FROM admin_account'
+        # ---- 7. App admin account ----------------------------------------
+        Write-Step 7 'Checking the app admin account'
+        $admins = Invoke-Sql $PgUser $DbName 'SELECT count(*) FROM admin_account'
         if ($admins -eq '0') {
             if ($DevAdmin) {
                 & $Uv run python -m app.cli init-admin --defaults
@@ -278,8 +222,8 @@ try {
         Pop-Location
     }
 
-    # ---- 9. Frontend ------------------------------------------------------
-    Write-Step 9 'Setting up the frontend (npm ci, .env)'
+    # ---- 8. Frontend ------------------------------------------------------
+    Write-Step 8 'Setting up the frontend (npm ci, .env)'
     Push-Location $Frontend
     try {
         if (-not (Test-Path (Join-Path $Frontend 'node_modules'))) {
@@ -300,6 +244,11 @@ try {
     }
 
     Write-Host ''
+    if (-not (Test-PgpassHasUser $pgpass $PgUser)) {
+        Write-Host "WARNING: pgpass has no line for user $PgUser. The backend cannot connect to the database until you add" -ForegroundColor Yellow
+        Write-Host "  ${DbHost}:${DbPort}:*:${PgUser}:<your postgres password>" -ForegroundColor Yellow
+        Write-Host "  to $pgpass" -ForegroundColor Yellow
+    }
     Write-Host 'Setup complete. Start the app with run.bat.' -ForegroundColor Green
     exit 0
 } catch {
