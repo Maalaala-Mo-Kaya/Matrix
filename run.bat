@@ -5,6 +5,12 @@ rem Checks PostgreSQL and migrations, then starts the FastAPI backend (port 8002
 rem and the Vite frontend in their own windows.
 rem Never applies migrations: schema changes are reviewed SQL applied by hand.
 
+rem --- Setup done? -------------------------------------------------------
+if not exist "%~dp0backend\.env" goto need_setup
+if not exist "%~dp0frontend\.env" goto need_setup
+if not exist "%~dp0frontend\node_modules" goto need_setup
+if not exist "%~dp0backend\.venv" goto need_setup
+
 rem --- Tools -------------------------------------------------------------
 if not defined PGPASSFILE set "PGPASSFILE=%USERPROFILE%\.postgres\pgpass.conf"
 if not defined PGBIN set "PGBIN=C:\Program Files\PostgreSQL\19\bin"
@@ -41,6 +47,11 @@ start "Backend" /d "%~dp0backend" cmd /k ""%UV%" run fastapi dev main.py --port 
 echo Starting Frontend ...
 start "Frontend" /d "%~dp0frontend" cmd /k npm run dev
 goto :eof
+
+:need_setup
+echo.
+echo Run setup.bat first.
+exit /b 1
 
 :db_down
 echo.
