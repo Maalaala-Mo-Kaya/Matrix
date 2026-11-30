@@ -15,7 +15,7 @@ const LAYERS = ['app', 'pages', 'widgets', 'features', 'entities', 'shared']
 const SLICED_LAYERS = ['pages', 'widgets', 'features', 'entities']
 // Public-API rule, folded into the layer rule: a slice is reachable only through
 // its root index.ts. Shared segments may also expose sub-entry points such as
-// @/shared/api/mock or @/shared/lib/test (`*/index.ts`).
+// @/shared/lib/test (`*/index.ts`).
 const PUBLIC_API = {
   sliced: 'index.ts',
   shared: ['index.ts', '*/index.ts'],

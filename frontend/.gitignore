@@ -24,9 +24,5 @@ dist-ssr
 *.sw?
 
 .env
-# Mock DB runtime copy (dev only, holds live plain-text dev values)
-mock-server/db.json
-mock-server/*.tmp
-
 # Tamagui build cache
 .tamagui/

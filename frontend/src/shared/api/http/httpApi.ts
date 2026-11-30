@@ -2,7 +2,7 @@ import { ApiError, SessionExpiredError } from '../errors'
 import type { Api, DashboardSummary, RecoveryQuestion, Session, TermList, ThemePreference } from '../types'
 
 /**
- * REST contract (served by FastAPI; `npm run dev` proxies /api to it when API_URL is set, else to the file-backed mock):
+ * REST contract (served by FastAPI; `npm run dev` proxies /api to it):
  *   GET  /api/auth/session             -> getSession            200 { authenticated, theme }
  *   POST /api/auth/login               -> login                 200 { ok: true } + HttpOnly cookie | 401 { ok: false, code: 'E1.1' } | 429 { ok: false, message }
  *   POST /api/auth/logout              -> logout                204
