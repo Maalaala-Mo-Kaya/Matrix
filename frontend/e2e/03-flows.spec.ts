@@ -1,12 +1,14 @@
 import { test, expect } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
-import { check, dialog, login, note, openConfigTab, setArea, shot, watch } from './helpers'
+import { ARCHIVED_TERM, NEWEST_TERM, check, dialog, dialogs, ensureNewestTerm, login, note, openConfigTab, selectTerm, setArea, shot, watch } from './helpers'
 
 test('generate, problems, timetable, archives, terms, tesda, upload, security', async ({ page }) => {
   let where = 'generate'
   watch(page, () => where)
   await login(page)
+  await ensureNewestTerm(page) // start-of-suite guard
+  try {
 
   if (!process.env.SKIP_GEN) {
   setArea('Generate')
@@ -17,7 +19,7 @@ test('generate, problems, timetable, archives, terms, tesda, upload, security', 
     await page.getByRole('button', { name: 'Generate Master Schedule' }).click()
     await page.waitForTimeout(800)
     await shot(page, 'generate-running')
-    const confirm = page.locator('[role=dialog]').getByRole('button', { name: /Generate|Confirm|Overwrite|Continue/ }).last()
+    const confirm = dialogs(page).getByRole('button', { name: /Generate|Confirm|Overwrite|Continue/ }).last()
     if (await confirm.count()) await confirm.click()
     await expect(page.getByText(/Generate Master Schedule/).first()).toBeVisible()
     // wait until the page shows a result (a grid, a summary or problems)
@@ -64,12 +66,15 @@ test('generate, problems, timetable, archives, terms, tesda, upload, security', 
     }
     return `${n} filters`
   }, 'problems-filtered')
-  await check(page, 'open Resolve dialog on first problem, then Cancel', async () => {
-    const b = page.getByRole('button', { name: /^Resolve/ }).first()
+  await check(page, 'open Resolve by hand on the first problem, then Cancel', async () => {
+    // aria-labels look like "Resolve ACT-115 ACT11A"
+    const b = page.getByRole('button', { name: /^Resolve \S/ }).first()
+    if (!(await b.count())) return 'no open problems, nothing to resolve'
     await b.click()
     await expect(dialog(page)).toBeVisible()
     await shot(page, 'problems-resolve-dialog')
-    await dialog(page).getByRole('button', { name: /Cancel|Close/ }).first().click()
+    await dialog(page).getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialogs(page)).toHaveCount(0)
   })
 
   setArea('Archives')
@@ -78,10 +83,14 @@ test('generate, problems, timetable, archives, terms, tesda, upload, security', 
   await page.waitForTimeout(1200)
   await check(page, 'archives page with schedule and export card', async () => { await expect(page.getByText('Terms').first()).toBeVisible() }, 'archives-after-generate')
   await check(page, 'view archived term then back', async () => {
-    await page.getByRole('button', { name: /^View AY 2025/ }).click()
+    // View makes that term the global workspace term (PUT /api/workspace/term); switch back below.
+    await page.getByRole('button', { name: `View ${ARCHIVED_TERM.year} \u00b7 ${ARCHIVED_TERM.semester}`, exact: true }).click()
     await page.waitForTimeout(800)
   }, 'archives-view-archived')
-  await page.goto('/')
+  await check(page, 'back to the newest term', async () => {
+    await page.goto('/')
+    await selectTerm(page, NEWEST_TERM)
+  })
 
   setArea('Terms')
   where = 'terms'
@@ -101,16 +110,16 @@ test('generate, problems, timetable, archives, terms, tesda, upload, security', 
   }, 'terms-add-invalid-year')
   await check(page, 'Add term: Cancel (never saved: it would archive the active term)', async () => {
     await dialog(page).getByRole('button', { name: 'Cancel' }).click()
-    await expect(page.locator('[role=dialog]')).toHaveCount(0)
+    await expect(dialogs(page)).toHaveCount(0)
   })
   await check(page, 'Edit active term dialog opens and cancels', async () => {
-    await page.getByRole('button', { name: /^Edit/ }).first().click()
+    await page.getByRole('button', { name: /^Edit AY/, disabled: false }).first().click()
     await expect(dialog(page)).toBeVisible()
     await shot(page, 'terms-edit-dialog')
     await dialog(page).getByRole('button', { name: 'Cancel' }).click()
   })
   await check(page, 'Semester types sub-view: add validation then cancel', async () => {
-    await page.getByText(/^Semester types$/).first().click()
+    await page.getByRole('link', { name: 'Semester types' }).click()
     await page.waitForTimeout(600)
     await shot(page, 'semester-types-list')
     await page.getByRole('button', { name: /^Add/ }).first().click()
@@ -125,12 +134,12 @@ test('generate, problems, timetable, archives, terms, tesda, upload, security', 
   where = 'tesda'
   await check(page, 'TESDA batches sub-view loads', async () => {
     await openConfigTab(page, 'Semester / Terms')
-    await page.getByText(/^TESDA batches$/).first().click()
+    await page.getByRole('link', { name: 'TESDA batches' }).click()
     await page.waitForTimeout(800)
   }, 'tesda-batches')
   await check(page, 'TESDA add batch: validation then cancel', async () => {
-    await page.getByRole('button', { name: /^Add/ }).first().click()
-    await dialog(page).getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Add batch' }).click()
+    await dialog(page).getByRole('button', { name: 'Save' }).click() // a 400 is expected here
     await page.waitForTimeout(400)
     expect(await dialog(page).innerText()).toMatch(/enter|choose|required|select/i)
     await shot(page, 'tesda-add-validation')
@@ -141,10 +150,10 @@ test('generate, problems, timetable, archives, terms, tesda, upload, security', 
   where = 'blocks'
   await check(page, 'Blocks sub-view: add block validation then cancel', async () => {
     await openConfigTab(page, 'Courses & Blocks')
-    await page.getByText(/^Blocks$/).first().click()
+    await page.getByRole('link', { name: 'All blocks' }).click()
     await page.waitForTimeout(900)
     await shot(page, 'blocks-list')
-    await page.getByRole('button', { name: /^Add block/ }).click()
+    await page.getByRole('button', { name: 'Add block' }).click()
     await dialog(page).getByRole('button', { name: 'Save' }).click()
     await page.waitForTimeout(400)
     expect(await dialog(page).innerText()).toMatch(/enter|choose|required|select/i)
@@ -155,7 +164,7 @@ test('generate, problems, timetable, archives, terms, tesda, upload, security', 
   setArea('Rooms priority rules')
   await check(page, 'Room priority rules sub-view opens', async () => {
     await openConfigTab(page, 'Rooms')
-    await page.getByText(/Priority/).first().click()
+    await page.getByRole('link', { name: 'Priority rules' }).click()
     await page.waitForTimeout(700)
   }, 'rooms-priority-rules')
 
@@ -178,10 +187,15 @@ test('generate, problems, timetable, archives, terms, tesda, upload, security', 
     await page.waitForTimeout(1000)
   }, 'bulk-upload-staging')
   await check(page, 'cancel upload asks for confirmation', async () => {
-    await page.getByRole('button', { name: /Cancel/ }).first().click()
-    await expect(dialog(page)).toBeVisible()
+    await page.getByRole('button', { name: 'Cancel upload' }).click()
+    const ad = page.getByRole('alertdialog', { name: 'Cancel this upload?' })
+    await expect(ad).toBeVisible()
     await shot(page, 'bulk-upload-cancel-confirm')
-    await dialog(page).getByRole('button', { name: /Discard|Yes|Cancel upload|Confirm/ }).first().click().catch(() => {})
+    await ad.getByRole('button', { name: 'Cancel', exact: true }).click() // keeps the staged rows
+    await expect(ad).toHaveCount(0)
+    await page.getByRole('button', { name: 'Cancel upload' }).click()
+    await ad.getByRole('button', { name: 'Discard rows' }).click()
+    await expect(ad).toHaveCount(0)
   })
   await check(page, 'Curriculum upload view opens', async () => {
     await openConfigTab(page, 'Subjects & Units')
@@ -196,6 +210,9 @@ test('generate, problems, timetable, archives, terms, tesda, upload, security', 
     await page.waitForTimeout(800)
   }, 'security-tab')
   note('Security Questions', 'edit questions', 'NOT TESTED: must not change security questions.')
+  } finally {
+    await ensureNewestTerm(page).catch(() => {}) // end-of-suite guard
+  }
 })
 
 test('mobile 375x812: drawer, Escape, focus return', async ({ browser }) => {
