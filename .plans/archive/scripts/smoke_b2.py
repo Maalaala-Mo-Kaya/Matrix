@@ -1,7 +1,7 @@
 """Smoke checks for backend B2 (configuration) + B3 (bulk uploads).
 
 Run against a THROWAWAY database only (it creates and archives rows):
-    MATRIX_PW=... python scripts/smoke_b2.py [base-url]   (default http://127.0.0.1:8003)
+    MATRIX_PW=... python .plans/archive/scripts/smoke_b2.py [base-url]   (default http://127.0.0.1:8003)
 Never prints secrets.
 """
 import getpass

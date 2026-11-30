@@ -1,7 +1,7 @@
 """Smoke checks for backend B4 (schedule), B5 (problem reports), B6 (TESDA + departure).
 
 Run against the THROWAWAY sample database only (matrix_sample, API on 8004):
-    MATRIX_PW=... python scripts/smoke_b4.py <phase>     phase: schedule | problems | tesda
+    MATRIX_PW=... python .plans/archive/scripts/smoke_b4.py <phase>     phase: schedule | problems | tesda
 Never prints secrets.
 """
 

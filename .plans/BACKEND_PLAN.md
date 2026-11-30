@@ -1,6 +1,6 @@
 # Sched Matrix Backend Plan (FastAPI + PostgreSQL)
 
-Draft for `.plans/BACKEND_PLAN.md`. This plan is derived from the mock in `frontend/mock-server/` (handler.ts, configRouter.ts, config.ts, bulk.ts, schedule.ts, engine.ts, problems.ts, tesda.ts, school.ts, schema.ts, db.ts, plugin.ts), the client in `frontend/src/shared/api/` (errors.ts, http/httpApi.ts, config.ts, schedule.ts, types.ts), the backend scaffold, and `.plans/DEVELOPMENT_PLAN.md`, `PHASE1_FRONTEND_AUTH_SPEC.md` and `SECURITY_FOLLOWUPS.md`. Anything I did not check line by line is marked **verify in slice**.
+Draft for `.plans/BACKEND_PLAN.md`. This plan is derived from the mock in `frontend/mock-server/` (handler.ts, configRouter.ts, config.ts, bulk.ts, schedule.ts, engine.ts, problems.ts, tesda.ts, school.ts, schema.ts, db.ts, plugin.ts), the client in `frontend/src/shared/api/` (errors.ts, http/httpApi.ts, config.ts, schedule.ts, types.ts), the backend scaffold, and `.plans/archive/DEVELOPMENT_PLAN.md`, `.plans/archive/PHASE1_FRONTEND_AUTH_SPEC.md` and `SECURITY_FOLLOWUPS.md`. Anything I did not check line by line is marked **verify in slice**.
 
 **Read these first:**
 
