@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Outlet, useNavigate } from 'react-router'
 import { useSession } from '@/entities/session'
 import { TermProvider } from '@/entities/term'
+import { SESSION_EXPIRED_EVENT } from '@/shared/api'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 
@@ -19,6 +20,12 @@ export function AppShell() {
     clear()
     navigate('/login', { replace: true })
   }, [clear, navigate])
+
+  // Any protected call that finds the session gone sends the admin back to Login.
+  useEffect(() => {
+    window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired)
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired)
+  }, [handleSessionExpired])
 
   // The drawer closes on Escape; its links close it on click.
   useEffect(() => {

@@ -24,6 +24,8 @@ export interface AuthApi {
     answers: RecoveryAnswer[],
   ): Promise<{ ok: true; resetToken: string } | { ok: false; attemptsLeft: number; lockedUntil: string | null }>
   resetPassword(resetToken: string, newPassword: string): Promise<{ ok: true } | { ok: false; message: string }>
+  /** Replaces the security questions (needs a session). Answers are write-only and never returned. */
+  saveRecoveryQuestions(questions: { id?: string; text: string; answer: string }[]): Promise<RecoveryQuestion[]>
   /** Rejects when there is no session. */
   setThemePreference(theme: ThemePreference): Promise<void>
 }
@@ -87,4 +89,12 @@ export interface HubApi {
   getDashboardSummary(): Promise<DashboardSummary>
 }
 
-export type Api = AuthApi & HubApi
+export interface ConfigTransport {
+  /**
+   * Calls /api/config/{path}. Resolves with the JSON body (undefined for 204);
+   * rejects with ApiError (400/404/409) or SessionExpiredError (401).
+   */
+  config(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<unknown>
+}
+
+export type Api = AuthApi & HubApi & ConfigTransport

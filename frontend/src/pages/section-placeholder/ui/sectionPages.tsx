@@ -1,23 +1,5 @@
-import { AlertTriangleIcon, ArchiveIcon, SlidersIcon, SparkIcon } from '@/shared/ui'
+import { AlertTriangleIcon, ArchiveIcon, SparkIcon } from '@/shared/ui'
 import { SectionPlaceholderPage } from './SectionPlaceholderPage'
-
-export function ConfigurationPage() {
-  return (
-    <SectionPlaceholderPage
-      icon={<SlidersIcon />}
-      title="Configuration"
-      flowchartPages="04–17A"
-      summary="The nine setup tabs that feed the schedule engine. Every tab saves immediately."
-      plans={[
-        'Semester / Terms and Semester Types',
-        'Buildings, Time Shifts, Employment Types and Departments',
-        'Courses & Blocks, and Subjects & Units with bulk upload',
-        'Faculties with bulk upload, and Rooms with priority rules',
-        'Security questions for password recovery',
-      ]}
-    />
-  )
-}
 
 export function GeneratePage() {
   return (

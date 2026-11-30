@@ -2,7 +2,7 @@
 // It mirrors the tables the FastAPI backend will own. The real backend stores
 // hashes; this mock keeps plain-text values so developers can read and edit them.
 
-import { SCHOOL_KEYS, type SchoolData } from './school.ts'
+import { SCHOOL_KEYS, SCHOOL_SCHEMA_VERSION, type SchoolData } from './school.ts'
 
 export type ThemePreference = 'system' | 'light' | 'dark'
 
@@ -60,6 +60,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isString = (value: unknown): value is string => typeof value === 'string'
 
 export const EMPTY_SCHOOL: SchoolData = {
+  schema_version: SCHOOL_SCHEMA_VERSION,
   semester_types: [],
   academic_terms: [],
   workspace: { term_id: null },
@@ -67,20 +68,30 @@ export const EMPTY_SCHOOL: SchoolData = {
   programs: [],
   courses: [],
   blocks: [],
+  time_shifts: [],
   buildings: [],
+  room_types: [],
   rooms: [],
+  room_priority_rules: [],
   subjects: [],
+  unit_rules: [],
+  subject_teacher_priority: [],
+  curriculum_versions: [],
   curriculum: [],
   employment_types: [],
   faculties: [],
+  tesda_batches: [],
   schedule_entries: [],
   schedule_exceptions: [],
 }
 
-/** Names of school tables the raw file lacks (an older db.json from before the Dashboard Hub). */
-export function missingSchoolKeys(raw: unknown): (keyof SchoolData)[] {
-  if (!isRecord(raw)) return [...SCHOOL_KEYS]
-  return SCHOOL_KEYS.filter((key) => !(key in raw))
+/**
+ * True when the raw file's school tables are missing or from an older shape,
+ * so they must be refreshed from the seed (auth data is kept).
+ */
+export function needsSchoolUpgrade(raw: unknown): boolean {
+  if (!isRecord(raw)) return true
+  return raw.schema_version !== SCHOOL_SCHEMA_VERSION || SCHOOL_KEYS.some((key) => !(key in raw))
 }
 
 /**
@@ -95,6 +106,7 @@ function parseSchool(raw: Record<string, unknown>, fallback: SchoolData | null):
     if (key === 'workspace') {
       return (isRecord(value) && (value.term_id === null || isString(value.term_id)) ? value : base[key]) as SchoolData[K]
     }
+    if (key === 'schema_version') return (typeof value === 'number' ? value : base[key]) as SchoolData[K]
     return (Array.isArray(value) ? value : base[key]) as SchoolData[K]
   }
   return Object.fromEntries(SCHOOL_KEYS.map((key) => [key, pick(key)])) as unknown as SchoolData
