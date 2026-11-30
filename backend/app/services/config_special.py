@@ -4,6 +4,7 @@ import uuid
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
+from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import select, union
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
@@ -37,7 +38,9 @@ def _unit_rule_row(r: UnitRule) -> dict[str, Any]:
 
 
 async def _rows(db: AsyncSession, model: Any, *order: Any) -> list[Any]:
-    stmt = select(model).where(model.archived_at.is_(None)).order_by(*order, model.id)
+    # The primary key breaks ties; unit_rules is keyed by unit_type, not id.
+    pk = sa_inspect(model).primary_key
+    stmt = select(model).where(model.archived_at.is_(None)).order_by(*order, *pk)
     return list((await db.execute(stmt)).scalars())
 
 
