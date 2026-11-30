@@ -27,6 +27,7 @@ from app.services.schedule import (
     lock_term,
     new_id,
     snapshot,
+    to_uuid,
 )
 
 # Reasons a placement logs and clears again on a re-placement (not Faculty Departure).
@@ -133,13 +134,13 @@ async def place_batch(
         if cleared_entries:
             await db.execute(
                 update(ScheduleEntry)
-                .where(ScheduleEntry.id.in_([uuid.UUID(i) for i in cleared_entries]))
+                .where(ScheduleEntry.id.in_([to_uuid(i) for i in cleared_entries]))
                 .values(archived_at=now, archived_request_id=request_id)
             )
         if cleared_exceptions:
             await db.execute(
                 update(ScheduleException)
-                .where(ScheduleException.id.in_([uuid.UUID(i) for i in cleared_exceptions]))
+                .where(ScheduleException.id.in_([to_uuid(i) for i in cleared_exceptions]))
                 .values(archived_at=now, archived_request_id=request_id)
             )
         await db.execute(
@@ -206,9 +207,7 @@ async def with_placement(
     if resource not in ("tesda-batches", "blocks"):
         return body
     saved = body["rows"] if isinstance(body.get("rows"), list) else [body.get("row")]
-    ids = [
-        uuid.UUID(r["id"]) for r in saved if isinstance(r, dict) and isinstance(r.get("id"), str)
-    ]
+    ids = [to_uuid(r["id"]) for r in saved if isinstance(r, dict) and isinstance(r.get("id"), str)]
     batch_ids: list[uuid.UUID] = []
     if resource == "tesda-batches":
         batch_ids = ids

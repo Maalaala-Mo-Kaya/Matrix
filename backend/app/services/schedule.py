@@ -1,5 +1,6 @@
 """Schedule view, prerequisites, generate, validate and terms (flowcharts 18-20, 23)."""
 
+import re
 import time as clock
 import uuid
 from datetime import UTC, datetime, time
@@ -65,8 +66,18 @@ def iso_now() -> str:
     return datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
+# The engine (ported 1:1 from the mock) ids what it creates "se-<uuid>" (entries),
+# "ex-<uuid>" (exceptions) and "mg-<uuid>" (merged groups); the DB columns are plain uuids.
+_ENGINE_PREFIX = re.compile(r"^(?:se|ex|mg)-")
+
+
+def to_uuid(value: str) -> uuid.UUID:
+    """A snapshot/engine id as a uuid, dropping the engine's "se-"/"ex-"/"mg-" prefix."""
+    return uuid.UUID(_ENGINE_PREFIX.sub("", value, count=1))
+
+
 def uid(value: str | None) -> uuid.UUID | None:
-    return uuid.UUID(value) if value else None
+    return to_uuid(value) if value else None
 
 
 # ---------- view ----------
@@ -268,7 +279,7 @@ async def lock_term(db: AsyncSession, term_id: uuid.UUID) -> None:
 
 def entry_values(row: ScheduleEntryRow) -> dict[str, Any]:
     return {
-        "id": uuid.UUID(row["id"]),
+        "id": to_uuid(row["id"]),
         "term_id": uuid.UUID(row["term_id"]),
         "subject_id": uuid.UUID(row["subject_id"]),
         "block_id": uuid.UUID(row["block_id"]),
@@ -289,7 +300,7 @@ def entry_values(row: ScheduleEntryRow) -> dict[str, Any]:
 
 def exception_values(row: ScheduleExceptionRow) -> dict[str, Any]:
     return {
-        "id": uuid.UUID(row["id"].removeprefix("ex-")),  # the engine ids exceptions "ex-<uuid>"
+        "id": to_uuid(row["id"]),
         "term_id": uuid.UUID(row["term_id"]),
         "status": row["status"],
         "reason": row["reason"],

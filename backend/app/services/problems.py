@@ -27,7 +27,7 @@ from app.schemas.problems import (
     ResolveOptionsDto,
 )
 from app.services import hub, problem_logic
-from app.services.schedule import entry_values, iso_now, lock_term, new_id, snapshot, uid
+from app.services.schedule import entry_values, iso_now, lock_term, new_id, snapshot, to_uuid, uid
 
 NO_TERM = "Add an academic term first."
 ARCHIVED = "This term is archived and read-only."
@@ -93,7 +93,7 @@ async def _resolve_exceptions(db: AsyncSession, ids: list[str], now: datetime) -
         await db.execute(
             update(ScheduleException)
             .where(
-                ScheduleException.id.in_([uuid.UUID(i) for i in ids]),
+                ScheduleException.id.in_([to_uuid(i) for i in ids]),
                 ScheduleException.status == "Open",
             )
             .values(status="Resolved", resolved_at=now)
@@ -121,14 +121,14 @@ async def assign(db: AsyncSession, body: AssignIn, request_id: str | None) -> As
     if plan.archive_ids:
         await db.execute(
             update(ScheduleEntry)
-            .where(ScheduleEntry.id.in_([uuid.UUID(i) for i in plan.archive_ids]))
+            .where(ScheduleEntry.id.in_([to_uuid(i) for i in plan.archive_ids]))
             .values(archived_at=now, archived_request_id=uid(request_id))
         )
     if plan.group_id and plan.group_rows:
         await db.execute(
             update(ScheduleEntry)
-            .where(ScheduleEntry.id.in_([uuid.UUID(i) for i in plan.group_rows]))
-            .values(merged_group_id=uuid.UUID(plan.group_id))
+            .where(ScheduleEntry.id.in_([to_uuid(i) for i in plan.group_rows]))
+            .values(merged_group_id=to_uuid(plan.group_id))
         )
     if plan.new_rows:
         await db.execute(insert(ScheduleEntry), [entry_values(r) for r in plan.new_rows])
@@ -146,12 +146,12 @@ async def auto_fill(db: AsyncSession) -> AutoFillOut:
         # Vacated rows get their teacher in place (null -> teacher); the lock flag stays as it was.
         by_teacher: dict[str, list[uuid.UUID]] = {}
         for entry_id, faculty_id in filled.items():
-            by_teacher.setdefault(faculty_id, []).append(uuid.UUID(entry_id))
+            by_teacher.setdefault(faculty_id, []).append(to_uuid(entry_id))
         for faculty_id, ids in by_teacher.items():
             await db.execute(
                 update(ScheduleEntry)
                 .where(ScheduleEntry.id.in_(ids))
-                .values(faculty_id=uuid.UUID(faculty_id))
+                .values(faculty_id=to_uuid(faculty_id))
             )
         await db.execute(
             update(ScheduleException)
@@ -159,7 +159,7 @@ async def auto_fill(db: AsyncSession) -> AutoFillOut:
                 ScheduleException.term_id == term_id,
                 ScheduleException.status == "Open",
                 ScheduleException.archived_at.is_(None),
-                ScheduleException.entry_id.in_([uuid.UUID(i) for i in filled]),
+                ScheduleException.entry_id.in_([to_uuid(i) for i in filled]),
             )
             .values(status="Resolved", resolved_at=datetime.now(UTC))
         )
