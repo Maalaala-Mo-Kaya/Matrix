@@ -195,6 +195,7 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       return dashboardSummary(readSchool())
     },
 
+    // Unused by the light-only UI; kept for contract parity.
     async setThemePreference(theme) {
       await wait()
       if (!hasSession()) throw new Error('Not authenticated')

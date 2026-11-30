@@ -4,23 +4,8 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="light" />
     <title>Sched Matrix</title>
-    <script>
-      // Pre-paint theme: apply the stored preference before React mounts (no flash).
-      try {
-        var p = localStorage.getItem('matrix.theme')
-        if (p !== 'light' && p !== 'dark') p = 'system'
-        var dark =
-          p === 'dark' ||
-          (p === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-        var root = document.documentElement
-        root.setAttribute('data-theme', dark ? 'dark' : 'light')
-        root.style.colorScheme = dark ? 'dark' : 'light'
-      } catch (e) {
-        /* storage or matchMedia unavailable: fall back to CSS defaults */
-      }
-    </script>
   </head>
   <body>
     <div id="root"></div>

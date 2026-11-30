@@ -170,6 +170,7 @@ export const httpApi: Api = {
     return result.data
   },
 
+  // Unused by the light-only UI; kept for contract parity.
   async setThemePreference(theme) {
     const path = '/preferences/theme'
     const result = await request('PUT', path, { theme })

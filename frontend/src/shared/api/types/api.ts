@@ -1,3 +1,4 @@
+// Theme fields are unused by the light-only UI; kept for contract parity.
 export type ThemePreference = 'system' | 'light' | 'dark'
 
 export interface Session {
@@ -27,6 +28,7 @@ export interface AuthApi {
   resetPassword(resetToken: string, newPassword: string): Promise<{ ok: true } | { ok: false; message: string }>
   /** Replaces the security questions (needs a session). Answers are write-only and never returned. */
   saveRecoveryQuestions(questions: { id?: string; text: string; answer: string }[]): Promise<RecoveryQuestion[]>
+  // Unused by the light-only UI; kept for contract parity.
   /** Rejects when there is no session. */
   setThemePreference(theme: ThemePreference): Promise<void>
 }

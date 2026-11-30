@@ -37,7 +37,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return {
       status,
       authenticated: status === 'authenticated',
-      savedTheme: session?.theme ?? null,
       refresh,
       clear,
     }

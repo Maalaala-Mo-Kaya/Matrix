@@ -1,10 +1,9 @@
 import { useLocation } from 'react-router'
 import { TermSelector } from '@/features/select-workspace-term'
-import { ThemeSwitcher } from '@/features/switch-theme'
 import { MenuIcon } from '@/shared/ui'
 import { findNavItem } from '../config/nav'
 
-/** Page title on the left; the global term bar, theme and account on the right. */
+/** Page title on the left; the global term bar and account on the right. */
 export function Topbar({ onOpenMenu, menuOpen }: { onOpenMenu: () => void; menuOpen: boolean }) {
   const { pathname } = useLocation()
   const page = findNavItem(pathname)
@@ -30,7 +29,6 @@ export function Topbar({ onOpenMenu, menuOpen }: { onOpenMenu: () => void; menuO
 
         <div className="hidden items-center gap-3 sm:flex">
           <TermSelector />
-          <ThemeSwitcher compact />
           <div className="hidden items-center gap-2.5 border-l border-line pl-3 md:flex">
             <span
               aria-hidden="true"
@@ -45,10 +43,9 @@ export function Topbar({ onOpenMenu, menuOpen }: { onOpenMenu: () => void; menuO
           </div>
         </div>
       </div>
-      {/* On phones the term bar and theme switcher get their own row, so the title keeps its space. */}
+      {/* On phones the term bar gets its own row, so the title keeps its space. */}
       <div className="flex items-center justify-between gap-2 px-4 pb-3 sm:hidden">
         <TermSelector />
-        <ThemeSwitcher compact />
       </div>
     </header>
   )
