@@ -28,8 +28,21 @@ Settings live in `backend/.env` (see `.env.sample`). `DATABASE_URL` is required 
 
 ## Run
 
+From the repository root, `run.bat` starts everything:
+
 ```cmd
-uv run fastapi dev main.py
+run.bat
+```
+
+It checks that PostgreSQL answers on `127.0.0.1:5432`, checks that the database is at the Alembic head (it never applies migrations; if one is pending, review and apply `backend\sql\*.sql` by hand), then opens two windows: the backend on `http://127.0.0.1:8002` and the frontend (`npm run dev`).
+
+The frontend reaches the backend through `API_URL`. Copy `frontend/.env.sample` to `frontend/.env` (it sets `API_URL=http://127.0.0.1:8002`). Leave `API_URL` empty to use the file-backed mock instead, with no backend or database.
+
+To run only the backend:
+
+```cmd
+cd backend
+uv run fastapi dev main.py --port 8002 --host 127.0.0.1
 ```
 
 `GET /api/health` (and `GET /up`) returns `{"status": "ok", "db": "connected"}`, or `"db": "down"` when PostgreSQL cannot be reached.

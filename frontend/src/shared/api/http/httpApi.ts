@@ -5,7 +5,7 @@ import type { Api, DashboardSummary, RecoveryQuestion, Session, TermList, ThemeP
  * REST contract (served by FastAPI; `npm run dev` proxies /api to it when API_URL is set, else to the file-backed mock):
  *   GET  /api/auth/session             -> getSession            200 { authenticated, theme }
  *   POST /api/auth/login               -> login                 200 { ok: true } + HttpOnly cookie | 401 { ok: false, code: 'E1.1' } | 429 { ok: false, message }
- *   POST /api/auth/logout             -> logout                204
+ *   POST /api/auth/logout              -> logout                204
  *   GET  /api/auth/recovery/questions  -> getRecoveryQuestions  200 { questions: [{ id, text }], lockedUntil }
  *   POST /api/auth/recovery/verify     -> verifyRecoveryAnswers 200 { ok: true, resetToken } | 401 { ok: false, attemptsLeft, lockedUntil }
  *   POST /api/auth/recovery/reset      -> resetPassword         200 { ok: true } | 400 { ok: false, message }
