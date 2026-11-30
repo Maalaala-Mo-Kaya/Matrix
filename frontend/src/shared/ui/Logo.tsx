@@ -1,40 +1,22 @@
-const CELLS = [0, 1, 2]
+import logo from './assets/aclc-mandaue-logo.jpg'
 
 interface LogoProps {
   className?: string
   /** Small caption under the name, for example the school. */
   caption?: string
+  size?: 'md' | 'lg'
 }
 
-/**
- * Sched Matrix brand: a 3x3 schedule matrix on a royal-blue tile, with the
- * centre cell in the brand red (the client's ACLC colours), plus the name.
- */
-export function Logo({ className = '', caption }: LogoProps) {
+/** Sched Matrix brand: the client's ACLC Mandaue seal plus the wordmark. */
+export function Logo({ className = '', caption, size = 'md' }: LogoProps) {
+  const px = size === 'lg' ? 48 : 36
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true" focusable="false" className="shrink-0">
-        <rect width="36" height="36" rx="10" fill="var(--accent-solid)" />
-        {CELLS.flatMap((row) =>
-          CELLS.map((col) => {
-            const centre = row === 1 && col === 1
-            return (
-              <rect
-                key={`${row}-${col}`}
-                x={7.5 + col * 7.5}
-                y={7.5 + row * 7.5}
-                width="6"
-                height="6"
-                rx="1.6"
-                fill={centre ? 'var(--brand-red)' : '#ffffff'}
-                opacity={centre || row === col || row + col === 2 ? 1 : 0.55}
-              />
-            )
-          }),
-        )}
-      </svg>
+      <img src={logo} alt="" width={px} height={px} className="shrink-0 rounded-full" />
       <span className="flex min-w-0 flex-col leading-tight">
-        <span className="text-lg font-bold tracking-tight text-fg">Sched Matrix</span>
+        <span className={`font-display font-bold tracking-tight text-fg ${size === 'lg' ? 'text-2xl' : 'text-lg'}`}>
+          Sched Matrix
+        </span>
         {caption && <span className="truncate text-[11px] font-medium tracking-wide text-muted uppercase">{caption}</span>}
       </span>
     </span>
