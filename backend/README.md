@@ -15,7 +15,7 @@ The Matrix API uses FastAPI and connects to PostgreSQL through SQLAlchemy and as
 
 Install uv and have PostgreSQL 18 or newer running (the schema uses `uuidv7()`). The project pins Python 3.14.
 
-The easiest route is `setup.bat` in the repository root: it creates the `Admin` database role and the `matrix` database, applies the schema, installs dependencies, creates the `.env` files and the app admin account (see [SETUP.md](../SETUP.md)). The backend connects as the `Admin` role. To do only the backend part by hand:
+The easiest route is `setup.bat` in the repository root: it creates the `matrix` database, applies the schema, installs dependencies, creates the `.env` files and the app admin account (see [SETUP.md](../SETUP.md)). The backend connects as the PostgreSQL superuser `postgres`. To do only the backend part by hand:
 
 ```powershell
 cd backend
@@ -26,7 +26,7 @@ if (!(Test-Path .env)) { Copy-Item .env.sample .env }
 
 ## Environment
 
-Settings live in `backend/.env` (see `.env.sample`). `DATABASE_URL` is required (`postgresql+asyncpg://Admin@127.0.0.1:5432/matrix`) and holds no password: asyncpg reads it from your `pgpass.conf` / `PGPASSFILE`. Other keys: `ALLOWED_ORIGINS` (JSON list, used by the Origin check), `COOKIE_SECURE`, `SESSION_TTL_HOURS`, `ENV` (`dev` or `prod`; a request without an Origin header is only accepted in dev).
+Settings live in `backend/.env` (see `.env.sample`). `DATABASE_URL` is required (`postgresql+asyncpg://postgres@127.0.0.1:5432/matrix`) and holds no password: asyncpg reads it from your `pgpass.conf` / `PGPASSFILE`. Other keys: `ALLOWED_ORIGINS` (JSON list, used by the Origin check), `COOKIE_SECURE`, `SESSION_TTL_HOURS`, `ENV` (`dev` or `prod`; a request without an Origin header is only accepted in dev).
 
 ## Run
 
