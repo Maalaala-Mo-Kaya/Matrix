@@ -15,7 +15,10 @@ from app.services.hub import workspace_term_id
 SESSION_COOKIE = "matrix_session"
 LAST_SEEN_INTERVAL = timedelta(minutes=5)
 
-DbDep = Annotated[AsyncSession, Depends(get_db)]
+# scope="function": the transaction commits when the endpoint returns, BEFORE the response is
+# sent. With the default request scope the commit ran after the response, so a client's next
+# request (e.g. right after login) could arrive before the data was visible.
+DbDep = Annotated[AsyncSession, Depends(get_db, scope="function")]
 
 
 async def find_session(db: AsyncSession, request: Request) -> Session | None:
