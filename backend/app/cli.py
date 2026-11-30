@@ -64,17 +64,22 @@ def _ask_questions() -> list[tuple[str, str]]:
 
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
-MOCK_SEED = BACKEND_DIR.parent / "frontend" / "mock-server" / "seed.json"
+DEV_ADMIN = BACKEND_DIR / "seed" / "dev_admin.local.json"
 ADMIN_DEFAULTS = BACKEND_DIR / "seed" / "admin_defaults.json"
 
 
 def _default_credentials() -> tuple[str, list[tuple[str, str]]]:
-    """DEV ONLY: the mock login password + its questions, plus the extra default questions."""
-    mock = json.loads(MOCK_SEED.read_text(encoding="utf-8"))
+    """DEV ONLY: the dev login password + questions (gitignored file), plus the extra defaults."""
+    if not DEV_ADMIN.exists():
+        raise SystemExit(
+            "seed/dev_admin.local.json is missing: "
+            "copy backend/seed/dev_admin.local.json.sample and fill it in."
+        )
+    dev = json.loads(DEV_ADMIN.read_text(encoding="utf-8"))
     extra = json.loads(ADMIN_DEFAULTS.read_text(encoding="utf-8"))["extra_questions"]
-    questions = [(q["text"], q["answer"]) for q in mock["security_questions"]]
+    questions = [(q["text"], q["answer"]) for q in dev["security_questions"]]
     questions += [(q["text"], q["answer"]) for q in extra]
-    return mock["admin_account"]["password"], questions[:MAX_QUESTIONS]
+    return dev["password"], questions[:MAX_QUESTIONS]
 
 
 async def init_admin(force: bool, defaults: bool = False) -> int:
@@ -277,10 +282,10 @@ def main() -> None:
     init.add_argument(
         "--defaults",
         action="store_true",
-        help="DEV ONLY: default login + 5 questions (mock seed + seed/admin_defaults.json).",
+        help="DEV ONLY: default login + 5 questions (seed/dev_admin.local.json).",
     )
-    seed = sub.add_parser("seed-sample", help="DEV ONLY: load the mock server's school tables.")
-    seed.add_argument("--from", dest="source", type=Path, required=True, help="Path to seed.json.")
+    seed = sub.add_parser("seed-sample", help="DEV ONLY: load school tables from a JSON file.")
+    seed.add_argument("--from", dest="source", type=Path, required=True, help="SchoolData JSON.")
     seed.add_argument("--sql-out", type=Path, help="Write literal SQL to a file; run nothing.")
     seed.add_argument("--force-append", action="store_true", help="Skip the empty-tables check.")
     sim = sub.add_parser("simulate", help="DEV ONLY: generate/load a large fictional campus.")
@@ -295,7 +300,7 @@ def main() -> None:
     reset = sub.add_parser("reset-data", help="DEV ONLY: empty all school data, keep admin + ref.")
     reset.add_argument("--yes", action="store_true", help="Required to actually run it.")
     reset.add_argument("--dry-run", action="store_true", help="Print the table list and SQL only.")
-    snap = sub.add_parser("export-snapshot", help="Write live rows as mock-shaped SchoolData JSON.")
+    snap = sub.add_parser("export-snapshot", help="Write live rows as SchoolData JSON.")
     snap.add_argument("--term", type=uuid.UUID, help="Term for schedule rows (default: workspace).")
     snap.add_argument("--out", type=Path, help="Output file (default: stdout).")
     sys.exit(asyncio.run(_run(parser.parse_args())))

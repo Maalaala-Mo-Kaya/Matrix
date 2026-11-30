@@ -6,7 +6,7 @@ PlacementStatus = Literal["placed", "released", "archived", "waiting"]
 
 
 class PlacementSummary(CamelModel):
-    """What one TESDA batch placement did (the mock's PlacementSummary)."""
+    """What one TESDA batch placement did (PlacementSummary)."""
 
     status: PlacementStatus
     batch_id: str

@@ -66,7 +66,7 @@ def iso_now() -> str:
     return datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
-# The engine (ported 1:1 from the mock) ids what it creates "se-<uuid>" (entries),
+# The engine (ported 1:1 from the original engine) ids what it creates "se-<uuid>" (entries),
 # "ex-<uuid>" (exceptions) and "mg-<uuid>" (merged groups); the DB columns are plain uuids.
 _ENGINE_PREFIX = re.compile(r"^(?:se|ex|mg)-")
 

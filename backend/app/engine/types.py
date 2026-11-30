@@ -1,4 +1,4 @@
-"""Row shapes of the mock's SchoolData (frontend/mock-server/school.ts), as TypedDicts."""
+"""Row shapes of the SchoolData JSON, as TypedDicts."""
 
 from typing import Literal, NotRequired, TypedDict
 
@@ -199,7 +199,7 @@ class ScheduleExceptionRow(TypedDict):
 
 
 class SchoolData(TypedDict):
-    """The tables the engine and validator read (the mock's SchoolData has a few more)."""
+    """The tables the engine and validator read (SchoolData has a few more)."""
 
     academic_terms: list[TermRow]
     programs: list[ProgramRow]

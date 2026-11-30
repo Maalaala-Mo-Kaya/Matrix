@@ -4,15 +4,12 @@ import tailwindcss from '@tailwindcss/vite'
 import { tamaguiPlugin } from '@tamagui/vite-plugin'
 import { loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
-import { mockApiPlugin } from './mock-server/plugin.ts'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
+  // API_URL (shell or .env file) overrides where /api is proxied; default is the local backend.
   const root = fileURLToPath(new URL('.', import.meta.url))
-  // API_URL (shell or .env file) points /api at a real backend; without it,
-  // `vite dev` serves the file-backed mock API from mock-server/.
-  const apiUrl = loadEnv(mode, root, '').API_URL?.trim()
-  const useMockApi = !apiUrl && !process.env.VITEST
+  const apiUrl = loadEnv(mode, root, '').API_URL?.trim() || 'http://127.0.0.1:8002'
 
   return {
     plugins: [
@@ -23,14 +20,13 @@ export default defineConfig(({ mode }) => {
         disableExtraction: true,
       }),
       tailwindcss(),
-      ...(useMockApi ? [mockApiPlugin()] : []),
     ],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
     },
-    server: apiUrl ? { proxy: { '/api': { target: apiUrl, changeOrigin: true } } } : {},
+    server: { proxy: { '/api': { target: apiUrl, changeOrigin: true } } },
     test: {
       environment: 'jsdom',
       setupFiles: ['./src/shared/lib/test/setup.ts'],

@@ -1,7 +1,7 @@
 """Shared pieces of the Configuration API: field validators, uniqueness, `ResourceDef`.
 
 Validators raise `ApiProblem(400, message, field)` with the same field keys and wording as the
-frontend mock (`mock-server/config.ts`), so the forms show the same errors on either backend.
+original configuration rules, so the forms show consistent errors.
 """
 
 import math

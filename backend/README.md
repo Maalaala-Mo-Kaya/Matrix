@@ -38,7 +38,7 @@ run.bat
 
 It checks that PostgreSQL answers on `127.0.0.1:5432`, checks that the database is at the Alembic head (it never applies migrations; if one is pending, review and apply `backend\sql\*.sql` by hand), then opens two windows: the backend on `http://127.0.0.1:8002` and the frontend (`npm run dev`).
 
-The frontend reaches the backend through `API_URL`. Copy `frontend/.env.sample` to `frontend/.env` (it sets `API_URL=http://127.0.0.1:8002`). Leave `API_URL` empty to use the file-backed mock instead, with no backend or database.
+The frontend reaches the backend through `API_URL`. Copy `frontend/.env.sample` to `frontend/.env` (it sets `API_URL=http://127.0.0.1:8002`). Vite proxies `/api` to it.
 
 To run only the backend:
 
@@ -61,7 +61,7 @@ uv run pyright
 
 ## Simulation data (development only)
 
-`uv run python -m app.cli simulate` generates a large, reproducible, fictional campus (about 12 courses, 90 blocks, 60 rooms, 300 subjects, 120 faculty) in the mock `SchoolData` shape and loads it through the same mapper as `seed-sample`. Options: `--rooms`, `--faculty`, `--students`, `--seed`, `--json-out f.json`, `--sql-out f.sql` (no database), `--load` (needs `ENV=dev` and empty school tables; `--force-append` skips that check). It prints the counts and a capacity summary (class-hours against room-hours and teacher-hours).
+`uv run python -m app.cli simulate` generates a large, reproducible, fictional campus (about 12 courses, 90 blocks, 60 rooms, 300 subjects, 120 faculty) in the `SchoolData` shape and loads it through the same mapper as `seed-sample`. Options: `--rooms`, `--faculty`, `--students`, `--seed`, `--json-out f.json`, `--sql-out f.sql` (no database), `--load` (needs `ENV=dev` and empty school tables; `--force-append` skips that check). It prints the counts and a capacity summary (class-hours against room-hours and teacher-hours).
 
 `uv run python -m app.cli reset-data --dry-run` lists the tables and SQL; `reset-data --yes` truncates every table except `alembic_version`, `admin_account`, `security_questions`, `programs`, `semester_types`, `unit_rules`. It is a hard delete, allowed only with `ENV=dev`. Windows wrappers: `scripts\sim_inject.bat` and `scripts\sim_reset.bat`.
 
@@ -76,3 +76,7 @@ uv run alembic downgrade head:base --sql > sql/B0_downgrade.sql
 ```
 
 Review the files in `sql/`. Only after approval run `uv run alembic upgrade head`. The app never deletes rows: it sets `archived_at` instead. Downgrades are for development only.
+
+## Dev admin credentials
+
+`init-admin --defaults` (dev only) reads the password and security questions from `backend/seed/dev_admin.local.json`, which is gitignored. Copy `backend/seed/dev_admin.local.json.sample` to that name and fill it in.

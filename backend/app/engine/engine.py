@@ -1,4 +1,4 @@
-"""The schedule engine: a function-by-function port of frontend/mock-server/engine.ts.
+"""The schedule engine: the original TypeScript engine, ported function by function.
 
 Pure and deterministic: it takes the school data and returns the new slots and
 exceptions. Iteration order, tie-breaking and id generation match the TypeScript

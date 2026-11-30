@@ -203,7 +203,7 @@ async def place_batch(
 async def with_placement(
     db: AsyncSession, resource: str, body: dict[str, Any], request_id: uuid.UUID
 ) -> dict[str, Any]:
-    """Add `placement[]` to a tesda-batches or blocks save response (the mock's withPlacement)."""
+    """Add `placement[]` to a tesda-batches or blocks save response (withPlacement)."""
     if resource not in ("tesda-batches", "blocks"):
         return body
     saved = body["rows"] if isinstance(body.get("rows"), list) else [body.get("row")]

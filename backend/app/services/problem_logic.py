@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Pure Problem Reports rules on a SchoolData snapshot (port of frontend/mock-server/problems.ts).
+"""Pure Problem Reports rules on a SchoolData snapshot (ported from the original TypeScript rules).
 
 Nothing here touches the database: the service loads a snapshot, calls these functions (in a
 thread pool where they search) and writes the returned plan.

@@ -6,3 +6,5 @@ __pycache__/
 
 */__pycache__/*
 __pycache__
+# Dev-only local secrets
+seed/*.local.json

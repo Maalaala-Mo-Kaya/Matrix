@@ -1,6 +1,6 @@
 """Problem Reports: view, resolve options, assign, Auto-Fill and Finalize (flowchart 22).
 
-Behaviour follows frontend/mock-server/problems.ts. Every mutation runs in the caller's
+Behaviour follows the original Problem Reports rules. Every mutation runs in the caller's
 transaction under the per-term advisory lock and never deletes: a moved slot is archived and
 re-inserted locked, a resolved exception gets status Resolved + resolved_at.
 """
