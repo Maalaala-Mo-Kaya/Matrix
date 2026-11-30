@@ -3,11 +3,11 @@ from logging.config import fileConfig
 
 from alembic import context
 from pydantic import ValidationError
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
 import app.models  # noqa: F401  (registers every table on Base.metadata)
-from app.config import Settings
 from app.models.base import Base
 
 config = context.config
@@ -20,9 +20,15 @@ target_metadata = Base.metadata
 OFFLINE_FALLBACK_URL = "postgresql+asyncpg://x@127.0.0.1/matrix"
 
 
+class _UrlSettings(BaseSettings):
+    # Read on its own so offline SQL generation never needs the full app Settings.
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    database_url: str
+
+
 def _database_url() -> str:
     try:
-        return Settings().database_url  # pyright: ignore[reportCallIssue]
+        return _UrlSettings().database_url  # pyright: ignore[reportCallIssue]
     except ValidationError:
         if context.is_offline_mode():
             return OFFLINE_FALLBACK_URL

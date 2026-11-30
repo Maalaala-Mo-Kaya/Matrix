@@ -34,3 +34,6 @@ pythonVersion = "3.14"
 typeCheckingMode = "basic"
 # app/engine is checked in strict mode once it exists (B4)
 strict = ["app/engine"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/migrations/versions/*.py" = ["E501"]

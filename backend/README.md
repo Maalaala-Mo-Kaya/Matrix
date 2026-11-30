@@ -13,9 +13,7 @@ The Matrix API uses FastAPI and connects to PostgreSQL through SQLAlchemy and as
 
 ## Local setup
 
-Install uv and have a running PostgreSQL instance available. Create a database and a login that can connect to it, or use an existing development database.
-
-From the repository root, run these commands in PowerShell. The project pins Python 3.14, and uv installs the locked dependencies in `backend/.venv`.
+Install uv and have PostgreSQL 18 or newer running (the schema uses `uuidv7()`). The project pins Python 3.14.
 
 ```powershell
 cd backend
@@ -24,22 +22,36 @@ uv sync --locked
 if (!(Test-Path .env)) { Copy-Item .env.sample .env }
 ```
 
-In `backend/.env`, set `DATABASE_URL` to your PostgreSQL connection URL. Replace the example credentials, host, port, and database name with your own. Keep the `postgresql+asyncpg` prefix and URL-encode any special characters in your credentials.
+## Environment
 
-```dotenv
-DATABASE_URL=postgresql+asyncpg://matrix_user:your_password@localhost:5432/matrix
-```
+Settings live in `backend/.env` (see `.env.sample`). `DATABASE_URL` is required and holds no password: asyncpg reads it from your `pgpass.conf` / `PGPASSFILE`. Other keys: `ALLOWED_ORIGINS` (JSON list, used by the Origin check), `COOKIE_SECURE`, `SESSION_TTL_HOURS`, `ENV` (`dev` or `prod`; a request without an Origin header is only accepted in dev).
 
-## Start and verify the API
-
-From `backend/`, start the development server.
+## Run
 
 ```cmd
 uv run fastapi dev main.py
 ```
 
-Open the [health endpoint](http://127.0.0.1:8000/up). It runs `SELECT 1` against PostgreSQL and returns the following JSON when the connection succeeds.
+`GET /api/health` (and `GET /up`) returns `{"status": "ok", "db": "connected"}`, or `"db": "down"` when PostgreSQL cannot be reached.
 
-```json
-{"status": "ok", "db": "connected"}
+Every error is a flat envelope `{ok: false, message, field?, code?}`; every response carries `X-Request-ID`.
+
+## Quality gates
+
+```cmd
+uv run ruff check .
+uv run ruff format --check .
+uv run pyright
 ```
+
+## Migrations
+
+Migrations live in `app/migrations/versions/`. They are applied **only after the SQL has been reviewed and approved**. Generate the SQL offline (no database connection):
+
+```cmd
+uv run alembic upgrade base:0001 --sql > sql/B0_0001_baseline.sql
+uv run alembic upgrade 0001:0002 --sql > sql/B0_0002_reference_seed.sql
+uv run alembic downgrade head:base --sql > sql/B0_downgrade.sql
+```
+
+Review the files in `sql/`. Only after approval run `uv run alembic upgrade head`. The app never deletes rows: it sets `archived_at` instead. Downgrades are for development only.
