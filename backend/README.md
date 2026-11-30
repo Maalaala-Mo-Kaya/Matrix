@@ -76,3 +76,7 @@ uv run alembic downgrade head:base --sql > sql/B0_downgrade.sql
 ```
 
 Review the files in `sql/`. Only after approval run `uv run alembic upgrade head`. The app never deletes rows: it sets `archived_at` instead. Downgrades are for development only.
+
+## Dev admin credentials
+
+`init-admin --defaults` (dev only) reads the password and security questions from `backend/seed/dev_admin.local.json`, which is gitignored. Copy `backend/seed/dev_admin.local.json.sample` to that name and fill it in.

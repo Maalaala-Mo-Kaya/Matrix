@@ -2,8 +2,6 @@
 
 This guide sets up Sched Matrix on one Windows PC: PostgreSQL, the FastAPI backend (`backend/`) and the React frontend (`frontend/`). The frontend calls the backend through `/api`, and the backend stores everything in PostgreSQL.
 
-To try the UI without a database, skip to [Mock mode](#mock-mode-no-database).
-
 The application connects to PostgreSQL as the superuser **`postgres`** (the account the PostgreSQL installer creates): there is one database user and no separate application role. That is fine on a single local PC. On a shared or production server, use a separate least-privilege role instead.
 
 ---
@@ -29,7 +27,7 @@ The application connects to PostgreSQL as the superuser **`postgres`** (the acco
    | --- | --- |
    | `-DbName <name>` | Database name (default `matrix`). |
       | `-SampleData` | Development only: load the sample school data when `courses` is empty. |
-   | `-DevAdmin` | Development only: create the app admin with `init-admin --defaults` (needs `ENV=dev`). |
+   | `-DevAdmin` | Development only: create the app admin with `init-admin --defaults` (needs `ENV=dev` and `backend/seed/dev_admin.local.json`, copied from `dev_admin.local.json.sample`). |
 
 4. Start the app:
 
@@ -190,12 +188,6 @@ cd backend; uv run fastapi dev main.py --port 8002 --host 127.0.0.1
 ```powershell
 cd frontend; npm run dev
 ```
-
----
-
-## Mock mode (no database)
-
-To work on the UI without PostgreSQL or the backend, leave `API_URL` empty in `frontend/.env` (or delete the file) and run `npm run dev` in `frontend/`. Vite then serves `/api` from a JSON file in `frontend/mock-server/`. `npm run mockdb:reset` starts the mock over. See [frontend/README.md](frontend/README.md).
 
 ---
 
