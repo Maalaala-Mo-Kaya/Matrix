@@ -287,9 +287,9 @@ def entry_values(row: ScheduleEntryRow) -> dict[str, Any]:
     }
 
 
-def _exception_values(row: ScheduleExceptionRow) -> dict[str, Any]:
+def exception_values(row: ScheduleExceptionRow) -> dict[str, Any]:
     return {
-        "id": uuid.UUID(row["id"]),
+        "id": uuid.UUID(row["id"].removeprefix("ex-")),  # the engine ids exceptions "ex-<uuid>"
         "term_id": uuid.UUID(row["term_id"]),
         "status": row["status"],
         "reason": row["reason"],
@@ -372,7 +372,7 @@ async def generate(
     moved = [
         entry_values(s)
         for s in entries
-        if s["id"] in locked_ids and _moved(s, old_entries[s["id"]])
+        if s["id"] in locked_ids and entry_moved(s, old_entries[s["id"]])
     ]
     added = [entry_values(s) for s in entries if s["id"] not in old_entries]
 
@@ -400,7 +400,7 @@ async def generate(
         await db.execute(insert(ScheduleEntry), added)
     if result["exceptions"]:
         await db.execute(
-            insert(ScheduleException), [_exception_values(e) for e in result["exceptions"]]
+            insert(ScheduleException), [exception_values(e) for e in result["exceptions"]]
         )
     await db.execute(
         update(AcademicTerm).where(AcademicTerm.id == term_id).values(finalized_at=None)
@@ -419,5 +419,5 @@ async def generate(
     )
 
 
-def _moved(new: ScheduleEntryRow, old: ScheduleEntryRow) -> bool:
+def entry_moved(new: ScheduleEntryRow, old: ScheduleEntryRow) -> bool:
     return any(new[k] != old[k] for k in MOVABLE)  # type: ignore[literal-required]
