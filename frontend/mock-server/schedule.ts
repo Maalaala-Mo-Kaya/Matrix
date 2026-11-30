@@ -130,6 +130,28 @@ export function scheduleView(db: SchoolData): ScheduleViewDto {
   }
 }
 
+export interface TermScheduleSummaryDto {
+  term: TermDto
+  slotCount: number
+  openExceptions: number
+  generatedAt: string | null
+  finalizedAt: string | null
+}
+
+/** Flowchart 23, 5.1: every term (active and archived), newest first, with its schedule status. */
+export function termSummaries(db: SchoolData): TermScheduleSummaryDto[] {
+  return listTerms(db).terms.map((term) => {
+    const entries = db.schedule_entries.filter((s) => s.term_id === term.id)
+    return {
+      term,
+      slotCount: entries.length,
+      openExceptions: db.schedule_exceptions.filter((e) => e.term_id === term.id && e.status === 'Open').length,
+      generatedAt: entries.reduce<string | null>((latest, s) => (!latest || s.created_at > latest ? s.created_at : latest), null),
+      finalizedAt: db.academic_terms.find((t) => t.id === term.id)?.finalized_at ?? null,
+    }
+  })
+}
+
 /** Flowchart 18, 3.5 and D3.3: the setup items still missing (empty = ready). */
 export function missingPrerequisites(db: SchoolData): SetupCheckDto[] {
   return dashboardSummary(db).setup.filter((check) => !check.ok)
@@ -247,6 +269,7 @@ export function routeSchedule(method: string, path: string, body: unknown, db: S
   if (p === 'prerequisites' && m === 'GET') return ok({ missing: missingPrerequisites(db) })
   if (p === 'generate' && m === 'POST') return generateSchedule(db, input, newId, nowMs)
   if (p === 'validate' && m === 'GET') return ok(validateSchedule(db))
+  if (p === 'terms' && m === 'GET') return ok({ terms: termSummaries(db) })
   if (p === 'problems' || p.startsWith('problems/')) {
       return routeProblems(m, p.slice('problems'.length), input, db, newId, nowMs)
   }
