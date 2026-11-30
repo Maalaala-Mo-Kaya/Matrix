@@ -2,6 +2,7 @@
 
 Sample data: `seed-sample --from <seed.json> [--sql-out f.sql]`,
 `export-snapshot [--term <uuid>] [--out f.json]`.
+DEV ONLY: `simulate [--load]` (large generated campus), `reset-data --yes` (hard reset).
 """
 
 import argparse
@@ -11,8 +12,10 @@ import json
 import sys
 import uuid
 from pathlib import Path
+from typing import Any
 
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
+from sqlalchemy.schema import Table
 
 from app.config import settings
 from app.core.security import (
@@ -23,7 +26,8 @@ from app.core.security import (
 )
 from app.database import AsyncSessionLocal, engine
 from app.models.auth import AdminAccount, ResetToken, SecurityQuestion, Session
-from app.services import snapshot
+from app.models.base import Base
+from app.services import simulation, snapshot
 
 MAX_QUESTIONS = 5
 
@@ -130,8 +134,10 @@ async def init_admin(force: bool, defaults: bool = False) -> int:
     return 0
 
 
-async def seed_sample(source: Path, sql_out: Path | None, force_append: bool) -> int:
-    seeded = snapshot.map_seed(json.loads(source.read_text(encoding="utf-8")))
+async def _insert_seed(
+    seed: dict[str, Any], sql_out: Path | None, force_append: bool, label: str
+) -> int:
+    seeded = snapshot.map_seed(seed)
     stmts = snapshot.build_statements(seeded)
     if sql_out is not None:
         sql_out.write_text(snapshot.render_sql(stmts), encoding="utf-8")
@@ -141,11 +147,95 @@ async def seed_sample(source: Path, sql_out: Path | None, force_append: bool) ->
         busy = [] if force_append else await snapshot.occupied_tables(db)
         if busy:
             print("Refusing to seed: these tables already have live rows: " + ", ".join(busy))
-            print("Use --force-append to insert anyway.")
+            print("Use --force-append to insert anyway (or sim_reset.bat for a clean slate).")
             return 1
         for stmt in stmts:
             await db.execute(stmt)
-    print(f"Seeded the sample data ({len(stmts)} statements).")
+    print(f"Loaded {label} ({len(stmts)} statements).")
+    return 0
+
+
+async def seed_sample(source: Path, sql_out: Path | None, force_append: bool) -> int:
+    seed = json.loads(source.read_text(encoding="utf-8"))
+    return await _insert_seed(seed, sql_out, force_append, "the sample data")
+
+
+async def simulate(args: argparse.Namespace) -> int:
+    """DEV ONLY: generate a large fictional campus; optionally write it out and/or load it."""
+    if args.load and settings.env != "dev":
+        print("simulate --load is for development only (ENV=dev).")
+        return 1
+    data = simulation.generate(args.rooms, args.faculty, args.students, args.seed)
+    snapshot.map_seed(data)  # fail early if the generated shape is not accepted
+    print(f"Simulated campus (seed {args.seed}):")
+    print("\n".join(simulation.counts(data)))
+    print("Capacity (current term, one class per block):")
+    print("\n".join(simulation.capacity(data)))
+    if args.json_out is not None:
+        args.json_out.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
+        print(f"SchoolData JSON written to {args.json_out}.")
+    if args.sql_out is not None:
+        await _insert_seed(data, args.sql_out, False, "")
+    if args.load:
+        return await _insert_seed(data, None, args.force_append, "the simulated campus")
+    return 0
+
+
+# Rows reset-data never touches: schema bookkeeping, the admin login, and migration-0002 data.
+KEEP_TABLES = frozenset(
+    {
+        "alembic_version",
+        "admin_account",
+        "security_questions",
+        "programs",
+        "semester_types",
+        "unit_rules",
+    }
+)
+
+
+def reset_tables() -> list[Table]:
+    """Every model table except the keep-list (so new tables are covered automatically)."""
+    return [t for t in Base.metadata.sorted_tables if t.name not in KEEP_TABLES]
+
+
+def reset_sql(tables: list[Table]) -> str:
+    names = ", ".join(f'"{t.name}"' for t in tables)
+    return f"TRUNCATE TABLE {names} RESTART IDENTITY CASCADE;"
+
+
+async def reset_data(yes: bool, dry_run: bool) -> int:
+    """DEV ONLY clean reset: keeps schema, admin login and reference data, empties the rest.
+
+    This is a hard delete, allowed only in development (project rule: production never
+    deletes, it archives with archived_at).
+    """
+    tables = reset_tables()
+    gone = {t.name for t in tables}
+    for table in Base.metadata.sorted_tables:
+        if table.name in KEEP_TABLES:
+            for fk in table.foreign_keys:
+                if fk.column.table.name in gone:
+                    print(f"Refusing: kept table {table.name} references {fk.column.table.name}.")
+                    return 1
+    sql = reset_sql(tables)
+    print(f"Tables to empty ({len(tables)}):")
+    for t in tables:
+        print(f"  {t.name}")
+    print("Kept: " + ", ".join(sorted(KEEP_TABLES)))
+    print(sql)
+    if dry_run:
+        print("Dry run: nothing was executed.")
+        return 0
+    if settings.env != "dev":
+        print("reset-data is for development only (ENV=dev).")
+        return 1
+    if not yes:
+        print("Add --yes to run it.")
+        return 1
+    async with engine.begin() as conn:
+        await conn.execute(text(sql))
+    print("Done. Run init-admin --defaults only if the admin login is missing.")
     return 0
 
 
@@ -168,6 +258,10 @@ async def _run(args: argparse.Namespace) -> int:
             return await init_admin(args.force, args.defaults)
         if args.command == "seed-sample":
             return await seed_sample(args.source, args.sql_out, args.force_append)
+        if args.command == "simulate":
+            return await simulate(args)
+        if args.command == "reset-data":
+            return await reset_data(args.yes, args.dry_run)
         if args.command == "export-snapshot":
             return await export_snapshot(args.term, args.out)
         return 2
@@ -189,6 +283,18 @@ def main() -> None:
     seed.add_argument("--from", dest="source", type=Path, required=True, help="Path to seed.json.")
     seed.add_argument("--sql-out", type=Path, help="Write literal SQL to a file; run nothing.")
     seed.add_argument("--force-append", action="store_true", help="Skip the empty-tables check.")
+    sim = sub.add_parser("simulate", help="DEV ONLY: generate/load a large fictional campus.")
+    sim.add_argument("--rooms", type=int, default=60)
+    sim.add_argument("--faculty", type=int, default=120)
+    sim.add_argument("--students", type=int, default=3200)
+    sim.add_argument("--seed", type=int, default=2026, help="RNG seed (same seed, same data).")
+    sim.add_argument("--json-out", type=Path, help="Write the generated SchoolData JSON.")
+    sim.add_argument("--sql-out", type=Path, help="Write literal SQL to a file; run nothing.")
+    sim.add_argument("--load", action="store_true", help="Insert into DATABASE_URL (ENV=dev).")
+    sim.add_argument("--force-append", action="store_true", help="With --load: skip empty check.")
+    reset = sub.add_parser("reset-data", help="DEV ONLY: empty all school data, keep admin + ref.")
+    reset.add_argument("--yes", action="store_true", help="Required to actually run it.")
+    reset.add_argument("--dry-run", action="store_true", help="Print the table list and SQL only.")
     snap = sub.add_parser("export-snapshot", help="Write live rows as mock-shaped SchoolData JSON.")
     snap.add_argument("--term", type=uuid.UUID, help="Term for schedule rows (default: workspace).")
     snap.add_argument("--out", type=Path, help="Output file (default: stdout).")

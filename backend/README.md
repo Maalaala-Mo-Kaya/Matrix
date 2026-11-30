@@ -59,6 +59,12 @@ uv run ruff format --check .
 uv run pyright
 ```
 
+## Simulation data (development only)
+
+`uv run python -m app.cli simulate` generates a large, reproducible, fictional campus (about 12 courses, 90 blocks, 60 rooms, 300 subjects, 120 faculty) in the mock `SchoolData` shape and loads it through the same mapper as `seed-sample`. Options: `--rooms`, `--faculty`, `--students`, `--seed`, `--json-out f.json`, `--sql-out f.sql` (no database), `--load` (needs `ENV=dev` and empty school tables; `--force-append` skips that check). It prints the counts and a capacity summary (class-hours against room-hours and teacher-hours).
+
+`uv run python -m app.cli reset-data --dry-run` lists the tables and SQL; `reset-data --yes` truncates every table except `alembic_version`, `admin_account`, `security_questions`, `programs`, `semester_types`, `unit_rules`. It is a hard delete, allowed only with `ENV=dev`. Windows wrappers: `scripts\sim_inject.bat` and `scripts\sim_reset.bat`.
+
 ## Migrations
 
 Migrations live in `app/migrations/versions/`. They are applied **only after the SQL has been reviewed and approved**. Generate the SQL offline (no database connection):
