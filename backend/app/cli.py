@@ -282,7 +282,7 @@ def main() -> None:
     init.add_argument(
         "--defaults",
         action="store_true",
-        help="DEV ONLY: default login + 5 questions (seed/dev_admin.local.json, admin_defaults.json).",
+        help="DEV ONLY: default login + 5 questions (seed/dev_admin.local.json).",
     )
     seed = sub.add_parser("seed-sample", help="DEV ONLY: load school tables from a JSON file.")
     seed.add_argument("--from", dest="source", type=Path, required=True, help="SchoolData JSON.")
