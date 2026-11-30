@@ -104,13 +104,15 @@ export function GeneratePage() {
     <div className="mx-auto max-w-7xl space-y-4 sm:space-y-6">
       <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-semibold text-fg">Generate Schedule</h1>
+          <p className="text-xs font-semibold tracking-wide text-muted uppercase">Workspace term</p>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <h1 className="text-lg font-semibold text-fg">{workspace.label}</h1>
             <TermStatusBadge term={workspace} />
           </div>
           <p className="mt-1 text-sm text-muted">
-            {workspace.label}
-            {hasSchedule && view?.generatedAt && ` · Last generated ${new Date(view.generatedAt).toLocaleString()}`}
+            {hasSchedule && view?.generatedAt
+              ? `${plural(slots.length, 'class meeting')} · Last generated ${new Date(view.generatedAt).toLocaleString()}`
+              : 'No schedule generated yet'}
           </p>
         </div>
         {hasSchedule && (
@@ -164,14 +166,10 @@ export function GeneratePage() {
       )}
 
       {hasSchedule && view ? (
-        <div className="grid gap-4 sm:gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="min-w-0">
-            <MasterScheduleView slots={slots} term={workspace} />
-          </div>
-          <div className="xl:order-last">
-            <ProblemsCard view={view} />
-          </div>
-        </div>
+        <>
+          <ProblemsCard view={view} />
+          <MasterScheduleView slots={slots} term={workspace} />
+        </>
       ) : (
         !missing && (
           <Card className="flex flex-col items-center px-6 py-12 text-center">

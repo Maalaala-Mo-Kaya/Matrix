@@ -116,7 +116,7 @@ export function MasterScheduleView({ slots, term }: { slots: ScheduleSlot[]; ter
       <CardHeader
         titleId="master-title"
         title="Master Schedule"
-        description={`${term.label} · ${slots.length} class meetings`}
+        description="Weekly view by block, teacher or room, with CSV downloads"
         action={
           <Button variant="ghost" onClick={() => download('master', slots)}>
             <DownloadIcon width={16} height={16} aria-hidden="true" />
