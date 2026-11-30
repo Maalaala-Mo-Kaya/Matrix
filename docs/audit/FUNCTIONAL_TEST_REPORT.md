@@ -294,8 +294,8 @@ The run was cut short by a turn limit and by server downtime earlier in the sess
 | # | Severity | Page | Defect | Steps | Expected | Actual | Evidence |
 |---|---|---|---|---|---|---|---|
 | D1 | Medium | Configuration > Subjects & Units | No pagination or virtualisation for 301 subjects | Open Configuration, tab Subjects & Units | A paged or windowed list | All 301 rows (about 900 buttons) render at once; listing the page's controls took over 2 minutes in a script and the page is heavy | `106-subjects-list.png` |
-| D2 | Low (needs confirmation) | Shell | Skip link is not the first Tab stop | Load `/`, press Tab once | Focus on 'Skip to content' | `toBeFocused` failed on that link | `25-FAIL-skip-link-is-first-focus-stop.png` |
-| D3 | Low (needs confirmation) | Configuration > Departments | Toast after saving an edit read 'Department added.' | Edit a department, Save | 'Department updated.' (or similar) | The text read was 'Department added.' It may be the earlier toast still on screen, so confirm by hand | `62-departments-edit-success.png` |
+| D2 | Not a bug (re-checked 2026-12-01) | Shell | Skip link is not the first Tab stop | Load `/`, press Tab once | Focus on 'Skip to content' | `toBeFocused` failed on that link | `25-FAIL-skip-link-is-first-focus-stop.png` |
+| D3 | Not a bug (re-checked 2026-12-01) | Configuration > Departments | Toast after saving an edit read 'Department added.' | Edit a department, Save | 'Department updated.' (or similar) | The text read was 'Department added.' It may be the earlier toast still on screen, so confirm by hand | `62-departments-edit-success.png` |
 | D4 | Info | All config dialogs | Required-field errors come from the server | Open any Add dialog, press Save empty | Client-side check without a request | Each empty submit sends a POST that returns 400 (listed below); the error text does display correctly | `*-create-validation.png` |
 | D5 | Info | Browser | One Chrome 'Page crashed' event appeared in the very first run on `/forgot-password` navigation | Could not reproduce in 3 later runs, including a direct load of `/forgot-password` | n/a | Treated as an environment glitch (that run was also under load from other scripts) | n/a |
 
@@ -329,3 +329,15 @@ Only HTTP 400 responses to POST requests from validation tests, plus the matchin
 - Login: wrong password: NOT TESTED on purpose: the login throttle could lock the admin.
 - Forgot password: wrong answer / new password step: NOT TESTED: one wrong attempt risks the lockout counter on the only admin account; reset must not be completed.
 - Security Questions: edit questions: NOT TESTED: must not change security questions.
+
+## Follow-up re-check (2026-12-01)
+- **D2, not a bug.** A probe that waited for the dashboard to finish loading found that the first Tab stop is "Skip to content" (`a[href="#main"]`, the first focusable element), and that it becomes visible on focus. The original check pressed Tab before the page had loaded.
+- **D3, not a bug.** The toast text comes from `useEditor.ts`: it reads "updated" for an existing row and "added" for a new one. The check read the earlier "added" toast while it was still on screen.
+- **D1, fixed** by adding pagination to the shared `DataTable`, which covers Subjects, Faculty, Blocks and Rooms. See the commit that follows.
+- **D1 verified in the running app (8c2ec22):**
+  - Subjects shows "Showing 1–25 of 301", with 25 rows per page.
+  - Next goes to "Page 2 of 13".
+  - A search for "IT" resets to page 1 of 4.
+  - At 375 px there is no horizontal overflow.
+  - Screenshots: [D1-subjects-paginated.png](screenshots/D1-subjects-paginated.png) and [D1-subjects-paginated-mobile.png](screenshots/D1-subjects-paginated-mobile.png).
+- **Test data note:** the term-switcher test had left the workspace term on AY 2025-2026. It was switched back to AY 2026-2027 through the term selector.
