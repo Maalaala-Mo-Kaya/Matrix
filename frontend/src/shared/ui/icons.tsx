@@ -14,6 +14,7 @@ import {
   CalendarDaysIcon as HeroCalendarDays,
   CheckIcon as HeroCheck,
   ChevronDownIcon as HeroChevronDown,
+  ChevronLeftIcon as HeroChevronLeft,
   ChevronRightIcon as HeroChevronRight,
   ChevronUpIcon as HeroChevronUp,
   ClockIcon as HeroClock,
@@ -84,6 +85,10 @@ export function XIcon(props: IconProps) {
 
 export function ChevronDownIcon(props: IconProps) {
   return <HeroChevronDown width={18} height={18} aria-hidden="true" {...props} />
+}
+
+export function ChevronLeftIcon(props: IconProps) {
+  return <HeroChevronLeft width={18} height={18} aria-hidden="true" {...props} />
 }
 
 export function ChevronRightIcon(props: IconProps) {

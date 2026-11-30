@@ -29,6 +29,7 @@ export {
   CalendarIcon,
   CheckIcon,
   ChevronDownIcon,
+  ChevronLeftIcon,
   ChevronRightIcon,
   CircleXIcon,
   ClockIcon,
