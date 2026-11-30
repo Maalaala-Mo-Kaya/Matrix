@@ -16,7 +16,7 @@ export function AuthLayout({ title, subtitle, eyebrow, children, footer }: AuthL
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-[440px] flex-col px-5 pb-12 pt-12 sm:pt-20">
       <div className="flex justify-center">
-        <Logo />
+        <Logo size="lg" />
       </div>
       <header className="mt-12 text-center">
         <h1 className="text-[22px] font-semibold leading-tight text-fg">{title}</h1>

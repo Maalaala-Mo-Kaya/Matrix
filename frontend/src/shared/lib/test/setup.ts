@@ -10,6 +10,4 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
-  document.documentElement.removeAttribute('data-theme')
-  document.documentElement.style.colorScheme = ''
 })

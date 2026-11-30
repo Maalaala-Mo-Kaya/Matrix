@@ -57,7 +57,7 @@ export function KpiGrid({ summary }: { summary: DashboardSummary | null }) {
                 {total === undefined ? (
                   <Skeleton className="mt-1 h-8 w-14" />
                 ) : (
-                  <span className="mt-0.5 text-[28px] leading-9 font-bold tracking-tight text-fg tabular-nums">
+                  <span className="mt-0.5 font-display text-[28px] leading-9 font-bold tracking-tight text-fg tabular-nums">
                     {total}
                   </span>
                 )}
