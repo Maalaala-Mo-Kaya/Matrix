@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { check, login, note, setArea, shot, watch } from './helpers'
+import { ARCHIVED_TERM, NEWEST_TERM, check, ensureNewestTerm, login, note, selectTerm, setArea, shot, watch } from './helpers'
 
 test('auth, shell, dashboard, term switcher, logout', async ({ page, context }) => {
   let where = 'login'
@@ -49,6 +49,8 @@ test('auth, shell, dashboard, term switcher, logout', async ({ page, context }) 
     await login(page)
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
   }, 'dashboard-loaded')
+  // Guard: an earlier run may have left the workspace on an archived term.
+  await ensureNewestTerm(page)
   await check(page, 'login page redirects away when signed in', async () => {
     await page.goto('/login')
     await expect(page).toHaveURL(/127.0.0.1:5173\/$/)
@@ -59,7 +61,9 @@ test('auth, shell, dashboard, term switcher, logout', async ({ page, context }) 
   await check(page, 'dashboard cards: readiness, counts, blocks per course, checklist', async () => {
     await page.goto('/')
     for (const t of ['Schedule readiness', 'Blocks per course', 'Setup checklist', 'Record counts']) await expect(page.getByText(t).first()).toBeVisible()
-    return (await page.getByText('8/8').count()) ? 'readiness 8/8' : 'readiness not 8/8'
+    // "8 of 8 ready" is only expected on the newest term (an archived term has no setup to check).
+    await ensureNewestTerm(page)
+    await expect(page.getByRole('img', { name: '8 of 8 ready' })).toBeVisible()
   }, 'dashboard-cards')
   for (const [label, path] of [['Configuration', '/configuration'], ['Generate Schedule', '/generate'], ['Problem Reports', '/problems'], ['Archives', '/archives'], ['Dashboard', '/']] as const) {
     await check(page, `sidebar nav: ${label}`, async () => {
@@ -85,24 +89,27 @@ test('auth, shell, dashboard, term switcher, logout', async ({ page, context }) 
     await page.waitForTimeout(500)
     await expect(page.locator('[role=dialog], [role=listbox], [role=menu]').first()).toBeVisible()
   }, 'term-selector-open')
+  // close the list again so the next step starts from a known state
+  if (await page.getByRole('listbox', { name: 'Choose the workspace term' }).isVisible()) await page.getByRole('button', { name: /Workspace term/ }).first().click()
   await check(page, 'select archived term switches workspace to read-only', async () => {
-    await page.getByText(/2025-2026/).last().click()
+    await selectTerm(page, ARCHIVED_TERM)
     await page.waitForTimeout(800)
     return (await page.locator('body').innerText()).includes('read-only') ? 'read-only shown' : 'no read-only text'
   }, 'term-switched-archived')
-  await check(page, 'switch back to active term', async () => {
-    await page.getByRole('button', { name: /Workspace term/ }).first().click()
-    await page.getByText(/2026-2027/).last().click()
+  await check(page, 'switch back to the newest term', async () => {
+    await selectTerm(page, NEWEST_TERM)
     await page.waitForTimeout(600)
   }, 'term-back-to-active')
 
   setArea('Shell a11y')
   await check(page, 'skip link is first focus stop', async () => {
     await page.goto('/')
+    await page.waitForLoadState('networkidle')
     await page.keyboard.press('Tab')
     await expect(page.getByText('Skip to content').first()).toBeFocused()
   })
 
+  await ensureNewestTerm(page) // end-of-suite guard
   setArea('Session expiry')
   await check(page, 'cleared session cookie redirects to login', async () => {
     await context.clearCookies()
