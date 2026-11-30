@@ -91,7 +91,7 @@ async def workspace_term_id(db: AsyncSession) -> uuid.UUID | None:
     return _resolve(await load_terms(db), await _stored_workspace(db))
 
 
-def _to_dto(t: TermRow) -> TermDto:
+def to_term_dto(t: TermRow) -> TermDto:
     return TermDto(
         id=t.id,
         academic_year=t.academic_year,
@@ -104,7 +104,7 @@ def _to_dto(t: TermRow) -> TermDto:
 
 
 def _term_list(terms: list[TermRow], workspace: uuid.UUID | None) -> TermListDto:
-    return TermListDto(terms=[_to_dto(t) for t in terms], workspace_term_id=workspace)
+    return TermListDto(terms=[to_term_dto(t) for t in terms], workspace_term_id=workspace)
 
 
 async def list_terms(db: AsyncSession) -> TermListDto:
