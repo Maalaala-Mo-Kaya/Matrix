@@ -205,6 +205,7 @@ cd frontend; npm run dev
 | Health shows `"db": "down"` | Check `DATABASE_URL`, that `PGPASSFILE` is set in the shell that started the backend, and that the pgpass line matches host, port, database and user exactly. |
 | Sign-in says "Too many attempts" | Login is throttled after repeated failures. Wait the number of seconds shown. |
 | Need a big dataset, or a clean slate, in the dev database | `scripts\sim_inject.bat` loads a generated campus (empty school tables, `ENV=dev`); `scripts\sim_reset.bat` empties school data but keeps the admin login and reference data. See "Simulation data" in `backend\README.md`. |
+| Run the UI (end-to-end) tests | Start `run.bat`, then `scriptsun_e2e.bat` (optionally a spec name, e.g. `01-auth`, or `--headed`). It checks both servers, reads the dev password from `backendseeddev_admin.local.json` without printing it, and offers a simulation reset afterwards. |
 | Port 8002 already in use | Stop the other process, or start the backend on another port and change `API_URL` to match. |
 
 ---

@@ -18,3 +18,5 @@ Class scheduling system for ACLC College of Mandaue.
 ```
 
 Development data: `scripts\sim_inject.bat` loads a large simulated campus, and `scripts\sim_reset.bat` empties the school data again. Both are for development databases only.
+
+UI tests: with `run.bat` running, `scriptsun_e2e.bat` runs the Playwright end-to-end tests in `frontende2e` (pass a spec name such as `01-auth` to run one file). They change data, so run them on simulated data; the script offers a reset at the end. Results and screenshots go to `docsudit`.
