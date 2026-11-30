@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { scheduleCsv, scheduleFileName, Timetable, type ScheduleCsvKind } from '@/entities/schedule'
+import { groupBlocksByCourse, scheduleCsv, scheduleFileName, Timetable, type ScheduleCsvKind } from '@/entities/schedule'
 import type { ScheduleSlot, Term } from '@/shared/api'
 import { downloadText, errorMessage } from '@/shared/lib'
 import {
@@ -78,6 +78,8 @@ export function ExportCard({ slots, term }: { slots: ScheduleSlot[]; term: Term 
     return [...map].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))
   }, [slots, scope])
 
+  const blockGroups = useMemo(() => (scope === 'block' ? groupBlocksByCourse(slots) : undefined), [slots, scope])
+
   const rowsFor = (sc: Scope, id: string) => (sc === 'master' ? slots : slots.filter((s) => ENTITY[sc].of(s)[0] === id))
   const nameFor = (sc: Scope, id: string) => (sc === 'master' ? '' : (entities.find((e) => e.value === id)?.label ?? ''))
 
@@ -143,6 +145,7 @@ export function ExportCard({ slots, term }: { slots: ScheduleSlot[]; term: Term 
               }}
               placeholder={`Select a ${scope}`}
               options={entities}
+              groups={blockGroups}
             />
           )}
           <Button size="md" onClick={openPreview} disabled={scope !== 'master' && !entityId}>
