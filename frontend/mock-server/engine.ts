@@ -49,7 +49,7 @@ const STEP = 30
 const DEFAULT_WINDOW: [number, number] = [toMinutes('07:30'), toMinutes('17:30')]
 
 /** Day patterns per sessions per week (flowchart 19, note 4). */
-function dayPatterns(sessions: number): Day[][] {
+export function dayPatterns(sessions: number): Day[][] {
   if (sessions <= 1) return DAYS.map((d) => [d])
   if (sessions === 2) return [['Mon', 'Thu'], ['Tue', 'Fri'], ['Wed', 'Sat']]
   if (sessions === 3) return [['Mon', 'Wed', 'Fri'], ['Tue', 'Thu', 'Sat']]
@@ -104,10 +104,45 @@ const subjectOffered = (subject: SubjectRow, term: TermRow) =>
 
 export const isCompleteTeacher = (f: FacultyRow) => f.is_active && !!f.department_id && !!f.employment_type_id
 
-const teachesLevel = (f: FacultyRow, programId: string | undefined) =>
+export const teachesLevel = (f: FacultyRow, programId: string | undefined) =>
   f.levels_taught.includes('all') || (programId !== undefined && f.levels_taught.includes(programId))
 
-const canTeach = (f: FacultyRow, subjectId: string) => f.can_teach_all || f.subject_ids.includes(subjectId)
+export const canTeach = (f: FacultyRow, subjectId: string) => f.can_teach_all || f.subject_ids.includes(subjectId)
+
+/**
+ * Flowchart 20, note 1: ranked teachers first, then the subject's department,
+ * then the rest, each by how many subjects they can teach (most first), then
+ * by name. Returns the non-empty groups in order.
+ */
+export function teacherGroups(db: SchoolData, subject: SubjectRow, eligible: FacultyRow[]): FacultyRow[][] {
+  const ranked = db.subject_teacher_priority
+    .filter((r) => r.subject_id === subject.id)
+    .sort((a, b) => a.rank - b.rank)
+    .map((r) => eligible.find((f) => f.id === r.faculty_id))
+    .filter((f): f is FacultyRow => f !== undefined)
+  const activeSubjects = db.subjects.filter((s) => s.is_active).length
+  const skills = (f: FacultyRow) => (f.can_teach_all ? activeSubjects : f.subject_ids.length)
+  const rest = eligible.filter((f) => !ranked.includes(f))
+  const sameDept = rest.filter((f) => subject.department_id && f.department_id === subject.department_id)
+  const otherDept = rest.filter((f) => !sameDept.includes(f))
+  const bySkill = (list: FacultyRow[]) => [...list].sort((a, b) => skills(b) - skills(a) || a.name.localeCompare(b.name))
+  return [ranked, bySkill(sameDept), bySkill(otherDept)].filter((g) => g.length > 0)
+}
+
+/** Units a teacher already carries in a term (a merged class counts once). */
+export function teacherLoads(db: SchoolData, termId: string): Map<string, number> {
+  const load = new Map<string, number>()
+  const counted = new Set<string>()
+  for (const s of db.schedule_entries) {
+    if (s.term_id !== termId || !s.faculty_id) continue
+    const key = `${s.faculty_id}|${s.subject_id}|${s.session_type}|${s.merged_group_id ?? s.block_id}`
+    const subject = db.subjects.find((x) => x.id === s.subject_id)
+    if (counted.has(key) || !subject) continue
+    counted.add(key)
+    load.set(s.faculty_id, (load.get(s.faculty_id) ?? 0) + (s.session_type === 'lecture' ? subject.lecture_units : subject.lab_units))
+  }
+  return load
+}
 
 // ---------- the engine ----------
 
@@ -136,7 +171,7 @@ interface Context {
   now: string
 }
 
-function blockWindow(db: SchoolData, block: BlockRow): [number, number] {
+export function blockWindow(db: SchoolData, block: BlockRow): [number, number] {
   if (block.custom_start && block.custom_end) return [toMinutes(block.custom_start), toMinutes(block.custom_end)]
   const shift = db.time_shifts.find((s) => s.id === block.time_shift_id)
   return shift ? [toMinutes(shift.start_time), toMinutes(shift.end_time)] : DEFAULT_WINDOW
@@ -326,18 +361,7 @@ function placeItem(
   }
 
   // Teacher order (flowchart 20, note 1), before the per-time preferences.
-  const ranked = db.subject_teacher_priority
-    .filter((r) => r.subject_id === item.subject.id)
-    .sort((a, b) => a.rank - b.rank)
-    .map((r) => item.eligible.find((f) => f.id === r.faculty_id))
-    .filter((f): f is FacultyRow => f !== undefined)
-  const activeSubjects = db.subjects.filter((s) => s.is_active).length
-  const skills = (f: FacultyRow) => (f.can_teach_all ? activeSubjects : f.subject_ids.length)
-  const rest = item.eligible.filter((f) => !ranked.includes(f))
-  const sameDept = rest.filter((f) => item.subject.department_id && f.department_id === item.subject.department_id)
-  const otherDept = rest.filter((f) => !sameDept.includes(f))
-  const bySkill = (list: FacultyRow[]) => [...list].sort((a, b) => skills(b) - skills(a) || a.name.localeCompare(b.name))
-  const groups = [ranked, bySkill(sameDept), bySkill(otherDept)].filter((g) => g.length > 0)
+  const groups = teacherGroups(db, item.subject, item.eligible)
   const firstChoice = groups[0].slice(0, 3)
 
   const inWindows = (f: FacultyRow, days: Day[], start: number, end: number) =>

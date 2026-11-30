@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { scheduleCsv, scheduleFileName, sortSlots, Timetable, type ScheduleCsvKind } from '@/entities/schedule'
 import type { ScheduleSlot, Term } from '@/shared/api'
 import { downloadText, errorMessage, matches } from '@/shared/lib'
-import { Badge, Button, Card, CardHeader, DataTable, DownloadIcon, SearchInput, SegmentedChoice, SelectInput, useToast, type Column } from '@/shared/ui'
+import { Badge, Button, Card, CardHeader, DataTable, RowButton, DownloadIcon, SearchInput, SegmentedChoice, SelectInput, useToast, type Column } from '@/shared/ui'
 
 type Mode = 'block' | 'teacher' | 'room' | 'all'
 
@@ -68,7 +68,7 @@ const COLUMNS: Column<ScheduleSlot>[] = [
     header: 'Teacher',
     render: (s) => (s.facultyName ? s.facultyName : <Badge tone="danger">Unassigned</Badge>),
   },
-  { key: 'status', header: 'Status', hideOnMobile: true, render: (s) => (s.isLocked ? <Badge tone="accent">Locked</Badge> : <span className="text-muted">Auto</span>) },
+  { key: 'status', header: 'Status', hideOnMobile: true, render: (s) => (s.isLocked ? <Badge tone="accent">Manual override</Badge> : <span className="text-muted">Auto</span>) },
 ]
 
 /**
@@ -76,7 +76,18 @@ const COLUMNS: Column<ScheduleSlot>[] = [
  * teacher or room, or the full list, with the term-stamped CSV downloads
  * (flowchart 23 file types).
  */
-export function MasterScheduleView({ slots, term }: { slots: ScheduleSlot[]; term: Term }) {
+export function MasterScheduleView({
+  slots,
+  term,
+  onSelectSlot,
+  title = 'Master Schedule',
+}: {
+  slots: ScheduleSlot[]
+  term: Term
+  /** Makes classes clickable in the grid and the list (Problem Reports manual override). */
+  onSelectSlot?: (slot: ScheduleSlot) => void
+  title?: string
+}) {
   const toast = useToast()
   const [mode, setMode] = useState<Mode>('block')
   const [picked, setPicked] = useState<Record<Exclude<Mode, 'all'>, string>>({ block: '', teacher: '', room: '' })
@@ -115,7 +126,7 @@ export function MasterScheduleView({ slots, term }: { slots: ScheduleSlot[]; ter
     <Card aria-labelledby="master-title" className="p-4 sm:p-6">
       <CardHeader
         titleId="master-title"
-        title="Master Schedule"
+        title={title}
         description="Weekly view by block, teacher or room, with CSV downloads"
         action={
           <Button variant="ghost" onClick={() => download('master', slots)}>
@@ -157,10 +168,19 @@ export function MasterScheduleView({ slots, term }: { slots: ScheduleSlot[]; ter
             rowKey={(s) => s.id}
             caption={`All classes of ${term.label}`}
             empty={query ? 'No class matches your search.' : 'No classes yet.'}
+            actions={
+              onSelectSlot
+                ? (s) => (
+                    <RowButton onClick={() => onSelectSlot(s)} label={`Edit ${s.subjectCode} ${s.blockName} ${s.day} ${s.start}`}>
+                      Edit
+                    </RowButton>
+                  )
+                : undefined
+            }
           />
         ) : (
           <>
-            <Timetable slots={entitySlots} caption={`Weekly schedule of ${selectedName}`} detail={detailOf[mode]} />
+            <Timetable slots={entitySlots} caption={`Weekly schedule of ${selectedName}`} detail={detailOf[mode]} onSelect={onSelectSlot} />
             <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Legend">
               <li className="inline-flex items-center gap-1.5">
                 <span aria-hidden="true" className="h-3 w-3 rounded-sm border-l-4 border-accent bg-accent-soft" /> Lecture

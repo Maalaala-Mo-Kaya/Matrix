@@ -782,7 +782,8 @@ export function departFaculty(id: string, input: Input, db: SchoolData, newId: (
     block_id: s.block_id ?? null,
     subject_id: s.subject_id,
     session_type: s.session_type,
-    detail: `${s.day} ${s.start_time}-${s.end_time}: ${faculty.name} left, so this slot has no teacher.`,
+    entry_id: s.id,
+    detail: `${faculty.name} left, so this slot has no teacher.`,
   }))
   const next: SchoolData = {
     ...db,

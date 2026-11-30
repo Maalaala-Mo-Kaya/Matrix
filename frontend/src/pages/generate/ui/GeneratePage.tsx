@@ -3,15 +3,17 @@ import { Link, useLocation } from 'react-router'
 import { TermStatusBadge, useWorkspaceTerm } from '@/entities/term'
 import { ApiError, scheduleApi, type GenerateSummary, type SetupCheck } from '@/shared/api'
 import { errorMessage } from '@/shared/lib'
-import { ArchiveIcon, Button, Card, ConfirmDialog, Skeleton, SparkIcon, Spinner, buttonClassName, useToast } from '@/shared/ui'
+import { ArchiveIcon, Badge, Button, Card, ConfirmDialog, Skeleton, SparkIcon, Spinner, buttonClassName, useToast } from '@/shared/ui'
 import { useScheduleView } from '../model/useScheduleView'
-import { MasterScheduleView } from './MasterScheduleView'
+import { MasterScheduleView } from '@/widgets/master-schedule'
 import { MissingSetupCard } from './MissingSetupCard'
 import { ProblemsCard } from './ProblemsCard'
 
 /** Set by Faculty Departure, Option B (connector OB), which already ran the Re-Generate. */
 export interface GenerateLocationState {
   lastRun?: GenerateSummary
+  /** Set by Re-Generate on Problem Reports (connector RG): opens the Overwrite Confirmation. */
+  confirmRegenerate?: boolean
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -28,7 +30,7 @@ export function GeneratePage() {
   const toast = useToast()
   const location = useLocation()
   const [running, setRunning] = useState(false)
-  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(() => (location.state as GenerateLocationState | null)?.confirmRegenerate === true)
   const [missing, setMissing] = useState<SetupCheck[] | null>(null)
   const [stopped, setStopped] = useState(false)
   const [lastRun, setLastRun] = useState<{ version: number; summary: GenerateSummary } | null>(() => {
@@ -108,6 +110,7 @@ export function GeneratePage() {
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <h1 className="text-lg font-semibold text-fg">{workspace.label}</h1>
             <TermStatusBadge term={workspace} />
+            {hasSchedule && view?.finalizedAt && <Badge tone="ok">Finalized</Badge>}
           </div>
           <p className="mt-1 text-sm text-muted">
             {hasSchedule && view?.generatedAt

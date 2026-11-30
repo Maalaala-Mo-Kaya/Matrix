@@ -2,6 +2,8 @@
 // shared with the mock server for now (type-only imports, erased from the build).
 import type { GenerateSummaryDto, ScheduleSlotDto, ScheduleViewDto } from '../../../mock-server/schedule.ts'
 import type { SetupCheckDto } from '../../../mock-server/school.ts'
+import type { OverrideWarning, ProblemItemDto, ProblemsViewDto, ResolveOptionsDto } from '../../../mock-server/problems.ts'
+import type { Day } from '../../../mock-server/school.ts'
 import { api } from './index'
 
 export type { GenerateSummaryDto as GenerateSummary, ScheduleSlotDto as ScheduleSlot, ScheduleViewDto as ScheduleView }
@@ -17,4 +19,35 @@ export const scheduleApi = {
   generate: async (confirmOverwrite: boolean) =>
     ((await api.schedule('POST', 'generate', { confirm_overwrite: confirmOverwrite })) as { summary: GenerateSummaryDto }).summary,
   validate: async () => (await api.schedule('GET', 'validate')) as { ok: boolean; violations: string[] },
+}
+
+// ---------- Problem Reports (flowchart 22) ----------
+
+export type { OverrideWarning, ProblemItemDto as ProblemItem, ProblemsViewDto as ProblemsView, ResolveOptionsDto as ResolveOptions }
+
+export interface AssignInput {
+  exception_id?: string
+  entry_id?: string
+  mode: 'place' | 'join'
+  days?: Day[]
+  start?: string
+  end?: string
+  room_id?: string
+  faculty_id?: string
+  join_entry_id?: string
+  /** Confirm Override on the Three-Button Warning Modal (E4.1). */
+  confirm_override?: boolean
+}
+
+export const problemsApi = {
+  view: async () => (await api.schedule('GET', 'problems')) as ProblemsViewDto,
+  options: async (kind: 'exception' | 'entry', id: string) =>
+    (await api.schedule('GET', `problems/options/${kind}/${encodeURIComponent(id)}`)) as ResolveOptionsDto,
+  /** Rejects with ApiError 409 OVERRIDE_WARNINGS (`data.warnings`) until confirmed. */
+  assign: async (input: AssignInput) => (await api.schedule('POST', 'problems/assign', input)) as { overridden: boolean; resolved: number },
+  autoFill: async () =>
+    (await api.schedule('POST', 'problems/auto-fill')) as { filledSlots: number; filledClasses: number; stillOpen: number },
+  /** Rejects with ApiError 409 OPEN_PROBLEMS until `confirmOpen`. */
+  finalize: async (confirmOpen: boolean) =>
+    (await api.schedule('POST', 'problems/finalize', { confirm_open: confirmOpen })) as { finalizedAt: string; open: number },
 }

@@ -73,6 +73,8 @@ export interface TermRow {
   academic_year: string
   semester_type_id: string
   is_archived: boolean
+  /** Set by Finalize on Problem Reports (step 4.8); cleared when the schedule changes. */
+  finalized_at?: string | null
 }
 
 export interface NamedRow {
@@ -209,6 +211,9 @@ export interface ScheduleExceptionRow {
   /** Plain-language explanation for Problem Reports. */
   detail?: string
   created_at?: string
+  /** The slot a Faculty Departure exception belongs to. */
+  entry_id?: string | null
+  resolved_at?: string | null
 }
 
 export interface SchoolData {

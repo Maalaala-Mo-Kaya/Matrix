@@ -18,6 +18,8 @@ interface TimetableProps {
   caption: string
   /** Second line of a class card (for example the room in a block view). */
   detail: (slot: ScheduleSlot) => string
+  /** Makes each class card a button (for example to resolve or override it). */
+  onSelect?: (slot: ScheduleSlot) => void
 }
 
 /**
@@ -25,7 +27,7 @@ interface TimetableProps {
  * (flowchart 20, 3.13). A merged class shows once, with its partner blocks.
  * Scrolls sideways on small screens.
  */
-export function Timetable({ slots, caption, detail }: TimetableProps) {
+export function Timetable({ slots, caption, detail, onSelect }: TimetableProps) {
   const seen = new Set<string>()
   const shown = slots.filter((s) => {
     const key = s.mergedGroupId ? `${s.mergedGroupId}|${s.day}` : s.id
@@ -87,28 +89,35 @@ export function Timetable({ slots, caption, detail }: TimetableProps) {
           const blocks = [s.blockName, ...s.mergedWith].join(' + ')
           const label = `${s.subjectCode} ${s.sessionType}, ${s.day} ${clock(toMinutes(s.start))} to ${clock(toMinutes(s.end))}, ${detail(s)}${
             s.isBorrowed ? `, borrowed room, standby ${s.standbyRoomName ?? ''}` : ''
-          }${s.isLocked ? ', locked' : ''}`
+          }${s.isLocked ? ', manual override' : ''}`
+          const Card = onSelect ? 'button' : 'div'
           return (
-            <div
+            <Card
               key={s.id}
+              type={onSelect ? 'button' : undefined}
+              onClick={onSelect ? () => onSelect(s) : undefined}
               title={`${s.subjectTitle}\n${blocks}\n${detail(s)}`}
-              className={`relative z-0 m-0.5 overflow-hidden rounded-md border-l-4 px-1.5 py-1 leading-tight text-fg ${tone}`}
+              className={`relative z-0 m-0.5 overflow-hidden rounded-md border-l-4 px-1.5 py-1 text-left leading-tight text-fg ${tone} ${
+                onSelect ? 'cursor-pointer transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-focus' : ''
+              }`}
               style={{ gridColumn: DAY_LIST.indexOf(s.day) + 2, gridRow: `${row} / span ${span}` }}
             >
-              <span className="sr-only">{label}</span>
-              <p aria-hidden="true" className="truncate font-semibold">
+              <span className="sr-only">{onSelect ? `Edit ${label}` : label}</span>
+              <span aria-hidden="true" className="block truncate font-semibold">
                 {s.subjectCode}
                 <span className="ml-1 font-normal text-muted">{s.sessionType === 'lab' ? 'Lab' : 'Lec'}</span>
-                {s.isLocked && <span className="ml-1 text-muted">· Locked</span>}
-              </p>
-              <p aria-hidden="true" className="truncate text-muted">{detail(s)}</p>
+                {s.isLocked && <span className="ml-1 font-medium text-accent">· Override</span>}
+              </span>
+              <span aria-hidden="true" className="block truncate text-muted">
+                {detail(s)}
+              </span>
               {span > 2 && (
-                <p aria-hidden="true" className="truncate text-muted">
+                <span aria-hidden="true" className="block truncate text-muted">
                   {s.start}–{s.end}
                   {s.isBorrowed && ' · Borrowed'}
-                </p>
+                </span>
               )}
-            </div>
+            </Card>
           )
         })}
       </div>
