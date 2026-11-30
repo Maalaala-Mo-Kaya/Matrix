@@ -50,6 +50,15 @@ export const toMinutes = (time: string) => {
 }
 export const toTime = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+/**
+ * Text order shared with the Python engine: case-insensitive, ties broken by
+ * code-point order. Not locale-aware on purpose, so both engines agree.
+ */
+export const cmpText = (a: string, b: string) => {
+  const [la, lb] = [a.toLowerCase(), b.toLowerCase()]
+  if (la !== lb) return la < lb ? -1 : 1
+  return a === b ? 0 : a < b ? -1 : 1
+}
 const overlaps = (a0: number, a1: number, b0: number, b1: number) => a0 < b1 && b0 < a1
 
 const STEP = 30
@@ -137,7 +146,7 @@ export function teacherGroups(db: SchoolData, subject: SubjectRow, eligible: Fac
   const rest = eligible.filter((f) => !ranked.includes(f))
   const sameDept = rest.filter((f) => subject.department_id && f.department_id === subject.department_id)
   const otherDept = rest.filter((f) => !sameDept.includes(f))
-  const bySkill = (list: FacultyRow[]) => [...list].sort((a, b) => skills(b) - skills(a) || a.name.localeCompare(b.name))
+  const bySkill = (list: FacultyRow[]) => [...list].sort((a, b) => skills(b) - skills(a) || cmpText(a.name, b.name))
   return [ranked, bySkill(sameDept), bySkill(otherDept)].filter((g) => g.length > 0)
 }
 
@@ -245,7 +254,7 @@ export function runEngine(db: SchoolData, term: TermRow, newId: () => string, no
     .filter((b) => b.is_active && b.semester_type_id === term.semester_type_id && (b.headcount ?? 0) > 0)
     .filter((b) => db.courses.find((c) => c.id === b.course_id)?.is_active)
     .filter((b) => !options.onlyBlockIds || options.onlyBlockIds.has(b.id))
-    .sort((a, b) => a.name.localeCompare(b.name))
+    .sort((a, b) => cmpText(a.name, b.name))
 
   for (const block of blocks) {
     const course = db.courses.find((c) => c.id === block.course_id)
@@ -303,7 +312,7 @@ export function runEngine(db: SchoolData, term: TermRow, newId: () => string, no
       Number(b.isTesda) - Number(a.isTesda) ||
       a.eligible.length - b.eligible.length ||
       b.headcount - a.headcount ||
-      a.key.localeCompare(b.key),
+      cmpText(a.key, b.key),
   )
 
   const priorityActive = batchesWithDates.length > 0
@@ -369,7 +378,7 @@ function placeItem(
   const label = `${item.subject.code} ${item.type} for ${item.blocks.map((b) => b.name).join(' + ')}`
   const roomType = item.type === 'lecture' ? item.subject.lecture_room_type_id : item.subject.lab_room_type_id
   const fits = (r: RoomRow) => r.is_active && (!roomType || r.room_type_id === roomType) && r.capacity >= item.headcount
-  const rooms = db.rooms.filter(fits).sort((a, b) => a.capacity - b.capacity || a.name.localeCompare(b.name))
+  const rooms = db.rooms.filter(fits).sort((a, b) => a.capacity - b.capacity || cmpText(a.name, b.name))
 
   if (item.eligible.length === 0) {
     return { ok: false, reason: 'No Qualified Teacher Available', detail: `No active, complete teacher can teach ${label}.` }
