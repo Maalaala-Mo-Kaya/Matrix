@@ -15,3 +15,4 @@ export * from './config'
 export const api: Api =
   import.meta.env.VITE_API_MODE === 'mock' || (import.meta.env.MODE === 'test' && import.meta.env.VITE_API_MODE !== 'http') ? mockApi : httpApi
 void API_MODE
+export * from './schedule'

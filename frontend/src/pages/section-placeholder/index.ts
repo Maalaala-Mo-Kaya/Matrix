@@ -1,1 +1,1 @@
-export { ArchivesPage, GeneratePage, ProblemReportsPage } from './ui/sectionPages'
+export { ArchivesPage, ProblemReportsPage } from './ui/sectionPages'

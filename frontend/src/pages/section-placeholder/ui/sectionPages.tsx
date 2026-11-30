@@ -1,21 +1,5 @@
-import { AlertTriangleIcon, ArchiveIcon, SparkIcon } from '@/shared/ui'
+import { AlertTriangleIcon, ArchiveIcon } from '@/shared/ui'
 import { SectionPlaceholderPage } from './SectionPlaceholderPage'
-
-export function GeneratePage() {
-  return (
-    <SectionPlaceholderPage
-      icon={<SparkIcon />}
-      title="Generate Schedule"
-      flowchartPages="18–20"
-      summary="Checks the setup, then places rooms, teachers and times for every block of the workspace term."
-      plans={[
-        'Prerequisite check with links to whatever is missing',
-        'Generate, or re-generate while keeping locked manual fixes',
-        'Master schedule grid by room, teacher and block',
-      ]}
-    />
-  )
-}
 
 export function ProblemReportsPage() {
   return (

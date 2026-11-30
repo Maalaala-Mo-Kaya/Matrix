@@ -1,6 +1,7 @@
 import { IS_TEST } from '@/shared/config'
-import { dashboardSummary, listTerms, selectWorkspaceTerm, type SchoolData } from '../../../../mock-server/school.ts'
+import { dashboardSummary, listTerms, SCHOOL_SCHEMA_VERSION, selectWorkspaceTerm, type SchoolData } from '../../../../mock-server/school.ts'
 import { routeConfig } from '../../../../mock-server/configRouter.ts'
+import { routeSchedule } from '../../../../mock-server/schedule.ts'
 import { ApiError, SessionExpiredError } from '../errors'
 import type { Api, ThemePreference } from '../types'
 import { MOCK_DEV_PASSWORD, MOCK_LOCK_MS, MOCK_MAX_ATTEMPTS, MOCK_RECOVERY_QUESTIONS, MOCK_SCHOOL } from './fixtures'
@@ -44,7 +45,10 @@ export function createMockApi(options: MockApiOptions = {}): Api {
     const stored = localStorage.getItem(KEYS.school)
     if (!stored) return MOCK_SCHOOL
     try {
-      return { ...MOCK_SCHOOL, ...(JSON.parse(stored) as Partial<SchoolData>) }
+      const parsed = JSON.parse(stored) as Partial<SchoolData>
+      // Tables changed shape: start again from the seed, as the file-backed mock does.
+      if (parsed.schema_version !== SCHOOL_SCHEMA_VERSION) return MOCK_SCHOOL
+      return { ...MOCK_SCHOOL, ...parsed }
     } catch {
       return MOCK_SCHOOL
     }
@@ -171,6 +175,15 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       requireSession()
       const school = readSchool()
       const result = routeConfig(method, path, body, school, () => crypto.randomUUID().slice(0, 10))
+      if (result.next) writeSchool(result.next)
+      if (result.status >= 400) throw new ApiError(result.status, (result.body ?? {}) as Record<string, unknown>)
+      return result.body
+    },
+
+    async schedule(method, path, body) {
+      await wait()
+      requireSession()
+      const result = routeSchedule(method, path, body, readSchool(), () => crypto.randomUUID().slice(0, 10), Date.now())
       if (result.next) writeSchool(result.next)
       if (result.status >= 400) throw new ApiError(result.status, (result.body ?? {}) as Record<string, unknown>)
       return result.body

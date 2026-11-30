@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import type { DashboardSummary, SetupCheck } from '@/shared/api'
 import { AlertTriangleIcon, Card, CardHeader, CheckIcon, ChevronRightIcon, CircleXIcon, Skeleton } from '@/shared/ui'
-import { configLinkForCheck } from '../config/links'
+import { configLinkForCheck } from '@/shared/config'
 
 function CheckMark({ check }: { check: SetupCheck }) {
   if (!check.ok) {

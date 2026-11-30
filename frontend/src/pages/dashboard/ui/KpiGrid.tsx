@@ -13,7 +13,7 @@ import {
   Skeleton,
   UsersIcon,
 } from '@/shared/ui'
-import { configLinkForKpi } from '../config/links'
+import { configLinkForKpi } from '@/shared/config'
 
 /** The eight KPI cards of flowchart 03, in its order. */
 const KPIS: { key: KpiKey; label: string; icon: ReactNode; activeNoun: string }[] = [

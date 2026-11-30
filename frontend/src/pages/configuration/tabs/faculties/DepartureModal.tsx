@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { configApi, type FacultyRow } from '@/shared/api'
+import { configApi, scheduleApi, type FacultyRow } from '@/shared/api'
 import { errorMessage } from '@/shared/lib'
 import { Badge, Button, Modal, useToast } from '@/shared/ui'
 
@@ -33,8 +33,15 @@ export function DepartureModal({ target, onClose, onDeparted }: DepartureModalPr
       setConfirmB(false)
       onClose()
       if (result.regenerate) {
-        toast.success(`${target.row.name} deactivated. Re-generate the active term to rebuild the schedule.`)
-        navigate('/generate')
+        // Connector OB: the Overwrite Confirmation was given here, so the Re-Generate runs now.
+        try {
+          const lastRun = await scheduleApi.generate(true)
+          toast.success(`${target.row.name} deactivated and the term was re-generated.`)
+          navigate('/generate', { state: { lastRun } })
+        } catch (error) {
+          toast.error(`${target.row.name} deactivated, but the Re-Generate did not run: ${errorMessage(error)}`)
+          navigate('/generate')
+        }
       } else {
         toast.success(`${target.row.name} deactivated. ${result.vacated} vacated slots are in Problem Reports for Auto-Fill.`)
       }

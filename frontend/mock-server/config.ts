@@ -177,7 +177,7 @@ export function usageOf(resource: ConfigResource, id: string, db: SchoolData): R
     }
     case 'rooms':
       return {
-        'scheduled slots': count(db.schedule_entries, (s) => s.room_id === id),
+        'scheduled slots': count(db.schedule_entries, (s) => s.room_id === id || s.standby_room_id === id),
         'priority rules': count(db.room_priority_rules, (r) => r.room_id === id),
       }
     case 'terms':
@@ -635,7 +635,7 @@ export function deleteResource(resource: ConfigResource, id: string, db: SchoolD
   if (usage) return fail(409, `Cannot delete: it is used by ${usage}.${def.deactivatable ? ' Use Deactivate instead.' : ''}`)
   let next = withRows(db, def, tableRows(db, def).filter((r) => r.id !== id))
   // Deleting a TESDA batch also deletes its scheduled slots (flowchart 07, note 8).
-  if (resource === 'tesda-batches') next = { ...next, schedule_entries: next.schedule_entries.filter((s) => (s as unknown as Row).batch_id !== id) }
+  if (resource === 'tesda-batches') next = { ...next, schedule_entries: next.schedule_entries.filter((s) => s.batch_id !== id) }
   return done(null, next, 204)
 }
 
@@ -780,7 +780,9 @@ export function departFaculty(id: string, input: Input, db: SchoolData, newId: (
     status: 'Open' as const,
     reason: 'Faculty Departure',
     block_id: s.block_id ?? null,
-    subject_id: (s as unknown as Row).subject_id as string | null,
+    subject_id: s.subject_id,
+    session_type: s.session_type,
+    detail: `${s.day} ${s.start_time}-${s.end_time}: ${faculty.name} left, so this slot has no teacher.`,
   }))
   const next: SchoolData = {
     ...db,

@@ -95,6 +95,8 @@ export interface ConfigTransport {
    * rejects with ApiError (400/404/409) or SessionExpiredError (401).
    */
   config(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<unknown>
+  /** Same contract for /api/schedule/{path} (Generate Schedule, flowchart 18 to 20). */
+  schedule(method: 'GET' | 'POST', path: string, body?: unknown): Promise<unknown>
 }
 
 export type Api = AuthApi & HubApi & ConfigTransport

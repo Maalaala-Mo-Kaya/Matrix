@@ -8,3 +8,4 @@ export {
 export { formatClock, useCountdown } from './useCountdown'
 export { errorMessage, matches, useConfigList } from './useConfigList'
 export { parseCsv, toCsv } from './csv'
+export { downloadText } from './download'
