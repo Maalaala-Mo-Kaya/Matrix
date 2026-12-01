@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import type { ProblemItem } from '@/shared/api'
 import { Badge, Card, CardHeader, CheckIcon, DataTable, RowButton, SelectInput, type BadgeTone, type Column } from '@/shared/ui'
+import { fixSetupLink } from '../model/fixSetupLink'
 
 const FIX_TONE: Record<ProblemItem['fix'], BadgeTone> = { auto: 'warn', manual: 'danger', setup: 'neutral' }
 const FIX_HINT: Record<ProblemItem['fix'], string> = {
@@ -104,8 +105,8 @@ export function ProblemList({ items, readOnly, onResolve }: ProblemListProps) {
                 ? undefined
                 : (i) =>
                     i.fix === 'setup' ? (
-                      <Link to="/configuration?tab=subjects" className="inline-flex h-8 items-center rounded-lg px-2.5 text-xs font-semibold text-accent hover:bg-accent-soft">
-                        Fix setup
+                      <Link to={fixSetupLink(i.reason).to} className="inline-flex h-8 items-center rounded-lg px-2.5 text-xs font-semibold text-accent hover:bg-accent-soft">
+                        {fixSetupLink(i.reason).label}
                       </Link>
                     ) : (
                       <RowButton onClick={() => onResolve(i)} label={`Resolve ${i.subjectCode ?? ''} ${i.blockName ?? ''}`}>
