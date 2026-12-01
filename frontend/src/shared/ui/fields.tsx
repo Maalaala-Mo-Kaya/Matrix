@@ -221,7 +221,7 @@ export function SegmentedChoice<T extends string>({
 }) {
   const legendId = useId()
   return (
-    <div>
+    <div className="max-w-full flex-none">
       <p id={legendId} className={hideLegend ? "sr-only" : "mb-1.5 text-sm font-semibold text-fg"}>
         {legend}
       </p>
@@ -234,6 +234,7 @@ export function SegmentedChoice<T extends string>({
         onValueChange={(next: string) => {
           if (next) onChange(next as T)
         }}
+        flexDirection="row"
         flexWrap="wrap"
         self="flex-start"
         p={3}
@@ -250,6 +251,8 @@ export function SegmentedChoice<T extends string>({
               cursor="pointer"
               items="center"
               justify="center"
+              width="auto"
+              height="auto"
               minH={36}
               px={14}
               rounded={8}
@@ -257,7 +260,7 @@ export function SegmentedChoice<T extends string>({
               bg={selected ? 'var(--surface)' : 'transparent'}
               boxShadow={selected ? '0 1px 2px rgba(11, 26, 63, 0.14)' : 'none'}
             >
-              <Text fontSize={15} fontWeight="600" color={selected ? 'var(--fg)' : 'var(--muted)'}>
+              <Text whiteSpace="nowrap" fontSize={15} fontWeight="600" color={selected ? 'var(--fg)' : 'var(--muted)'}>
                 {o.label}
               </Text>
             </ToggleGroup.Item>
