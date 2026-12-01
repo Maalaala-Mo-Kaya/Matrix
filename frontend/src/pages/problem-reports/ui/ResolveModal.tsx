@@ -45,7 +45,7 @@ export function ResolveModal({ target, onClose, onSaved }: ResolveModalProps) {
       title="Resolve by hand"
       onClose={onClose}
       footer={
-        <Button variant="ghost" onClick={onClose}>
+        <Button variant="secondary" onClick={onClose}>
           Close
         </Button>
       }

@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { TermStatusBadge, useWorkspaceTerm } from '@/entities/term'
+import { useWorkspaceTerm } from '@/entities/term'
 import { ApiError, problemsApi } from '@/shared/api'
 import { errorMessage } from '@/shared/lib'
-import { AlertTriangleIcon, Badge, Button, Card, CheckIcon, ConfirmDialog, Skeleton, SparkIcon, buttonClassName, useToast } from '@/shared/ui'
+import { AlertTriangleIcon, Badge, Button, ConfirmDialog, PageHeader, Section, Skeleton, SparkIcon, buttonClassName, useToast } from '@/shared/ui'
 import { MasterScheduleView } from '@/widgets/master-schedule'
 import { useProblemReport } from '../model/useProblemReport'
 import { ProblemList } from './ProblemList'
@@ -34,8 +34,8 @@ export function ProblemReportsPage() {
   if (term.status === 'loading' || (report.status === 'loading' && !current)) {
     return (
       <div className="mx-auto max-w-7xl space-y-4" aria-busy="true">
-        <Skeleton className="h-28 rounded-2xl" />
-        <Skeleton className="h-80 rounded-2xl" />
+        <Skeleton className="h-20" />
+        <Skeleton className="h-80" />
       </div>
     )
   }
@@ -104,57 +104,51 @@ export function ProblemReportsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-4 sm:space-y-6">
-      <Card className="flex flex-col gap-4 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold tracking-wide text-muted uppercase">Workspace term</p>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-semibold text-fg">{workspace.label}</h1>
-            <TermStatusBadge term={workspace} />
-            {problems.finalizedAt ? (
-              <Badge tone="ok" icon={<CheckIcon width={12} height={12} />}>
-                Finalized
-              </Badge>
-            ) : (
-              <Badge tone="neutral">Draft</Badge>
-            )}
-          </div>
-          <p className="mt-1 text-sm text-muted">
-            {plural(open, 'open problem')} · {plural(problems.unassignedSlots, 'slot')} without a teacher
-            {problems.finalizedAt && ` · Finalized ${new Date(problems.finalizedAt).toLocaleString()}`}
-          </p>
-        </div>
-        {!readOnly && (
-          <div className="flex flex-wrap gap-2">
-            <Button variant="ghost" onClick={() => void autoFill()} loading={filling} disabled={problems.unassignedSlots === 0}>
-              Auto-Fill Unassigned Slots{problems.unassignedSlots > 0 && ` (${problems.unassignedSlots})`}
-            </Button>
-            <Link to="/generate" state={{ confirmRegenerate: true }} className={buttonClassName('ghost')}>
-              <SparkIcon width={16} height={16} aria-hidden="true" />
-              Re-Generate
-            </Link>
-            <Button size="md" onClick={() => setFinalizeOpen(true)}>
-              Finalize
-            </Button>
-          </div>
-        )}
-      </Card>
-
-      {readOnly && (
-        <Card role="status" className="flex items-start gap-3 p-4 text-sm">
-          <AlertTriangleIcon width={18} height={18} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
-          <p className="text-muted">This term is archived and read-only: the report can be viewed, but nothing can be changed.</p>
-        </Card>
-      )}
-
-      <ProblemList items={problems.items} readOnly={readOnly} onResolve={(i) => setTarget(i.entryId ? { kind: 'entry', id: i.entryId } : { kind: 'exception', id: i.id })} />
-
-      <MasterScheduleView
-        title="Schedule grid"
-        slots={schedule.slots}
-        term={workspace}
-        onSelectSlot={readOnly ? undefined : (s) => setTarget({ kind: 'entry', id: s.id })}
+    <div className="mx-auto max-w-7xl">
+      <PageHeader
+        title="Problem Reports"
+        description={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {problems.finalizedAt ? <Badge tone="ok">Finalized</Badge> : <Badge tone="neutral">Draft</Badge>}
+            <span>
+              {workspace.label} · {plural(open, 'open problem')} · {plural(problems.unassignedSlots, 'slot')} without a teacher
+              {problems.finalizedAt && ` · Finalized ${new Date(problems.finalizedAt).toLocaleString()}`}
+            </span>
+          </span>
+        }
+        actions={
+          !readOnly && (
+            <>
+              <Button variant="secondary" onClick={() => void autoFill()} loading={filling} disabled={problems.unassignedSlots === 0}>
+                Auto-Fill Unassigned Slots{problems.unassignedSlots > 0 && ` (${problems.unassignedSlots})`}
+              </Button>
+              <Link to="/generate" state={{ confirmRegenerate: true }} className={buttonClassName('secondary')}>
+                <SparkIcon width={16} height={16} aria-hidden="true" />
+                Re-Generate
+              </Link>
+              <Button onClick={() => setFinalizeOpen(true)}>Finalize</Button>
+            </>
+          )
+        }
       />
+
+      <div className="space-y-6">
+        {readOnly && (
+          <Section role="status" className="flex items-start gap-3 p-4 text-sm">
+            <AlertTriangleIcon width={18} height={18} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
+            <p className="text-muted">This term is archived and read-only: the report can be viewed, but nothing can be changed.</p>
+          </Section>
+        )}
+
+        <ProblemList items={problems.items} readOnly={readOnly} onResolve={(i) => setTarget(i.entryId ? { kind: 'entry', id: i.entryId } : { kind: 'exception', id: i.id })} />
+
+        <MasterScheduleView
+          title="Schedule grid"
+          slots={schedule.slots}
+          term={workspace}
+          onSelectSlot={readOnly ? undefined : (s) => setTarget({ kind: 'entry', id: s.id })}
+        />
+      </div>
 
       {target && (
         <ResolveModal
@@ -189,14 +183,11 @@ export function ProblemReportsPage() {
 function Notice({ title, body, children }: { title: string; body: string; children: ReactNode }) {
   return (
     <div className="mx-auto max-w-3xl">
-      <Card className="flex flex-col items-center px-6 py-12 text-center">
-        <span className="grid h-14 w-14 place-items-center rounded-2xl bg-accent-soft text-accent">
-          <AlertTriangleIcon width={26} height={26} />
-        </span>
-        <h1 className="mt-4 text-lg font-semibold text-fg">{title}</h1>
-        <p className="mt-1 max-w-md text-sm text-muted">{body}</p>
-        <div className="mt-6">{children}</div>
-      </Card>
+      <Section className="px-6 py-8">
+        <h1 className="text-lg font-bold text-fg">{title}</h1>
+        <p className="mt-1 max-w-xl text-base text-muted">{body}</p>
+        <div className="mt-5">{children}</div>
+      </Section>
     </div>
   )
 }
