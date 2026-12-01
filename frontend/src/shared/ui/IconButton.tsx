@@ -22,7 +22,7 @@ interface IconButtonProps {
 // The focus ring comes from the global :focus-visible rule and is not suppressed.
 const Frame = styled(TamaguiButton, {
   p: 0,
-  rounded: 999,
+  rounded: 'lg',
   cursor: 'pointer',
   borderColor: 'transparent',
   bg: 'transparent hover:var(--surface-2) press:var(--surface-2)',

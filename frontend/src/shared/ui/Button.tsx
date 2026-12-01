@@ -9,17 +9,17 @@ interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'sty
   variant?: ButtonVariant
   loading?: boolean
   fullWidth?: boolean
-  /** Height: md = 40px, lg = 48px. Defaults to lg for primary and md for ghost. */
+  /** Height: md = 40px (default), lg = 48px. */
   size?: ButtonSize
   onClick?: MouseEventHandler<HTMLButtonElement>
 }
 
-// Colours mirror buttonStyles.ts (bg-accent / text-accent-fg; border-line bg-surface text-fg).
+// Colours mirror buttonStyles.ts.
 // The app CSS variables are used directly where the theme has no matching key.
 const Frame = styled(TamaguiButton, {
   rounded: 'lg',
-  fontWeight: '500',
-  fontSize: 14,
+  fontWeight: '600',
+  fontSize: 15,
   gap: 8,
   cursor: 'pointer',
   variants: {
@@ -31,12 +31,33 @@ const Frame = styled(TamaguiButton, {
         borderWidth: 0,
         px: 16,
       },
-      ghost: {
+      secondary: {
         bg: 'background hover:var(--surface-2) press:var(--surface-2)',
         color: 'color',
         borderWidth: 1,
         borderColor: 'borderColor',
-        px: 12,
+        px: 16,
+      },
+      danger: {
+        bg: 'background hover:var(--danger-soft) press:var(--danger-soft)',
+        color: 'var(--danger)',
+        borderWidth: 1,
+        borderColor: 'var(--danger)',
+        px: 16,
+      },
+      // Solid danger: confirm dialogs only.
+      'danger-solid': {
+        bg: 'var(--danger)',
+        opacity: 'hover:0.9 press:0.8',
+        color: '#fff',
+        borderWidth: 0,
+        px: 16,
+      },
+      quiet: {
+        bg: 'transparent hover:var(--surface-2) press:var(--surface-2)',
+        color: 'var(--accent)',
+        borderWidth: 0,
+        px: 10,
       },
     },
     tall: {
@@ -68,8 +89,8 @@ export function Button({
     // Tamagui renders a real <button> (default render), so type and form reach the DOM.
     <Frame
       {...(rest as object)}
-      look={variant}
-      tall={size ?? (variant === 'primary' ? 'lg' : 'md')}
+      look={variant === 'ghost' ? 'secondary' : variant}
+      tall={size ?? 'md'}
       block={fullWidth}
       off={isDisabled}
       type={type}

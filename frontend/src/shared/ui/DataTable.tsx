@@ -57,22 +57,22 @@ export function DataTable<T>({
   const hide = (c: Column<T>) => (c.hideOnMobile ? "hidden md:table-cell" : "");
   return (
     <div>
-      <div className="relative overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
+      <div className="relative overflow-x-auto border-y border-line">
+        <table className="w-full min-w-[36rem] border-collapse text-left text-base">
           <caption className="sr-only">{caption}</caption>
-          <thead className="bg-surface-2 text-xs font-semibold tracking-wide text-muted uppercase">
+          <thead className="sticky top-0 z-[1] border-b border-line bg-surface text-sm font-semibold text-muted">
             <tr>
               {columns.map((c) => (
                 <th
                   key={c.key}
                   scope="col"
-                  className={`px-4 py-3 whitespace-nowrap ${hide(c)} ${c.className ?? ""}`}
+                  className={`h-11 px-4 whitespace-nowrap ${hide(c)} ${c.className ?? ""}`}
                 >
                   {c.header}
                 </th>
               ))}
               {actions && (
-                <th scope="col" className="px-4 py-3 text-right">
+                <th scope="col" className="h-11 px-4 text-right">
                   <span className="sr-only">Actions</span>
                 </th>
               )}
@@ -93,18 +93,18 @@ export function DataTable<T>({
               : visible.map((row) => (
                   <tr
                     key={rowKey(row)}
-                    className={`transition hover:bg-surface-2/60 ${muted?.(row) ? "text-muted" : ""}`}
+                    className={`h-12 transition-colors duration-200 ease-out hover:bg-surface-2 ${muted?.(row) ? "text-muted" : ""}`}
                   >
                     {columns.map((c) => (
                       <td
                         key={c.key}
-                        className={`px-4 py-3 align-middle ${hide(c)} ${c.className ?? ""}`}
+                        className={`px-4 py-1 align-middle ${hide(c)} ${c.className ?? ""}`}
                       >
                         {c.render(row)}
                       </td>
                     ))}
                     {actions && (
-                      <td className="px-4 py-2 text-right whitespace-nowrap">
+                      <td className="px-4 py-1 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
                           {actions(row)}
                         </div>
@@ -163,7 +163,7 @@ export function DataTable<T>({
 
 const TONE = {
   default: "text-accent hover:bg-accent-soft",
-  danger: "text-danger hover:bg-brand-red-soft",
+  danger: "text-danger hover:bg-danger-soft",
   muted: "text-muted hover:bg-surface-2 hover:text-fg",
 };
 
@@ -188,7 +188,7 @@ export function RowButton({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className={`h-8 rounded-lg px-2.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${TONE[tone]}`}
+      className={`h-8 rounded-lg px-2.5 text-sm font-semibold transition-colors duration-200 ease-out disabled:cursor-not-allowed disabled:opacity-40 ${TONE[tone]}`}
     >
       {children}
     </button>

@@ -10,7 +10,7 @@ interface DrawerProps {
 }
 
 /**
- * Modal drawer that slides in from the left (a left-anchored Tamagui Dialog).
+ * Modal drawer anchored to the left (a left-anchored Tamagui Dialog).
  * Dialog gives the modal behaviour: focus trap (FocusScope `trapped`), Escape
  * and outside-press dismissal (Dismissable), scroll lock, role="dialog" and
  * aria-modal. No animation driver is configured, so it appears without a slide;
@@ -27,7 +27,7 @@ export function Drawer({ open, onClose, label, children }: DrawerProps) {
   return (
     <Dialog modal open={open} onOpenChange={(next) => !next && onClose()}>
       <Dialog.Portal z="drawer">
-        <Dialog.Overlay key="drawer-overlay" background="rgba(10, 16, 32, 0.45)" onPress={onClose} />
+        <Dialog.Overlay key="drawer-overlay" background="rgba(11, 26, 63, 0.5)" onPress={onClose} />
         <Dialog.Content
           key="drawer-content"
           aria-label={label}
@@ -42,7 +42,7 @@ export function Drawer({ open, onClose, label, children }: DrawerProps) {
           borderRightWidth={1}
           borderColor="borderColor"
           p={0}
-          shadowColor="rgba(10, 16, 32, 0.25)"
+          shadowColor="rgba(11, 26, 63, 0.16)"
           shadowRadius={24}
         >
           {/* Hidden title: gives the dialog its accessible name and silences Tamagui's missing-title warning. */}

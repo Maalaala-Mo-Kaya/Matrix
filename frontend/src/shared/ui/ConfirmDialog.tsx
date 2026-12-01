@@ -32,27 +32,27 @@ export function ConfirmDialog({
     <AlertDialog open={open} onOpenChange={(next) => !next && !pending && onCancel()}>
       {/* Dialog level (50), under Toast (60). */}
       <AlertDialog.Portal z="dialog">
-        <AlertDialog.Overlay bg="rgba(0, 0, 0, 0.5)" />
+        <AlertDialog.Overlay bg="rgba(11, 26, 63, 0.5)" />
         <AlertDialog.Content
           bg="background"
           color="color"
           borderWidth={1}
           borderColor="borderColor"
-          rounded={16}
+          rounded={12}
           p={24}
           width="min(28rem, calc(100vw - 2rem))"
           maxH="calc(100dvh - 2rem)"
           overflow="auto"
-          boxShadow="0 20px 25px -5px rgb(0 0 0 / 0.2)"
+          boxShadow="0 8px 28px rgba(11, 26, 63, 0.16)"
         >
-          <AlertDialog.Title render="h2" m={0} fontSize={18} fontWeight="600" color="color">
+          <AlertDialog.Title render="h2" m={0} fontSize={18} fontWeight="700" color="color" style={{ fontFamily: 'var(--font-display)' }}>
             {title}
           </AlertDialog.Title>
-          <AlertDialog.Description render="div" mt={8} fontSize={14} lineHeight={22} color="var(--muted)">
+          <AlertDialog.Description render="div" mt={8} fontSize={15} lineHeight={22} color="var(--muted)">
             {children}
           </AlertDialog.Description>
           <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button variant="ghost" onClick={onCancel} disabled={pending}>
+            <Button variant="secondary" onClick={onCancel} disabled={pending}>
               {cancelLabel}
             </Button>
             <Button variant="primary" size="md" onClick={onConfirm} loading={pending}>
