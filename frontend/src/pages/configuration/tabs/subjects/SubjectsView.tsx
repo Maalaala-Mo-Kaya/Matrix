@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import type { SubjectRow } from '@/shared/api'
 import { matches, useConfigList } from '@/shared/lib'
-import { Badge, Button, buttonClassName, Checkbox, CheckboxGroup, DataTable, FormModal, RowButton, SelectInput, TextInput, UploadIcon } from '@/shared/ui'
+import { Button, buttonClassName, Checkbox, CheckboxGroup, DataTable, FormModal, RowButton, SelectInput, TextInput, UploadIcon } from '@/shared/ui'
 import { nameOf, useLookups } from '../../model/lookupsContext'
 import { applyAction, upsert } from '../../model/rows'
 import { useEditor } from '../../model/useEditor'
@@ -96,10 +96,10 @@ export function SubjectsView() {
       addLabel="Add subject"
       actions={
         <>
-          <Button variant="ghost" onClick={() => setRulesOpen(true)}>
+          <Button variant="secondary" onClick={() => setRulesOpen(true)}>
             Unit rules
           </Button>
-          <Link to="?tab=subjects&view=upload" className={`${buttonClassName('ghost')} h-10!`}>
+          <Link to="?tab=subjects&view=upload" className={buttonClassName('secondary')}>
             <UploadIcon width={16} height={16} /> Bulk upload
           </Link>
         </>
@@ -192,7 +192,7 @@ export function SubjectsView() {
         </div>
         <p className="-mt-1 text-xs text-muted">By default each total is split into two sessions on paired days; set 1 to keep a class whole (for example PE).</p>
 
-        <div className="rounded-xl border border-line p-4">
+        <div className="border-t border-line pt-4">
           <Checkbox
             label="Taught in all semester types"
             description="Includes semester types added later."
@@ -234,7 +234,7 @@ export function SubjectsView() {
         </div>
         {!editor.isNew && editor.row && !editor.row.department_id && (
           <p className="text-xs text-muted">
-            <Badge tone="neutral">Tip</Badge> Subjects created by bulk upload have no department or room types until you set them here.
+            <span className="font-semibold text-fg">Tip</span> Subjects created by bulk upload have no department or room types until you set them here.
           </p>
         )}
       </FormModal>

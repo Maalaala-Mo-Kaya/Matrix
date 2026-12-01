@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { ApiError, configApi, type BlockRow } from '@/shared/api'
 import { errorMessage, matches, useConfigList } from '@/shared/lib'
-import { Badge, Button, Checkbox, DataTable, FormModal, RowButton, SegmentedChoice, SelectInput, TextInput, useToast } from '@/shared/ui'
+import { Button, Checkbox, DataTable, FormModal, RowButton, SegmentedChoice, SelectInput, TextInput, useToast } from '@/shared/ui'
 import { nameOf, useLookups } from '../../model/lookupsContext'
 import { applyAction, formatTime, upsert } from '../../model/rows'
 import { useEditor } from '../../model/useEditor'
@@ -104,7 +104,7 @@ export function BlocksView() {
       onAdd={() => editor.open(null)}
       addLabel="Add block"
       actions={
-        <Button variant="ghost" onClick={() => setSeveralOpen(true)}>
+        <Button variant="secondary" onClick={() => setSeveralOpen(true)}>
           Create several
         </Button>
       }
@@ -140,14 +140,14 @@ export function BlocksView() {
           { key: 'name', header: 'Block', render: (r) => <span className="font-semibold text-fg">{r.name}</span> },
           { key: 'year', header: 'Year', render: (r) => r.year_level, className: 'w-16' },
           { key: 'sem', header: 'Semester', render: (r) => typeName(r.semester_type_id), hideOnMobile: true },
-          { key: 'head', header: 'Headcount', render: (r) => (r.headcount === null ? <Badge tone="warn">Not configured</Badge> : r.headcount) },
+          { key: 'head', header: 'Headcount', render: (r) => (r.headcount === null ? <span className="text-warn">Not configured</span> : r.headcount) },
           {
             key: 'shift',
             header: 'Shift',
             render: (r) => (r.time_shift_id ? shiftName(r.time_shift_id) : r.custom_start ? `${formatTime(r.custom_start)}–${formatTime(r.custom_end)}` : '—'),
             hideOnMobile: true,
           },
-          { key: 'merge', header: 'Merge', render: (r) => (r.merge_eligible ? <Badge tone="accent">Merge</Badge> : '—'), hideOnMobile: true },
+          { key: 'merge', header: 'Merge', render: (r) => (r.merge_eligible ? 'Yes' : '—'), hideOnMobile: true },
           { key: 'status', header: 'Status', render: (r) => <ActiveBadge active={r.is_active} /> },
         ]}
         rows={rows}

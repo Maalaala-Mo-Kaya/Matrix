@@ -17,6 +17,7 @@ export const NAV_ITEMS: NavItem[] = [
     to: '/configuration',
     label: 'Configuration',
     description: 'Terms, buildings, courses, subjects, faculties and rooms',
+    ownsHeader: true,
   },
   {
     to: '/generate',

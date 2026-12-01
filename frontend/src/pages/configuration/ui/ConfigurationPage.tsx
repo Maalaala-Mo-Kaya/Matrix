@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import {
   BookIcon,
   BriefcaseIcon,
@@ -10,6 +10,8 @@ import {
   KeyIcon,
   LayersIcon,
   NetworkIcon,
+  PageHeader,
+  SelectInput,
   UsersIcon,
 } from '@/shared/ui'
 import { LookupsProvider } from '../model/LookupsProvider'
@@ -48,35 +50,49 @@ const TABS: TabDef[] = [
 /** Configuration menu (flowchart 04): one tab at a time, each saving immediately. */
 export function ConfigurationPage() {
   const [params] = useSearchParams()
+  const navigate = useNavigate()
   const current = TABS.find((t) => t.key === params.get('tab')) ?? TABS[0]
   const view = params.get('view')
 
   return (
     <LookupsProvider>
-      <div className="mx-auto max-w-7xl space-y-4 sm:space-y-6">
-        <nav aria-label="Configuration tabs" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          <ul className="flex min-w-max gap-1 rounded-2xl border border-line bg-surface p-1.5 shadow-card md:min-w-0 md:flex-wrap">
-            {TABS.map((tab) => {
-              const active = tab.key === current.key
-              return (
-                <li key={tab.key}>
-                  <Link
-                    to={`?tab=${tab.key}`}
-                    aria-current={active ? 'page' : undefined}
-                    className={`inline-flex h-9 items-center gap-2 rounded-xl px-3 text-sm font-medium whitespace-nowrap transition ${
-                      active ? 'bg-accent text-accent-fg' : 'text-muted hover:bg-surface-2 hover:text-fg'
-                    }`}
-                  >
-                    {tab.icon}
-                    {tab.label}
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        </nav>
-        {/* key: switching tabs resets each tab's local state (search, open modals). */}
-        <div key={`${current.key}:${view ?? ''}`}>{current.render(view)}</div>
+      <div className="mx-auto max-w-7xl">
+        <PageHeader title="Configuration" description="Terms, buildings, courses, subjects, faculties and rooms" />
+        <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start">
+          <nav aria-label="Configuration tabs">
+            <div className="lg:hidden">
+              <SelectInput
+                label="Section"
+                value={current.key}
+                onChange={(e) => navigate(`?tab=${e.target.value}`)}
+                options={TABS.map((t) => ({ value: t.key, label: t.label }))}
+              />
+            </div>
+            <ul className="hidden flex-col gap-0.5 lg:flex">
+              {TABS.map((tab) => {
+                const active = tab.key === current.key
+                return (
+                  <li key={tab.key}>
+                    <Link
+                      to={`?tab=${tab.key}`}
+                      aria-current={active ? 'page' : undefined}
+                      className={`flex h-10 items-center gap-2.5 rounded-lg px-3 text-base font-medium transition-colors duration-200 ease-out ${
+                        active ? 'bg-accent-soft font-semibold text-accent' : 'text-muted hover:bg-surface-2 hover:text-fg'
+                      }`}
+                    >
+                      {tab.icon}
+                      {tab.label}
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          </nav>
+          {/* key: switching tabs resets each tab's local state (search, open modals). */}
+          <div key={`${current.key}:${view ?? ''}`} className="min-w-0">
+            {current.render(view)}
+          </div>
+        </div>
       </div>
     </LookupsProvider>
   )

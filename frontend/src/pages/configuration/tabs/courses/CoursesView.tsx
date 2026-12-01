@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import type { BlockRow, CourseRow } from '@/shared/api'
 import { configApi, ApiError } from '@/shared/api'
 import { errorMessage, matches, useConfigList } from '@/shared/lib'
-import { Badge, Button, DataTable, FormModal, RowButton, SelectInput, TextInput, useToast } from '@/shared/ui'
+import { Button, buttonClassName, DataTable, FormModal, RowButton, SelectInput, TextInput, useToast } from '@/shared/ui'
 import { nameOf, useLookups } from '../../model/lookupsContext'
 import { applyAction, upsert } from '../../model/rows'
 import { useEditor } from '../../model/useEditor'
@@ -60,10 +60,10 @@ export function CoursesView() {
       addLabel="Add course"
       actions={
         <>
-          <Link to="?tab=courses&view=blocks" className="inline-flex h-10 items-center rounded-xl border border-line bg-surface px-3 text-sm font-medium text-fg hover:bg-surface-2">
+          <Link to="?tab=courses&view=blocks" className={buttonClassName('secondary')}>
             All blocks
           </Link>
-          <Button variant="ghost" onClick={() => setYearsOpen(true)}>
+          <Button variant="secondary" onClick={() => setYearsOpen(true)}>
             Program year levels
           </Button>
         </>
@@ -86,7 +86,7 @@ export function CoursesView() {
         columns={[
           { key: 'code', header: 'Code', render: (r) => <span className="font-semibold text-fg">{r.code}</span>, className: 'w-24' },
           { key: 'name', header: 'Course', render: (r) => r.name },
-          { key: 'program', header: 'Program', render: (r) => <Badge tone={programName(r.program_id) === 'TESDA' ? 'brand' : 'accent'}>{programName(r.program_id)}</Badge> },
+          { key: 'program', header: 'Program', render: (r) => programName(r.program_id) },
           { key: 'dept', header: 'Department', render: (r) => nameOf(departments, r.department_id, (d) => d.name), hideOnMobile: true },
           { key: 'blocks', header: 'Blocks', render: (r) => blocks.rows.filter((b) => b.course_id === r.id).length },
           { key: 'status', header: 'Status', render: (r) => <ActiveBadge active={r.is_active} /> },
@@ -203,8 +203,8 @@ function ProgramYearsModal({ open, onClose, onSaved }: { open: boolean; onClose:
   return (
     <FormModal open={open} title="Program year levels" description="Used to check year levels on blocks, TESDA batches and bulk upload." onClose={onClose} onSubmit={save} pending={pending}>
       {programs.map((p) => (
-        <fieldset key={p.id} className="rounded-xl border border-line p-4">
-          <legend className="px-1 text-sm font-semibold text-fg">{p.name}</legend>
+        <fieldset key={p.id} className="min-w-0 border-0 border-b border-line p-0 pb-4">
+          <legend className="mb-2 p-0 text-sm font-semibold text-fg">{p.name}</legend>
           <div className="grid grid-cols-2 gap-3">
             <TextInput
               label="Lowest year"
