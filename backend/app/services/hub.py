@@ -289,7 +289,7 @@ async def dashboard_summary(db: AsyncSession) -> DashboardSummaryDto:
         ),
         SetupCheck(
             key="faculties",
-            label="Complete teachers",
+            label="Complete faculties",
             ok=complete_teachers > 0,
             detail=(
                 f"{_plural(complete_teachers, 'ready teacher')}, {incomplete_teachers} incomplete"

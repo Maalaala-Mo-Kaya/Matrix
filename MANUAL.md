@@ -81,9 +81,9 @@ Messages you may see:
 
 The reset step is valid for 10 minutes. If it expires you will see "This reset link is no longer valid. Start again."; begin again from step 1. **Back to sign in** is available on steps 1 and 2.
 
-### Changing the security questions
+### Changing your password
 
-The app has no "change password while signed in" screen. To set a new password, use **Reset it** on the sign-in page. You can change the security questions, see [Security Questions](#610-security-questions).
+While signed in, go to **Configuration** > **Password & Security** and use the **Change password** card. See [Password & Security](#610-password--security). If you have forgotten your password, use **Reset it** on the sign-in page instead.
 
 ### Session expiry
 
@@ -170,7 +170,7 @@ The Dashboard shows the state of the workspace term.
   - For an archived term it says "This term is archived, so it can be viewed and exported but not changed." and offers **Open in Archives**.
   - With no term at all it says **Create the first academic term** and offers **Open Semester / Terms**.
 - **Schedule readiness.** A ring showing **N/8**. "Ready to generate" appears at 8/8. Otherwise it says "N missing before generating". Items marked "needs attention" do not block generation.
-- **Record counts.** Eight cards: **Teachers**, **Buildings**, **Subjects**, **Rooms**, **Programs** (SHS, College, TESDA), **Departments**, **Courses**, **Blocks**. Each shows the total and how many are active. Select a card to open its Configuration tab.
+- **Record counts.** Eight cards: **Faculties**, **Buildings**, **Subjects**, **Rooms**, **Programs** (SHS, College, TESDA), **Departments**, **Courses**, **Blocks**. Each shows the total and how many are active. Select a card to open its Configuration tab.
 - **Blocks per course.** A bar chart of sections per course, with **Manage** to open Courses.
 - **Setup checklist.** Eight items. Select one to open the tab that fixes it.
 
@@ -183,7 +183,7 @@ The Dashboard shows the state of the workspace term.
 | **Configured blocks** | At least one block with a headcount. A warning shows how many blocks have no headcount. |
 | **Active subjects** | At least one active subject. |
 | **Curriculum** | At least one curriculum row. A warning shows courses with blocks but no curriculum. |
-| **Complete teachers** | At least one active teacher with both department and employment type. A warning shows how many are incomplete. |
+| **Complete faculties** | At least one active teacher with both department and employment type. A warning shows how many are incomplete. |
 
 A red mark means missing, a yellow mark means ready but needs attention, a green mark means ready.
 
@@ -191,7 +191,7 @@ A red mark means missing, a yellow mark means ready but needs attention, a green
 
 ## 6. Configuration
 
-Configuration has ten tabs, in this order: **Semester / Terms**, **Buildings**, **Time Shifts**, **Employment Type**, **Department**, **Courses & Blocks**, **Subjects & Units**, **Faculties**, **Rooms**, **Security Questions**.
+Configuration has ten tabs, in this order: **Semester / Terms**, **Buildings**, **Time Shifts**, **Employment Types**, **Departments**, **Courses & Blocks**, **Subjects & Units**, **Faculties**, **Rooms**, **Password & Security**.
 
 How all tabs work:
 
@@ -270,7 +270,7 @@ Named hours a block can prefer, such as Morning or Evening. Select **Add shift**
 
 Buttons: **Edit**, **Delete**. A shift used by blocks cannot be deleted.
 
-### 6.4 Employment Type
+### 6.4 Employment Types
 
 Teaching-load limits (the panel title is "Employment Types"). Select **Add type**:
 
@@ -279,7 +279,7 @@ Teaching-load limits (the panel title is "Employment Types"). Select **Add type*
 
 Schedule generation never gives a teacher more than the maximum. The minimum is shown for reference; only the maximum is enforced. Buttons: **Edit**, **Delete**.
 
-### 6.5 Department
+### 6.5 Departments
 
 Departments own courses and teachers, and can hold room priority hours. Select **Add department**, type **Department name** (unique). The list shows **Courses**, **Teachers** and **Status**.
 
@@ -406,7 +406,22 @@ Open with **Priority rules** (or **Rules** on a room row). It reserves a room fo
 
 Select **Add rule**: **Room**, **Department**, **Days** (choose at least one; one rule is saved per day), start and end times. Rules of the same room cannot overlap on a day. A rule only reserves hours in a term that has a TESDA batch with dates; otherwise it is ignored. Buttons: **Edit**, **Delete** (rules are deleted, not deactivated).
 
-### 6.10 Security Questions
+### 6.10 Password & Security
+
+This tab has two cards: **Change password** and **Security Questions**.
+
+#### Change password
+
+![Change password](docs/manual/images/change-password.png)
+
+1. Type your **Current password**.
+2. Type a **New password**: at least 8 characters, with at least one letter and one number. The strength meter shows weak, fair or strong.
+3. Type it again in **Confirm new password**.
+4. Select **Change password**.
+
+Success message: "Password changed. Other sessions were signed out." You stay signed in here; every other browser or device is signed out. Other messages: "Incorrect password." (the current password is wrong; wrong tries count toward the same lockout as sign-in), "Choose a password different from the current one.", "Passwords do not match.", and "Too many attempts. Try again in N seconds."
+
+#### Security Questions
 
 ![Security Questions](docs/manual/images/config-security-questions.png)
 
@@ -423,12 +438,12 @@ Success message: "Security questions saved." Saving also resets any recovery loc
 Both bulk uploads work the same way:
 
 1. Choose the setup fields (if any), then select **Choose file**. Only `.csv` files up to 2 MB are accepted. The first row must be the header; columns are matched by name. Select **Template** for an example.
-2. The rows appear in a **staging table**. Nothing is saved yet. Every cell can be edited. The system checks the rows as you edit and shows badges on each: **Clean / Verified**, or flags with a reason. Counters show "N rows" and "N need attention" or "All rows ready". If you leave and return, "Resumed unsaved batch" restores your rows from this browser.
+2. The rows appear in a **staging table**. Nothing is saved yet. Every cell can be edited. The system checks the rows as you edit and shows badges on each: **Clean / Verified**, or flags with a reason. Counters show "N rows" and "N need attention" or "All rows ready". If you leave and return, a notice says "You have an unsaved batch of N rows from your last visit. Save it, or discard it to start over." with a **Discard** button. The rows are kept in this browser only.
 3. For each flagged row, edit the cell, select **Delete row**, or select **Mark reviewed** (**Undo reviewed**). For a curriculum row that matches an existing subject you may select **Use existing**. The system never changes a row for you.
 4. **Confirm & Save** unlocks when every flagged row is edited, deleted or marked reviewed. A dialog says "Save N rows?" with **Save all**. All rows are saved together; if anything fails, nothing is saved.
 5. **Cancel upload** asks **Cancel this upload?**. **Discard rows** throws away the staged rows; nothing has been saved.
 
-Upload errors: "Choose a .csv file (E2.1). Save the spreadsheet as CSV first.", "The file is larger than 2 MB (E2.1).", "The file has no data rows. Check that it is a CSV with a header row.", "No known columns found. Expected: ...".
+Upload errors: "Choose a .csv file. Save the spreadsheet as CSV first.", "The file is larger than 2 MB.", "The file has no data rows. Check that it is a CSV with a header row.", "No known columns found. Expected: ...".
 
 ---
 
@@ -451,7 +466,7 @@ Below it, a problems card shows either **Conflict-free** ("Every class was place
 
 ### If setup data is missing
 
-Generation stops with **Generation halted: setup data is missing (E3.1)** and "Nothing was changed". Each missing item links to the tab that fixes it. Select **Yes, open [item]** to go to the first one, or **Not now**.
+Generation stops with **Generation halted: setup data is missing** and "Nothing was changed". Each missing item links to the tab that fixes it. Select **Yes, open [item]** to go to the first one, or **Not now**.
 
 ---
 
@@ -478,7 +493,7 @@ A schedule is **Draft** until you select **Finalize**. Finalized means the sched
 | **Subject Not Offered** | The subject is not taught in this semester type. |
 | **Faculty Departure** | A teacher left; the class was vacated. |
 
-Each reason shows a hint: "Auto-Fill can fill it", "Resolve by hand or re-generate", or "Fix the setup data, then re-generate" (with a **Fix setup** link).
+Each reason shows a hint: "Auto-Fill can fill it", "Resolve by hand or re-generate", or "Fix the setup data, then re-generate" (with a **Fix in ...** link that opens the tab to fix: **Fix in Rooms**, **Fix in Faculties**, **Fix in Courses & Blocks** or **Fix in Subjects**).
 
 ### Buttons
 
@@ -512,7 +527,7 @@ The **Master Schedule** panel appears on Generate Schedule (and as **Schedule gr
 
 - **Master Room-by-Room CSV** (the whole term), and **Block CSV**, **Teacher CSV** or **Room CSV** for the selected item. Block, teacher and room lists also have a **CSV** button per row in Configuration.
 - Files are named by kind and term, for example `Master_Room_Schedule_...csv`, and carry the term stamp.
-- Success: "CSV export complete: [file name]". If nothing matches: "No generated schedule found for this selection (E5.1)." If the browser cannot save: "The file could not be saved (E5.2)."
+- Success: "CSV export complete: [file name]". If nothing matches: "No generated schedule found for this selection." If the browser cannot save: "The file could not be saved."
 
 ---
 
@@ -523,11 +538,11 @@ The **Master Schedule** panel appears on Generate Schedule (and as **Schedule gr
 **Archives** is for browsing past terms and exporting.
 
 - The top card shows the workspace term and whether its schedule is finalized.
-- **Export a schedule**: choose **Export scope** (**Master Schedule**, **Room**, **Teacher** or **Block**), pick the item, then **Preview**. The preview is read-only. Select **Download CSV**. Closing a preview before exporting returns you to the Dashboard. If writing the file fails, "The file could not be written (E5.2)" appears with **Retry**.
+- **Export a schedule**: choose **Export scope** (**Master Schedule**, **Room**, **Teacher** or **Block**), pick the item, then **Preview**. The preview is read-only. Select **Download CSV**. Closing a preview before exporting returns you to the Dashboard. If writing the file fails, "The file could not be written" appears with **Retry**.
 - **Terms** lists every term with its schedule size, status (**Finalized**, "N open problems", Draft) and a **View** button.
 - **View** makes that term the workspace term, as the top-bar selector does. If the term is newer than the current one, you are asked **Switch to a newer term?** and older terms are archived on **Switch and archive**.
 - Archived terms are **read-only**.
-- A term with no schedule says "No generated schedule found for [term] (E5.1). Pick another term below."
+- A term with no schedule says "No generated schedule found for [term]. Pick another term below."
 
 ---
 
@@ -561,10 +576,10 @@ While a batch's dates are pending, regular classes may borrow TESDA rooms. Room 
 | **Cannot delete: it is used by ...** | Something refers to it. Deactivate it instead (if the list offers it). |
 | **This term already has a generated schedule, so it can no longer be edited.** | Create a new term instead. |
 | **Archived terms are read-only.** | Switch to the active term in the top bar to make changes. |
-| **Generation halted: setup data is missing (E3.1)** | Complete the listed items in Configuration, then generate again. |
-| **No generated schedule found ... (E5.1)** | Generate the schedule first, or pick a term that has one. |
-| **The file could not be written/saved (E5.2)** | Close the file if open in a spreadsheet, check the download folder, retry. |
-| **Choose a .csv file (E2.1)** / file too large | Save as CSV, 2 MB at most. |
+| **Generation halted: setup data is missing** | Complete the listed items in Configuration, then generate again. |
+| **No generated schedule found ...** | Generate the schedule first, or pick a term that has one. |
+| **The file could not be written/saved** | Close the file if open in a spreadsheet, check the download folder, retry. |
+| **Choose a .csv file** / file too large | Save as CSV, 2 MB at most. |
 | **Use letters and digits only, starting with a letter.** | A code contains other characters; retype it. |
 | **No qualified teacher is free ...** (Auto-Fill) | Resolve those by hand, add teacher skills, or Re-Generate. |
 | **Terms failed to load · Retry** / **Try again** | The server could not be reached. Check that `run.bat` is running. |
