@@ -125,9 +125,22 @@ export function BulkUploadPanel(props: BulkUploadPanelProps) {
         </div>
       ) : (
         <>
+          {staging.resumed && (
+            <div
+              role="status"
+              className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent-soft px-4 py-3 text-sm text-fg"
+            >
+              <p>
+                You have an unsaved batch of {staging.inputs.length} {staging.inputs.length === 1 ? 'row' : 'rows'} from your last visit.
+                Save it, or discard it to start over.
+              </p>
+              <Button variant="ghost" onClick={() => setConfirmCancel(true)}>
+                Discard
+              </Button>
+            </div>
+          )}
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 text-sm">
-              {staging.resumed && <Badge tone="accent">Resumed unsaved batch</Badge>}
               <Badge tone="neutral">{staging.inputs.length} rows</Badge>
               {staging.flaggedCount > 0 ? (
                 <Badge tone="warn">{staging.flaggedCount} need attention</Badge>
