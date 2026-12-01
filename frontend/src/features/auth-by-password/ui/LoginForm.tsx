@@ -44,7 +44,7 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-8">
+    <form onSubmit={handleSubmit} noValidate className="space-y-6">
       <PasswordInput
         ref={inputRef}
         label="Password"
@@ -54,7 +54,7 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
         onChange={(event) => setPassword(event.target.value)}
         error={error}
       />
-      <Button type="submit" fullWidth loading={submitting}>
+      <Button type="submit" size="lg" fullWidth loading={submitting}>
         Sign in
       </Button>
     </form>
