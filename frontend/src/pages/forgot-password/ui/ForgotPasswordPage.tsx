@@ -41,7 +41,7 @@ export function ForgotPasswordPage() {
           <p role="status" className="text-center text-fg">
             Password reset. You can now sign in with your new password.
           </p>
-          <Link to="/login" className={buttonClassName('primary', true)}>
+          <Link to="/login" className={buttonClassName('primary', true, 'lg')}>
             Back to sign in
           </Link>
         </div>

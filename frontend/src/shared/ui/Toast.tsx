@@ -38,17 +38,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={t.id}
             role={t.tone === 'error' ? 'alert' : 'status'}
-            className="pointer-events-auto flex items-start gap-3 rounded-xl border border-line bg-surface p-3.5 text-sm text-fg shadow-xl"
+            className="pointer-events-auto flex items-start gap-3 rounded-xl bg-ink p-3.5 text-base text-white shadow-card"
           >
             <span
               className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${
-                t.tone === 'success' ? 'bg-ok-soft text-ok' : t.tone === 'error' ? 'bg-brand-red-soft text-danger' : 'bg-accent-soft text-accent'
+                t.tone === 'success' ? 'bg-ok text-white' : t.tone === 'error' ? 'bg-danger text-white' : 'bg-accent-on-ink text-ink'
               }`}
             >
               {t.tone === 'error' ? <AlertTriangleIcon width={14} height={14} /> : <CheckIcon width={14} height={14} />}
             </span>
             <p className="min-w-0 flex-1 pt-0.5">{t.message}</p>
-            <IconButton label="Dismiss" size="sm" icon={<XIcon width={16} height={16} />} onClick={() => dismiss(t.id)} />
+            <span className="text-white/70 [&_button]:text-inherit [&_button:hover]:bg-ink-2"><IconButton label="Dismiss" size="sm" icon={<XIcon width={16} height={16} />} onClick={() => dismiss(t.id)} /></span>
           </div>
         ))}
       </div>

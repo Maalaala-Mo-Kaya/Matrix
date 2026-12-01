@@ -1,25 +1,29 @@
 import type { HTMLAttributes, ReactNode } from 'react'
 
-/** White (Night: raised navy) panel with the app's radius and soft shadow. */
-export function Card({ className = '', ...rest }: HTMLAttributes<HTMLElement>) {
-  return <section className={`rounded-2xl border border-line bg-surface shadow-card ${className}`} {...rest} />
+/**
+ * A white surface: 1 px line, radius 12, no shadow. One level only: never nest a Section in a Section.
+ * `Card` is the old name and stays exported as an alias.
+ */
+export function Section({ className = '', ...rest }: HTMLAttributes<HTMLElement>) {
+  return <section className={`rounded-xl border border-line bg-surface ${className}`} {...rest} />
 }
+export const Card = Section
 
-interface CardHeaderProps {
+interface SectionHeaderProps {
   title: ReactNode
-  /** Short line under the title. */
+  /** One muted line under the title. */
   description?: ReactNode
-  /** Right-aligned controls (a link, a filter). */
+  /** Right-aligned controls (a link, a filter, a button). */
   action?: ReactNode
-  /** id for aria-labelledby on the Card. */
+  /** id for aria-labelledby on the Section. */
   titleId?: string
 }
 
-export function CardHeader({ title, description, action, titleId }: CardHeaderProps) {
+export function SectionHeader({ title, description, action, titleId }: SectionHeaderProps) {
   return (
-    <div className="flex items-start justify-between gap-4">
+    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
       <div className="min-w-0">
-        <h2 id={titleId} className="text-base font-semibold text-fg">
+        <h2 id={titleId} className="text-lg font-bold text-fg">
           {title}
         </h2>
         {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
@@ -28,6 +32,7 @@ export function CardHeader({ title, description, action, titleId }: CardHeaderPr
     </div>
   )
 }
+export const CardHeader = SectionHeader
 
 /** Grey placeholder block shown while data loads. */
 export function Skeleton({ className = '' }: { className?: string }) {

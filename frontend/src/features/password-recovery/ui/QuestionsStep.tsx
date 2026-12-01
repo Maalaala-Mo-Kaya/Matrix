@@ -107,7 +107,7 @@ export function QuestionsStep({ onVerified }: { onVerified: (resetToken: string)
           error={fieldErrors[question.id]}
         />
       ))}
-      <Button type="submit" fullWidth loading={submitting}>
+      <Button type="submit" size="lg" fullWidth loading={submitting}>
         Continue
       </Button>
     </form>

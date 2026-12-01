@@ -60,7 +60,7 @@ export function NewPasswordStep({ resetToken, onDone }: NewPasswordStepProps) {
         onChange={(event) => setConfirmation(event.target.value)}
         error={confirmError}
       />
-      <Button type="submit" fullWidth loading={submitting}>
+      <Button type="submit" size="lg" fullWidth loading={submitting}>
         Reset password
       </Button>
     </form>

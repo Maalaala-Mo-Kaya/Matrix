@@ -26,27 +26,27 @@ export function Modal({ open, title, description, onClose, children, footer, siz
       {/* Dialog level (50), under Toast (60). A second dialog opened from the first portals later into
           <body> at the same level, so it paints above. */}
       <Dialog.Portal z="dialog">
-        <Dialog.Overlay bg="rgba(0, 0, 0, 0.5)" />
+        <Dialog.Overlay bg="rgba(11, 26, 63, 0.5)" />
         <Dialog.Content
           bg="background"
           color="color"
           borderWidth={1}
           borderColor="borderColor"
-          rounded={16}
+          rounded={12}
           p={0}
           width={`min(${WIDTH_REM[size]}rem, calc(100vw - 2rem))`}
           maxH="calc(100dvh - 2rem)"
           overflow="hidden"
           flexDirection="column"
-          boxShadow="0 20px 25px -5px rgb(0 0 0 / 0.2)"
+          boxShadow="0 8px 28px rgba(11, 26, 63, 0.16)"
         >
       <header className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
         <div className="min-w-0">
-          <Dialog.Title render="h2" m={0} fontSize={18} fontWeight="600" color="color">
+          <Dialog.Title render="h2" m={0} fontSize={18} fontWeight="700" color="color" style={{ fontFamily: 'var(--font-display)' }}>
             {title}
           </Dialog.Title>
           {description && (
-            <Dialog.Description render="p" m={0} mt={2} fontSize={14} color="var(--muted)">
+            <Dialog.Description render="p" m={0} mt={2} fontSize={15} color="var(--muted)">
               {description}
             </Dialog.Description>
           )}
@@ -85,7 +85,7 @@ export function FormModal({ onSubmit, submitLabel = 'Save', pending = false, err
       footer={
         <>
           {secondary && <div className="mr-auto flex gap-2">{secondary}</div>}
-          <Button variant="ghost" onClick={modal.onClose} disabled={pending}>
+          <Button variant="secondary" onClick={modal.onClose} disabled={pending}>
             Cancel
           </Button>
           <Button type="submit" form={formId} size="md" loading={pending}>
@@ -96,7 +96,7 @@ export function FormModal({ onSubmit, submitLabel = 'Save', pending = false, err
     >
       <form id={formId} onSubmit={handle} noValidate className="space-y-4">
         {error && (
-          <p role="alert" className="rounded-xl bg-brand-red-soft px-4 py-3 text-sm text-danger">
+          <p role="alert" className="rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">
             {error}
           </p>
         )}

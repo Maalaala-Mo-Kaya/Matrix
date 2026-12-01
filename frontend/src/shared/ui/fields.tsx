@@ -3,7 +3,7 @@ import { Checkbox as TamaguiCheckbox, Label, Paragraph, Text, ToggleGroup, XStac
 import { CheckIcon } from './icons'
 
 export const INPUT_CLASS =
-  'h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-sm text-fg placeholder:text-muted transition focus:border-accent focus:outline-none focus:ring-3 focus:ring-focus disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted aria-invalid:border-danger'
+  'h-10 w-full rounded-lg border border-line bg-surface px-3 text-base text-fg placeholder:text-muted transition-colors duration-200 ease-out focus:border-accent focus:outline-2 focus:outline-offset-0 focus:outline-accent disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted aria-invalid:border-danger'
 
 interface FieldProps {
   label: ReactNode
@@ -32,12 +32,12 @@ export function Field({ label, hint, error, required, className = '', children }
       </label>
       {children({ id, describedBy: error || hint ? messageId : undefined, invalid: Boolean(error) })}
       {error ? (
-        <p id={messageId} role="alert" className="mt-1.5 text-xs font-medium text-danger">
+        <p id={messageId} role="alert" className="mt-1.5 text-sm text-danger">
           {error}
         </p>
       ) : (
         hint && (
-          <p id={messageId} className="mt-1.5 text-xs text-muted">
+          <p id={messageId} className="mt-1.5 text-sm text-muted">
             {hint}
           </p>
         )
@@ -151,11 +151,11 @@ export function Checkbox({ label, description, className, checked = false, onCha
           </TamaguiCheckbox.Indicator>
         </TamaguiCheckbox>
         <YStack flex={1}>
-          <Label htmlFor={inputId} cursor={disabled ? 'not-allowed' : 'pointer'} fontSize={14} fontWeight="500" color="var(--fg)" lineHeight={20}>
+          <Label htmlFor={inputId} cursor={disabled ? 'not-allowed' : 'pointer'} fontSize={15} fontWeight="500" color="var(--fg)" lineHeight={22}>
             {label}
           </Label>
           {description && (
-            <Paragraph id={descId} fontSize={12} lineHeight={16} color="var(--muted)">
+            <Paragraph id={descId} fontSize={13} lineHeight={18} color="var(--muted)">
               {description}
             </Paragraph>
           )}
@@ -194,17 +194,17 @@ export function CheckboxGroup({ legend, options, value, onChange, error, hint, d
         ))}
       </div>
       {error ? (
-        <p role="alert" className="mt-1.5 text-xs font-medium text-danger">
+        <p role="alert" className="mt-1.5 text-sm text-danger">
           {error}
         </p>
       ) : (
-        hint && <p className="mt-1.5 text-xs text-muted">{hint}</p>
+        hint && <p className="mt-1.5 text-sm text-muted">{hint}</p>
       )}
     </fieldset>
   )
 }
 
-/** Two-option or three-option segmented choice (for example "Named shift / Custom times"). */
+/** Segmented control: a connected track on --surface-2 with a white active segment. Use it for view or mode switches. */
 export function SegmentedChoice<T extends string>({
   legend,
   options,
@@ -233,12 +233,10 @@ export function SegmentedChoice<T extends string>({
         }}
         flexWrap="wrap"
         self="flex-start"
-        p={4}
-        gap={4}
-        borderWidth={1}
-        borderColor="var(--line)"
+        p={3}
+        gap={2}
         bg="var(--surface-2)"
-        rounded={12}
+        rounded={10}
       >
         {options.map((o) => {
           const selected = value === o.value
@@ -249,13 +247,14 @@ export function SegmentedChoice<T extends string>({
               cursor="pointer"
               items="center"
               justify="center"
-              minH={44}
+              minH={36}
               px={14}
               rounded={8}
               borderWidth={0}
-              bg={selected ? 'var(--accent)' : 'transparent'}
+              bg={selected ? 'var(--surface)' : 'transparent'}
+              boxShadow={selected ? '0 1px 2px rgba(11, 26, 63, 0.14)' : 'none'}
             >
-              <Text fontSize={14} fontWeight="500" color={selected ? '#fff' : 'var(--muted)'}>
+              <Text fontSize={15} fontWeight="600" color={selected ? 'var(--fg)' : 'var(--muted)'}>
                 {o.label}
               </Text>
             </ToggleGroup.Item>
