@@ -2,7 +2,7 @@ import { defaultConfig } from '@tamagui/config/v5'
 import { createFont, createTamagui } from 'tamagui'
 
 // Font sizes and line heights shared by both families (px).
-const SIZES = { 1: 12, 2: 13, 3: 14, 4: 16, 5: 18, 6: 20, 7: 24, 8: 30 } as const
+const SIZES = { 1: 12, 2: 13, 3: 14, 4: 15, 5: 18, 6: 20, 7: 28, 8: 32 } as const
 const LINE = { 1: 16, 2: 18, 3: 20, 4: 24, 5: 26, 6: 28, 7: 32, 8: 38 } as const
 
 // Same stacks as --font-sans / --font-display in app/styles/index.css.
@@ -59,7 +59,7 @@ const light = {
   'border-color-press': 'var(--line)',
   'border-color-focus': 'var(--focus)',
   'outline-color': 'var(--focus)',
-  'shadow-color': 'rgba(10, 16, 32, 0.15)',
+  'shadow-color': 'rgba(11, 26, 63, 0.16)',
 }
 
 const baseTokens = defaultConfig.tokens
@@ -75,9 +75,9 @@ export const config = createTamagui({
   },
   tokens: {
     ...baseTokens,
-    // Match Tailwind's rounded-lg / xl / 2xl (0.5 / 0.75 / 1 rem).
+    // 8 px controls (lg), 12 px surfaces (xl); matches --radius-control / --radius-surface.
     radius: { ...baseTokens.radius, lg: 8, xl: 12, '2xl': 16 },
-    // Stacking order, matching the app: sidebar drawer (z-40) < dialog < toast (z-60).
+    // Stacking order, matching the app: menu drawer (z-40) < dialog < toast (z-60).
     // 1 and 10 are used inside Tamagui's own components; as tokens they no longer warn.
     zIndex: { 0: 0, 1: 1, 10: 10, drawer: 40, dialog: 50, toast: 60 },
   },

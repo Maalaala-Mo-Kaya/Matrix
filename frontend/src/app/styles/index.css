@@ -10,26 +10,39 @@
  * Light only. Text pairs meet WCAG AA.
  */
 :root {
-  --bg: #f3f5fa;
+  /* Timetable board: ink masthead around a bright white working surface. */
+  --ink: #0b1a3f;
+  --ink-2: #132a5e;
+  --bg: #f4f6fb;
   --surface: #ffffff;
-  --surface-2: #f6f8fc;
-  --fg: #16213e;
-  --muted: #5d6882;
-  --line: #e1e6f0;
+  --surface-2: #eef2f9;
+  --fg: #0f1b3d;
+  --muted: #55607a;
+  --line: #dde3ee;
   --accent: #1d3fa3;
-  /* Button fill and active nav: equals --accent by day. */
   --accent-fg: #ffffff;
-  /* Tinted backgrounds: icon chips, selected rows, chart tracks. */
-  --accent-soft: #e7ecfa;
+  --accent-soft: #e6ecfb;
+  --accent-on-ink: #8fb0ff;
+  /* Logo mark and destructive actions only. */
   --brand-red: #d3263b;
   --brand-red-soft: #fde8eb;
   --focus: color-mix(in srgb, var(--accent) 40%, transparent);
   --danger: #c81e1e;
+  --danger-soft: #fde8eb;
   --warn: #b45309;
   --warn-soft: #fdf3e3;
   --ok: #047857;
   --ok-soft: #e3f6ee;
-  --shadow: 0 1px 2px rgb(22 33 62 / 0.04), 0 4px 16px rgb(22 33 62 / 0.04);
+  /* Dialogs and menus only; surfaces carry no shadow. */
+  --shadow: 0 8px 28px rgb(11 26 63 / 0.16);
+  /* Type scale: three body steps plus one for dashboard figures. */
+  --text-sm: 0.8125rem;
+  --text-body: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-figure: 1.75rem;
+  --radius-control: 8px;
+  --radius-surface: 12px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
@@ -42,6 +55,10 @@
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-on-ink: var(--accent-on-ink);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-danger-soft: var(--danger-soft);
   --color-brand-red: var(--brand-red);
   --color-brand-red-soft: var(--brand-red-soft);
   --color-focus: var(--focus);
@@ -51,12 +68,28 @@
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
   --shadow-card: var(--shadow);
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.6rem;
+  --text-figure: 1.75rem;
+  --text-figure--line-height: 2rem;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --font-sans: 'Funnel Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'Funnel Display Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 body {
   margin: 0;
+  font-size: var(--text-body);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-sans);
@@ -67,6 +100,9 @@ body {
   h1,
   h2 {
     font-family: var(--font-display);
+  }
+  h1 {
+    letter-spacing: -0.02em;
   }
 }
 
@@ -80,11 +116,24 @@ dialog::backdrop {
   background: rgb(10 16 32 / 0.5);
 }
 
+/* Login board: blocks fade in once, staggered; at rest they are fully drawn. */
+@keyframes board-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.board-block {
+  animation: board-in 400ms var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * 15ms + 100ms);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
   }
 }
