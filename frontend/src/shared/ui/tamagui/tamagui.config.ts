@@ -44,6 +44,22 @@ const light = {
   brand: 'var(--accent)',
   brandRed: 'var(--brand-red)',
   dangerColor: 'var(--danger)',
+  // Tamagui 3's own components (Button, Checkbox, Input, Accordion) style
+  // themselves with kebab-case theme names in their string-form styles, for
+  // example "background hover:background-hover" and "focus-visible:outline-color".
+  // Without these keys those lookups fail (dev warning "unknown color …") and
+  // the hover/press/focus colours fall back. None of these clash with the
+  // app's own variables (which are --color-*, --surface, --line, ...).
+  'background-hover': 'var(--surface-2)',
+  'background-press': 'var(--surface-2)',
+  'background-focus': 'var(--surface)',
+  'color-press': 'var(--fg)',
+  'border-color': 'var(--line)',
+  'border-color-hover': 'var(--line)',
+  'border-color-press': 'var(--line)',
+  'border-color-focus': 'var(--focus)',
+  'outline-color': 'var(--focus)',
+  'shadow-color': 'rgba(10, 16, 32, 0.15)',
 }
 
 const baseTokens = defaultConfig.tokens
@@ -62,7 +78,8 @@ export const config = createTamagui({
     // Match Tailwind's rounded-lg / xl / 2xl (0.5 / 0.75 / 1 rem).
     radius: { ...baseTokens.radius, lg: 8, xl: 12, '2xl': 16 },
     // Stacking order, matching the app: sidebar drawer (z-40) < dialog < toast (z-60).
-    zIndex: { 0: 0, drawer: 40, dialog: 50, toast: 60 },
+    // 1 and 10 are used inside Tamagui's own components; as tokens they no longer warn.
+    zIndex: { 0: 0, 1: 1, 10: 10, drawer: 40, dialog: 50, toast: 60 },
   },
   fonts: { body: bodyFont, heading: headingFont },
   themes: { light },
