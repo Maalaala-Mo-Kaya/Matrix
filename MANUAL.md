@@ -29,7 +29,7 @@ There is one administrator account. Everything you do applies to the **workspace
 ### The usual workflow for a semester
 
 1. **Set up Configuration.** Add the term, then make sure buildings, rooms, departments, courses, blocks, subjects (with curriculum), and teachers are complete.
-2. **Check the Dashboard.** The readiness ring should show **8/8** ("Ready to generate").
+2. **Check the Dashboard.** Schedule readiness should show **8 of 8 ready** ("Ready to generate").
 3. **Generate.** Open **Generate Schedule** and choose **Generate Master Schedule**.
 4. **Review and resolve problems.** Open **Problem Reports**. Use **Auto-Fill Unassigned Slots**, **Resolve** by hand, or **Re-Generate**.
 5. **Finalize.** Choose **Finalize** when you are satisfied.
@@ -83,7 +83,7 @@ The reset step is valid for 10 minutes. If it expires you will see "This reset l
 
 ### Changing your password
 
-While signed in, go to **Configuration** > **Password & Security** and use the **Change password** card. See [Password & Security](#610-password--security). If you have forgotten your password, use **Reset it** on the sign-in page instead.
+While signed in, go to **Configuration** > **Password & Security** and use the **Change password** section. See [Password & Security](#610-password--security). If you have forgotten your password, use **Reset it** on the sign-in page instead.
 
 ### Session expiry
 
@@ -91,7 +91,7 @@ Your sign-in lasts 12 hours. If it ends while you work (or you open a page after
 
 ### Log out
 
-Select **Log out** at the bottom of the sidebar (on a phone, open the menu first). You return to the sign-in page.
+Select the account button (the **A** at the top right), then **Log out**. On a phone, open the menu first; **Log out** is at the bottom. You return to the sign-in page.
 
 ---
 
@@ -99,9 +99,11 @@ Select **Log out** at the bottom of the sidebar (on a phone, open the menu first
 
 ![Dashboard with the term selector open](docs/manual/images/dashboard-term-selector.png)
 
-### Sidebar sections
+### Top bar
 
-The sidebar (headed **Menu**) has five sections:
+The dark blue bar at the top of every page holds, from left to right: the **Sched Matrix** logo, the five sections, the **workspace term** selector, and the account button (**A**). The section you are on is underlined.
+
+The five sections:
 
 | Section | What it is for |
 |---|---|
@@ -111,11 +113,11 @@ The sidebar (headed **Menu**) has five sections:
 | **Problem Reports** | Conflicts, vacated slots and manual fixes |
 | **Archives** | Past terms and CSV exports |
 
-At the bottom, a **Workspace term** card shows the term (for example "AY 2026-2027, 1st Semester") and its status, followed by **Log out**.
+The account button opens a small menu: **Administrator · Scheduling office**, **Password & Security** (opens that Configuration tab) and **Log out**. Press Escape to close it.
 
-### Top bar
+Below the bar, each page starts with its title, one line of description and its main buttons on the right.
 
-The top bar shows the current page title and a short description, the **workspace term** selector, and the account label **Administrator, Scheduling office**.
+When the workspace term is archived, a yellow strip under the bar says "You are viewing an archived term. It is read-only." Select **Switch to the current term** to go back to the newest term.
 
 ### The workspace term selector
 
@@ -133,7 +135,7 @@ The selector button shows the term every page is working on. Select it to see th
 
 ![Mobile menu](docs/manual/images/mobile-menu.png)
 
-On a narrow screen the sidebar is hidden. Select the **Open menu** button at the top left. Select **Close menu**, choose a page, or press Escape to close it. On phones the term selector appears on its own row below the title.
+On a screen narrower than a laptop, the sections are hidden. Select the **Open menu** button at the top right. The menu lists the sections, and at the bottom the term selector and **Log out**. Select **Close menu**, choose a page, or press Escape to close it.
 
 ### Search, filters and pages
 
@@ -164,15 +166,16 @@ Before something that cannot be easily undone, a dialog asks you to confirm. Rea
 
 The Dashboard shows the state of the workspace term.
 
-- **Term overview card.** Shows "AY ... · semester", its status, and the next step:
+The page title is the workspace term ("AY 2026-2027 · 1st Semester").
+
+- **Term overview.** Shows the term's status, its schedule (scheduled slots and open problems) and setup, then the next step:
   - With no schedule: **Generate schedule**. With a schedule: **View schedule**, plus **Review N problems** if any are open.
   - **Configuration** opens the setup. If items are missing it says "N setup items are missing".
   - For an archived term it says "This term is archived, so it can be viewed and exported but not changed." and offers **Open in Archives**.
   - With no term at all it says **Create the first academic term** and offers **Open Semester / Terms**.
-- **Schedule readiness.** A ring showing **N/8**. "Ready to generate" appears at 8/8. Otherwise it says "N missing before generating". Items marked "needs attention" do not block generation.
-- **Record counts.** Eight cards: **Faculties**, **Buildings**, **Subjects**, **Rooms**, **Programs** (SHS, College, TESDA), **Departments**, **Courses**, **Blocks**. Each shows the total and how many are active. Select a card to open its Configuration tab.
-- **Blocks per course.** A bar chart of sections per course, with **Manage** to open Courses.
-- **Setup checklist.** Eight items. Select one to open the tab that fixes it.
+- **Schedule readiness.** A line reading **N of 8 ready** above an eight-part bar. "Ready to generate" appears at 8 of 8. Otherwise it says "N missing before generating". Items marked "needs attention" do not block generation. Under the bar, the **Setup checklist** lists the eight items in two columns. Select one to open the tab that fixes it.
+- **Record counts.** Eight figures: **Faculties**, **Buildings**, **Subjects**, **Rooms**, **Programs** (SHS, College, TESDA), **Departments**, **Courses**, **Blocks**. Each shows the total and how many are active. Select a figure to open its Configuration tab.
+- **Blocks per course.** A horizontal bar for each course showing its number of sections, with **Manage** to open Courses.
 
 | Checklist item | What it needs |
 |---|---|
@@ -185,13 +188,13 @@ The Dashboard shows the state of the workspace term.
 | **Curriculum** | At least one curriculum row. A warning shows courses with blocks but no curriculum. |
 | **Complete faculties** | At least one active teacher with both department and employment type. A warning shows how many are incomplete. |
 
-A red mark means missing, a yellow mark means ready but needs attention, a green mark means ready.
+A red mark means missing, a yellow mark means ready but needs attention, a green check means ready.
 
 ---
 
 ## 6. Configuration
 
-Configuration has ten tabs, in this order: **Semester / Terms**, **Buildings**, **Time Shifts**, **Employment Types**, **Departments**, **Courses & Blocks**, **Subjects & Units**, **Faculties**, **Rooms**, **Password & Security**.
+Configuration has ten tabs, listed down the left side of the page (on a phone, choose one from the **Section** dropdown), in this order: **Semester / Terms**, **Buildings**, **Time Shifts**, **Employment Types**, **Departments**, **Courses & Blocks**, **Subjects & Units**, **Faculties**, **Rooms**, **Password & Security**.
 
 How all tabs work:
 
@@ -215,7 +218,7 @@ Select **Save**. A term is unique by academic year plus semester type ("A term w
 
 **Edit:** a term can be edited only until it has a generated schedule ("This term already has a generated schedule, so it can no longer be edited.").
 
-**Table columns:** **Academic year**, **Semester**, **Status** (Active, Archived, and a **Workspace** badge for the one in use).
+**Table columns:** **Academic year**, **Semester**, **Status** (Active, Archived, and a **Workspace** mark for the one in use).
 
 **Row buttons:**
 
@@ -408,7 +411,7 @@ Select **Add rule**: **Room**, **Department**, **Days** (choose at least one; on
 
 ### 6.10 Password & Security
 
-This tab has two cards: **Change password** and **Security Questions**.
+This tab has two sections: **Change password** and **Security Questions**.
 
 #### Change password
 
@@ -462,7 +465,7 @@ Open **Generate Schedule**. It works on the workspace term.
 
 When the run finishes: "Generation complete: N classes placed in N slots." followed by "N locked slots kept." (if any) and either "N problems logged for Problem Reports." or "No problems were logged."
 
-Below it, a problems card shows either **Conflict-free** ("Every class was placed. The schedule is ready for CSV download or archiving.") or "N open problems" with a count per reason and **Review in Problem Reports**.
+Below it, a problems section shows either **Conflict-free** ("Every class was placed. The schedule is ready for CSV download or archiving.") or "N open problems" with a count per reason and **Review in Problem Reports**.
 
 ### If setup data is missing
 
@@ -474,7 +477,7 @@ Generation stops with **Generation halted: setup data is missing** and "Nothing 
 
 ![Problem Reports](docs/manual/images/problems.png)
 
-Open **Problem Reports** after generating. The header shows the term, a **Draft** or **Finalized** badge, "N open problems · N slots without a teacher", and the buttons below. If the term has no schedule, the page says "No schedule to report on" and offers **Go to Generate Schedule**.
+Open **Problem Reports** after generating. The header shows the term, **Draft** or **Finalized**, "N open problems · N slots without a teacher", and the buttons on the right. If the term has no schedule, the page says "No schedule to report on" and offers **Go to Generate Schedule**.
 
 ### Draft and Finalized
 
@@ -520,7 +523,7 @@ In an archived term the report is read-only.
 
 The **Master Schedule** panel appears on Generate Schedule (and as **Schedule grid** on Problem Reports).
 
-- Choose **View**: **By block**, **By teacher**, **By room** or **All classes**. Then pick the block, teacher or room in the dropdown. A weekly grid (Mon to Sat) is shown. Cards show the other details (room and teacher for a block, and so on). A legend explains the colours. Merged classes show "Merged with ...". Borrowed rooms show their standby room. Vacated slots appear under "Unassigned (vacated)".
+- Choose **View**: **By block**, **By teacher**, **By room** or **All classes**. Then pick the block, teacher or room in the dropdown. A weekly grid is shown, days across and times down. Each class is a coloured block showing its code and the other details (room and teacher for a block, and so on). Colours group classes by course; red marks a class with no teacher, as the note under the grid says. On a phone, swipe the grid sideways to see the later days. Merged classes show "Merged with ...". Borrowed rooms show their standby room. Vacated slots appear under "Unassigned (vacated)".
 - **All classes** shows a searchable list (**Search classes**) with **Day**, **Time**, **Subject**, **Block**, **Room**, **Teacher** and **Status** (**Manual override** or Auto).
 
 ### CSV downloads
@@ -537,7 +540,8 @@ The **Master Schedule** panel appears on Generate Schedule (and as **Schedule gr
 
 **Archives** is for browsing past terms and exporting.
 
-- The top card shows the workspace term and whether its schedule is finalized.
+- The page header shows the workspace term, its status and its schedule size.
+- **Terms** comes first (see below), then **Export a schedule**.
 - **Export a schedule**: choose **Export scope** (**Master Schedule**, **Room**, **Teacher** or **Block**), pick the item, then **Preview**. The preview is read-only. Select **Download CSV**. Closing a preview before exporting returns you to the Dashboard. If writing the file fails, "The file could not be written" appears with **Retry**.
 - **Terms** lists every term with its schedule size, status (**Finalized**, "N open problems", Draft) and a **View** button.
 - **View** makes that term the workspace term, as the top-bar selector does. If the term is newer than the current one, you are asked **Switch to a newer term?** and older terms are archived on **Switch and archive**.
