@@ -36,13 +36,13 @@ const TABS: TabDef[] = [
   { key: 'terms', label: 'Semester / Terms', icon: <CalendarIcon width={16} height={16} />, render: (v) => <TermsTab view={v} /> },
   { key: 'buildings', label: 'Buildings', icon: <BuildingIcon width={16} height={16} />, render: () => <BuildingsTab /> },
   { key: 'time-shifts', label: 'Time Shifts', icon: <ClockIcon width={16} height={16} />, render: () => <TimeShiftsTab /> },
-  { key: 'employment', label: 'Employment Type', icon: <BriefcaseIcon width={16} height={16} />, render: () => <EmploymentTypesTab /> },
-  { key: 'departments', label: 'Department', icon: <NetworkIcon width={16} height={16} />, render: () => <DepartmentsTab /> },
+  { key: 'employment', label: 'Employment Types', icon: <BriefcaseIcon width={16} height={16} />, render: () => <EmploymentTypesTab /> },
+  { key: 'departments', label: 'Departments', icon: <NetworkIcon width={16} height={16} />, render: () => <DepartmentsTab /> },
   { key: 'courses', label: 'Courses & Blocks', icon: <LayersIcon width={16} height={16} />, render: (v) => <CoursesTab view={v} /> },
   { key: 'subjects', label: 'Subjects & Units', icon: <BookIcon width={16} height={16} />, render: (v) => <SubjectsTab view={v} /> },
   { key: 'faculties', label: 'Faculties', icon: <UsersIcon width={16} height={16} />, render: (v) => <FacultiesTab view={v} /> },
   { key: 'rooms', label: 'Rooms', icon: <DoorIcon width={16} height={16} />, render: (v) => <RoomsTab view={v} /> },
-  { key: 'security', label: 'Security Questions', icon: <KeyIcon width={16} height={16} />, render: () => <SecurityTab /> },
+  { key: 'security', label: 'Password & Security', icon: <KeyIcon width={16} height={16} />, render: () => <SecurityTab /> },
 ]
 
 /** Configuration menu (flowchart 04): one tab at a time, each saving immediately. */

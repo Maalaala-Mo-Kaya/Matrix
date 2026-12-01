@@ -44,18 +44,18 @@ export function BulkUploadPanel(props: BulkUploadPanelProps) {
     setFileError(null)
     if (!file) return
     if (!/\.csv$/i.test(file.name) && file.type !== 'text/csv') {
-      setFileError('Choose a .csv file (E2.1). Save the spreadsheet as CSV first.')
+      setFileError('Choose a .csv file. Save the spreadsheet as CSV first.')
       return
     }
     if (file.size > 2 * 1024 * 1024) {
-      setFileError('The file is larger than 2 MB (E2.1).')
+      setFileError('The file is larger than 2 MB.')
       return
     }
     try {
       const problem = staging.loadCsv(await file.text())
-      if (problem) setFileError(`${problem} (E2.1)`)
+      if (problem) setFileError(`${problem}`)
     } catch {
-      setFileError('The file could not be read (E2.1). Try again.')
+      setFileError('The file could not be read. Try again.')
     }
   }
 
@@ -125,9 +125,22 @@ export function BulkUploadPanel(props: BulkUploadPanelProps) {
         </div>
       ) : (
         <>
+          {staging.resumed && (
+            <div
+              role="status"
+              className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent-soft px-4 py-3 text-sm text-fg"
+            >
+              <p>
+                You have an unsaved batch of {staging.inputs.length} {staging.inputs.length === 1 ? 'row' : 'rows'} from your last visit.
+                Save it, or discard it to start over.
+              </p>
+              <Button variant="ghost" onClick={() => setConfirmCancel(true)}>
+                Discard
+              </Button>
+            </div>
+          )}
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 text-sm">
-              {staging.resumed && <Badge tone="accent">Resumed unsaved batch</Badge>}
               <Badge tone="neutral">{staging.inputs.length} rows</Badge>
               {staging.flaggedCount > 0 ? (
                 <Badge tone="warn">{staging.flaggedCount} need attention</Badge>

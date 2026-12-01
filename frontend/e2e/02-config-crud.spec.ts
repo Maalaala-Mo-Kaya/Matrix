@@ -150,10 +150,10 @@ test('config CRUD tabs', async ({ page }) => {
       invalid: { over: { 'Start time': '10:00', 'End time': '09:00' }, expect: /after|before|later|earlier|end/i, note: 'end before start' },
     })
     await crud(page, {
-      tab: 'Employment Type', slug: 'employment', addLabel: 'Add type', keyLabel: 'Name', key: `QA Emp ${T}`, over: { 'Minimum units': '6', 'Maximum units': '24' }, editLabel: 'Maximum units', editValue: '20', ops: 'delete',
+      tab: 'Employment Types', slug: 'employment', addLabel: 'Add type', keyLabel: 'Name', key: `QA Emp ${T}`, over: { 'Minimum units': '6', 'Maximum units': '24' }, editLabel: 'Maximum units', editValue: '20', ops: 'delete',
       invalid: { over: { 'Minimum units': '30', 'Maximum units': '10' }, expect: /minimum|maximum|less|greater|more/i, note: 'min above max' },
     })
-    await crud(page, { tab: 'Department', slug: 'departments', addLabel: 'Add department', keyLabel: 'Department name', key: `QA Dept ${T}`, editLabel: 'Department name', editValue: `QA Dept ${T} B`, ops: 'both' })
+    await crud(page, { tab: 'Departments', slug: 'departments', addLabel: 'Add department', keyLabel: 'Department name', key: `QA Dept ${T}`, editLabel: 'Department name', editValue: `QA Dept ${T} B`, ops: 'both' })
     // A course's department, code and program are fixed once added: the edit only changes the course name.
     await crud(page, {
       tab: 'Courses & Blocks', slug: 'courses', addLabel: 'Add course', keyLabel: 'Code', key: `QAC${T}`, over: { 'Course name': `QA Course ${T}` }, editLabel: 'Course name', editValue: `QA Course ${T} B`, searchLabel: 'Search courses', ops: 'deactivate',

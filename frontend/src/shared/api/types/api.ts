@@ -26,6 +26,18 @@ export interface AuthApi {
     answers: RecoveryAnswer[],
   ): Promise<{ ok: true; resetToken: string } | { ok: false; attemptsLeft: number; lockedUntil: string | null }>
   resetPassword(resetToken: string, newPassword: string): Promise<{ ok: true } | { ok: false; message: string }>
+  /**
+   * Changes the password of the signed-in administrator; other sessions are signed out.
+   * `field` names the input a 400 refers to; code 'THROTTLED' (HTTP 429) carries the server's message, as in login.
+   */
+  changePassword(
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<
+    | { ok: true }
+    | { ok: false; code: 'INVALID'; field: 'current_password' | 'new_password' | null; message: string }
+    | { ok: false; code: 'THROTTLED'; message: string }
+  >
   /** Replaces the security questions (needs a session). Answers are write-only and never returned. */
   saveRecoveryQuestions(questions: { id?: string; text: string; answer: string }[]): Promise<RecoveryQuestion[]>
   // Unused by the light-only UI; kept for contract parity.

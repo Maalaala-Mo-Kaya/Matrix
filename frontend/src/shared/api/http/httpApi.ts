@@ -9,6 +9,7 @@ import type { Api, DashboardSummary, RecoveryQuestion, Session, TermList, ThemeP
  *   GET  /api/auth/recovery/questions  -> getRecoveryQuestions  200 { questions: [{ id, text }], lockedUntil }
  *   POST /api/auth/recovery/verify     -> verifyRecoveryAnswers 200 { ok: true, resetToken } | 401 { ok: false, attemptsLeft, lockedUntil }
  *   POST /api/auth/recovery/reset      -> resetPassword         200 { ok: true } | 400 { ok: false, message }
+ *   PUT  /api/auth/password            -> changePassword        204 | 400 { ok: false, message, field } | 429 { ok: false, message }
  *   PUT  /api/preferences/theme        -> setThemePreference    204 | 401 without a session | 400 bad value
  */
 const API_BASE = '/api'
@@ -121,6 +122,19 @@ export const httpApi: Api = {
         attemptsLeft: typeof data.attemptsLeft === 'number' ? data.attemptsLeft : 0,
         lockedUntil: lockedUntilOf(data),
       }
+    }
+    throw unexpected(path, result)
+  },
+
+  async changePassword(currentPassword, newPassword) {
+    const path = '/auth/password'
+    const result = await request('PUT', path, { current_password: currentPassword, new_password: newPassword })
+    if (result.status === 204 || result.status === 200) return { ok: true }
+    if (result.status === 401) throw new SessionExpiredError()
+    if (result.status === 429) return { ok: false, code: 'THROTTLED', message: messageOf(result.data) ?? 'Too many attempts. Try again later.' }
+    if (result.status === 400 && isRecord(result.data)) {
+      const field = result.data.field === 'current_password' || result.data.field === 'new_password' ? result.data.field : null
+      return { ok: false, code: 'INVALID', field, message: messageOf(result.data) ?? 'The password could not be changed.' }
     }
     throw unexpected(path, result)
   },

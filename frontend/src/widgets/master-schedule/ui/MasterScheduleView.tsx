@@ -112,7 +112,7 @@ export function MasterScheduleView({
 
   function download(kind: ScheduleCsvKind, rows: ScheduleSlot[], name?: string) {
     if (rows.length === 0) {
-      toast.info('No generated schedule found for this selection (E5.1).')
+      toast.info('No generated schedule found for this selection.')
       return
     }
     const fileName = scheduleFileName(kind, term, name)
@@ -120,7 +120,7 @@ export function MasterScheduleView({
       downloadText(fileName, scheduleCsv(kind, rows))
       toast.success(`CSV export complete: ${fileName}`)
     } catch (error) {
-      toast.error(`The file could not be saved (E5.2). ${errorMessage(error, 'Try again.')}`)
+      toast.error(`The file could not be saved. ${errorMessage(error, 'Try again.')}`)
     }
   }
 
