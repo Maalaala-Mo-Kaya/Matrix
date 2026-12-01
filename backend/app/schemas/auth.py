@@ -56,6 +56,11 @@ class ResetIn(CamelModel):
     new_password: str
 
 
+class ChangePasswordIn(SnakeModel):
+    current_password: str
+    new_password: str
+
+
 class OkOut(SnakeModel):
     ok: bool = True
 
