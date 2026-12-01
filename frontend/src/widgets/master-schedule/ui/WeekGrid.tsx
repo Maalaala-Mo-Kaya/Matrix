@@ -25,7 +25,7 @@ const PALETTE = [
 const CONFLICT = 'border-danger bg-brand-red-soft'
 
 /** Deterministic: the same course code always gets the same tint. */
-export function tintFor(key: string): string {
+function tintFor(key: string): string {
   let hash = 0
   for (const ch of key) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
   return PALETTE[hash % PALETTE.length]
