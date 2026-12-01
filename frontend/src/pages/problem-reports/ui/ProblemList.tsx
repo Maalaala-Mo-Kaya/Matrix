@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import type { ProblemItem } from '@/shared/api'
-import { Badge, Card, CardHeader, CheckIcon, DataTable, RowButton, SelectInput, type BadgeTone, type Column } from '@/shared/ui'
+import { Badge, CheckIcon, DataTable, RowButton, Section, SectionHeader, SelectInput, buttonClassName, type BadgeTone, type Column } from '@/shared/ui'
 import { fixSetupLink } from '../model/fixSetupLink'
 
 const FIX_TONE: Record<ProblemItem['fix'], BadgeTone> = { auto: 'warn', manual: 'danger', setup: 'neutral' }
@@ -28,9 +28,9 @@ export function ProblemList({ items, readOnly, onResolve }: ProblemListProps) {
       key: 'reason',
       header: 'Reason',
       render: (i) => (
-        <span className="flex flex-col items-start gap-1">
+        <span className="flex flex-col items-start gap-0.5">
           <Badge tone={FIX_TONE[i.fix]}>{i.reason}</Badge>
-          <span className="text-xs text-muted">{FIX_HINT[i.fix]}</span>
+          <span className="text-sm text-muted">{FIX_HINT[i.fix]}</span>
         </span>
       ),
     },
@@ -42,7 +42,7 @@ export function ProblemList({ items, readOnly, onResolve }: ProblemListProps) {
           <span>
             <span className="font-semibold text-fg">{i.subjectCode}</span>
             {i.sessionType && <span className="ml-1 text-muted">{i.sessionType === 'lab' ? 'Lab' : 'Lecture'}</span>}
-            <span className="block text-xs text-muted">{i.subjectTitle}</span>
+            <span className="block text-sm text-muted">{i.subjectTitle}</span>
           </span>
         ) : (
           <span className="text-muted">Whole block</span>
@@ -69,30 +69,30 @@ export function ProblemList({ items, readOnly, onResolve }: ProblemListProps) {
   ]
 
   return (
-    <Card aria-labelledby="problem-list-title" className="p-4 sm:p-6">
-      <CardHeader
+    <Section aria-labelledby="problem-list-title" className="p-5 sm:p-6">
+      <SectionHeader
         titleId="problem-list-title"
         title="Problem / Conflict Report"
         description={items.length === 0 ? 'Nothing is open for this term.' : `${items.length} open ${items.length === 1 ? 'problem' : 'problems'}`}
-        action={
-          reasons.length > 1 ? (
-            <SelectInput
-              label="Reason"
-              className="w-48 [&_label]:sr-only"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="All reasons"
-              options={reasons.map((r) => ({ value: r, label: r }))}
-            />
-          ) : undefined
-        }
       />
+      {reasons.length > 1 && (
+        <div className="mt-4">
+          <SelectInput
+            label="Reason"
+            className="w-full sm:w-64"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="All reasons"
+            options={reasons.map((r) => ({ value: r, label: r }))}
+          />
+        </div>
+      )}
       <div className="mt-5">
         {items.length === 0 ? (
-          <div className="flex items-center gap-3 rounded-xl bg-ok-soft px-4 py-3 text-sm text-fg">
+          <p className="flex items-center gap-2 text-base text-fg">
             <CheckIcon width={18} height={18} className="text-ok" aria-hidden="true" />
             No open problems. The schedule is ready to finalize.
-          </div>
+          </p>
         ) : (
           <DataTable
             columns={columns}
@@ -105,7 +105,7 @@ export function ProblemList({ items, readOnly, onResolve }: ProblemListProps) {
                 ? undefined
                 : (i) =>
                     i.fix === 'setup' ? (
-                      <Link to={fixSetupLink(i.reason).to} className="inline-flex h-8 items-center rounded-lg px-2.5 text-xs font-semibold text-accent hover:bg-accent-soft">
+                      <Link to={fixSetupLink(i.reason).to} className={`${buttonClassName('quiet')} h-8! text-sm`}>
                         {fixSetupLink(i.reason).label}
                       </Link>
                     ) : (
@@ -117,6 +117,6 @@ export function ProblemList({ items, readOnly, onResolve }: ProblemListProps) {
           />
         )}
       </div>
-    </Card>
+    </Section>
   )
 }

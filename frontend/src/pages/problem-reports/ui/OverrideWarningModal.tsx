@@ -36,10 +36,10 @@ export function OverrideWarningModal({
       busy={pending}
       footer={
         <>
-          <Button variant="ghost" onClick={onCancel} disabled={pending} className="mr-auto">
+          <Button variant="secondary" onClick={onCancel} disabled={pending} className="mr-auto">
             Cancel
           </Button>
-          <Button variant="ghost" onClick={onModify} disabled={pending}>
+          <Button variant="secondary" onClick={onModify} disabled={pending}>
             Modify
           </Button>
           <Button className="h-10!" onClick={onConfirm} loading={pending}>

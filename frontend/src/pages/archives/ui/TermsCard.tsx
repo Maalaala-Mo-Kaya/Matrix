@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { termsArchivedBy, TermStatusBadge, useWorkspaceTerm } from '@/entities/term'
 import type { TermScheduleSummary } from '@/shared/api'
 import { errorMessage } from '@/shared/lib'
-import { Badge, Card, CardHeader, ConfirmDialog, DataTable, RowButton, useToast, type Column } from '@/shared/ui'
+import { Badge, Section, SectionHeader, ConfirmDialog, DataTable, RowButton, useToast, type Column } from '@/shared/ui'
 
 /**
  * Flowchart 23, 5.1: the active term and the past archived terms. "View"
@@ -53,7 +53,7 @@ export function TermsCard({ terms }: { terms: TermScheduleSummary[] }) {
         s.slotCount > 0 ? (
           <span>
             {s.slotCount} class meetings
-            {s.generatedAt && <span className="block text-xs text-muted">Generated {new Date(s.generatedAt).toLocaleDateString()}</span>}
+            {s.generatedAt && <span className="block text-sm text-muted">Generated {new Date(s.generatedAt).toLocaleDateString()}</span>}
           </span>
         ) : (
           <span className="text-muted">No schedule</span>
@@ -79,8 +79,8 @@ export function TermsCard({ terms }: { terms: TermScheduleSummary[] }) {
   const willArchive = confirm ? termsArchivedBy(confirm.term, workspaceTerm.terms, workspaceTerm.workspace) : []
 
   return (
-    <Card aria-labelledby="terms-title" className="p-4 sm:p-6">
-      <CardHeader titleId="terms-title" title="Terms" description="The active term and past archived terms. Archived terms are read-only." />
+    <Section aria-labelledby="terms-title" className="p-5 sm:p-6">
+      <SectionHeader titleId="terms-title" title="Terms" description="The active term and past archived terms. Archived terms are read-only." />
       <div className="mt-5">
         <DataTable
           columns={columns}
@@ -109,6 +109,6 @@ export function TermsCard({ terms }: { terms: TermScheduleSummary[] }) {
         {confirm?.term.label} is newer than the current workspace term, so {willArchive.map((t) => t.label).join(', ')} will be archived and become
         read-only.
       </ConfirmDialog>
-    </Card>
+    </Section>
   )
 }

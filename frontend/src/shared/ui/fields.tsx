@@ -210,16 +210,19 @@ export function SegmentedChoice<T extends string>({
   options,
   value,
   onChange,
+  hideLegend = false,
 }: {
   legend: ReactNode
   options: { value: T; label: string }[]
   value: T
   onChange: (value: T) => void
+  /** Keep the legend for screen readers only (the control is self-explanatory). */
+  hideLegend?: boolean
 }) {
   const legendId = useId()
   return (
     <div>
-      <p id={legendId} className="mb-1.5 text-sm font-semibold text-fg">
+      <p id={legendId} className={hideLegend ? "sr-only" : "mb-1.5 text-sm font-semibold text-fg"}>
         {legend}
       </p>
       <ToggleGroup

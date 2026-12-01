@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import type { DashboardSummary } from '@/shared/api'
-import { Card, CardHeader } from '@/shared/ui'
+import { Section, SectionHeader } from '@/shared/ui'
 
 const PROGRAM_TONE: Record<string, string> = {
   College: 'bg-accent',
@@ -8,15 +8,15 @@ const PROGRAM_TONE: Record<string, string> = {
   TESDA: 'bg-brand-red',
 }
 
-/** "Blocks (per course)", the eighth KPI of flowchart 03, as a bar chart. */
+/** "Blocks (per course)", the eighth KPI of flowchart 03, as horizontal bars that never overflow. */
 export function BlocksPerCourseCard({ summary }: { summary: DashboardSummary | null }) {
   const rows = summary?.blocksPerCourse ?? []
   const max = Math.max(1, ...rows.map((r) => r.count))
   const programs = [...new Set(rows.map((r) => r.programName))]
 
   return (
-    <Card aria-labelledby="bpc-title" className="flex h-full flex-col p-5 sm:p-6">
-      <CardHeader
+    <Section aria-labelledby="bpc-title" className="p-5 sm:p-6">
+      <SectionHeader
         titleId="bpc-title"
         title="Blocks per course"
         description="Sections set up for each course"
@@ -28,52 +28,44 @@ export function BlocksPerCourseCard({ summary }: { summary: DashboardSummary | n
       />
 
       {!summary ? (
-        <div className="mt-6 flex h-52 items-end gap-3">
-          {[60, 85, 40, 70, 30, 55].map((height) => (
-            <div
-              key={height}
-              aria-hidden="true"
-              className="flex-1 animate-pulse rounded-t-lg bg-line/70"
-              style={{ height: `${height}%` }}
-            />
+        <div className="mt-5 space-y-3" aria-hidden="true">
+          {[60, 85, 40, 70, 30].map((width) => (
+            <div key={width} className="h-5 animate-pulse rounded bg-line/70" style={{ width: `${width}%` }} />
           ))}
         </div>
       ) : rows.length === 0 ? (
-        <p className="mt-6 rounded-xl bg-surface-2 p-6 text-center text-sm text-muted">No courses yet.</p>
+        <p className="mt-5 text-sm text-muted">No courses yet.</p>
       ) : (
-        <>
-          <figure className="mt-6 flex flex-1 flex-col">
-            <div className="flex h-52 items-end gap-2 sm:gap-4 lg:h-auto lg:min-h-52 lg:flex-1" role="list" aria-label="Blocks per course">
-              {rows.map((row) => (
-                <div
-                  key={row.courseId}
-                  role="listitem"
-                  aria-label={`${row.code}: ${row.count} ${row.count === 1 ? 'block' : 'blocks'}`}
-                  className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2"
-                >
-                  <span className="text-xs font-semibold text-fg tabular-nums">{row.count}</span>
-                  <div className="flex w-full max-w-12 flex-1 items-end rounded-t-lg bg-surface-2">
-                    <div
-                      title={`${row.name} · ${row.programName}`}
-                      className={`w-full rounded-t-lg transition-[height] duration-500 ${PROGRAM_TONE[row.programName] ?? 'bg-accent'}`}
-                      style={{ height: `${Math.max(4, (row.count / max) * 100)}%` }}
-                    />
-                  </div>
-                  <span className="w-full truncate text-center text-xs font-medium text-muted">{row.code}</span>
-                </div>
-              ))}
-            </div>
-            <figcaption className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-              {programs.map((p) => (
-                <span key={p} className="inline-flex items-center gap-1.5">
-                  <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-sm ${PROGRAM_TONE[p] ?? 'bg-accent'}`} />
-                  {p}
+        <figure className="mt-5">
+          <ul className="space-y-2.5" aria-label="Blocks per course">
+            {rows.map((row) => (
+              <li
+                key={row.courseId}
+                aria-label={`${row.code}: ${row.count} ${row.count === 1 ? 'block' : 'blocks'}`}
+                title={`${row.name} · ${row.programName}`}
+                className="grid grid-cols-[5.5rem_minmax(0,1fr)_2rem] items-center gap-3"
+              >
+                <span className="truncate text-sm font-medium text-muted">{row.code}</span>
+                <span className="h-3 rounded-sm bg-surface-2">
+                  <span
+                    className={`block h-full rounded-sm ${PROGRAM_TONE[row.programName] ?? 'bg-accent'}`}
+                    style={{ width: `${Math.max(2, (row.count / max) * 100)}%` }}
+                  />
                 </span>
-              ))}
-            </figcaption>
-          </figure>
-        </>
+                <span className="text-right text-sm font-semibold text-fg tabular-nums">{row.count}</span>
+              </li>
+            ))}
+          </ul>
+          <figcaption className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-3 text-sm text-muted">
+            {programs.map((p) => (
+              <span key={p} className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-sm ${PROGRAM_TONE[p] ?? 'bg-accent'}`} />
+                {p}
+              </span>
+            ))}
+          </figcaption>
+        </figure>
       )}
-    </Card>
+    </Section>
   )
 }

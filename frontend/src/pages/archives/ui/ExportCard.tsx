@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { groupBlocksByCourse, scheduleCsv, scheduleFileName, Timetable, type ScheduleCsvKind } from '@/entities/schedule'
+import { groupBlocksByCourse, scheduleCsv, scheduleFileName, type ScheduleCsvKind } from '@/entities/schedule'
+import { WeekGrid } from '@/widgets/master-schedule'
 import type { ScheduleSlot, Term } from '@/shared/api'
 import { downloadText, errorMessage } from '@/shared/lib'
 import {
   AlertTriangleIcon,
   Badge,
   Button,
-  Card,
-  CardHeader,
+  Section,
+  SectionHeader,
   CheckIcon,
   DataTable,
   DownloadIcon,
@@ -129,8 +130,8 @@ export function ExportCard({ slots, term }: { slots: ScheduleSlot[]; term: Term 
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <Card aria-labelledby="export-title" className="p-4 sm:p-6">
-        <CardHeader titleId="export-title" title="Export a schedule" description={`Every file is for ${term.label} only and carries its term stamp.`} />
+      <Section aria-labelledby="export-title" className="p-5 sm:p-6">
+        <SectionHeader titleId="export-title" title="Export a schedule" description={`Every file is for ${term.label} only and carries its term stamp.`} />
         <div className="mt-5 flex flex-wrap items-end gap-4">
           <SegmentedChoice legend="Export scope" options={SCOPES} value={scope} onChange={changeScope} />
           {scope !== 'master' && (
@@ -174,23 +175,23 @@ export function ExportCard({ slots, term }: { slots: ScheduleSlot[]; term: Term 
               <span>
                 The file could not be written. Close the file if it is open in a spreadsheet, or check the download folder, then retry. ({banner.message})
               </span>
-              <Button variant="ghost" onClick={exportCsv}>
+              <Button variant="secondary" onClick={exportCsv}>
                 Retry
               </Button>
             </div>
           )}
         </div>
-      </Card>
+      </Section>
 
       {preview && (
-        <Card aria-labelledby="preview-title" className="p-4 sm:p-6">
-          <CardHeader
+        <Section aria-labelledby="preview-title" className="p-5 sm:p-6">
+          <SectionHeader
             titleId="preview-title"
             title={previewTitle}
             description={`${term.isArchived ? 'Read-only preview of an archived term' : 'Preview'} · ${previewRows.length} class meetings`}
             action={
               <div className="flex flex-wrap justify-end gap-2">
-                <Button variant="ghost" onClick={() => (exported ? setPreview(null) : navigate('/'))}>
+                <Button variant="secondary" onClick={() => (exported ? setPreview(null) : navigate('/'))}>
                   Close
                 </Button>
                 <Button size="md" onClick={exportCsv}>
@@ -204,10 +205,10 @@ export function ExportCard({ slots, term }: { slots: ScheduleSlot[]; term: Term 
             {preview.scope === 'master' ? (
               <DataTable columns={MASTER_COLUMNS} rows={masterRows} rowKey={(s) => s.id} caption={previewTitle} empty="No classes." />
             ) : (
-              <Timetable slots={previewRows} caption={previewTitle} detail={ENTITY[preview.scope].detail} />
+              <WeekGrid slots={previewRows} caption={previewTitle} detail={ENTITY[preview.scope].detail} />
             )}
           </div>
-        </Card>
+        </Section>
       )}
     </div>
   )
