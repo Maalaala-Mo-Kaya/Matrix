@@ -158,7 +158,7 @@ export function ExportCard({ slots, term }: { slots: ScheduleSlot[]; term: Term 
           {banner?.kind === 'empty' && (
             <p role="alert" className="mt-4 flex items-center gap-2 rounded-lg bg-warn-soft px-3 py-2.5 text-sm text-fg">
               <AlertTriangleIcon width={16} height={16} className="shrink-0 text-warn" aria-hidden="true" />
-              No generated schedule found for this selection (E5.1).
+              No generated schedule found for this selection.
             </p>
           )}
           {banner?.kind === 'done' && (
@@ -172,7 +172,7 @@ export function ExportCard({ slots, term }: { slots: ScheduleSlot[]; term: Term 
           {banner?.kind === 'write-error' && (
             <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-brand-red-soft px-3 py-2.5 text-sm text-fg">
               <span>
-                The file could not be written (E5.2). Close the file if it is open in a spreadsheet, or check the download folder, then retry. ({banner.message})
+                The file could not be written. Close the file if it is open in a spreadsheet, or check the download folder, then retry. ({banner.message})
               </span>
               <Button variant="ghost" onClick={exportCsv}>
                 Retry

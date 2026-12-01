@@ -80,7 +80,7 @@ export function ArchivesPage() {
         <ExportCard key={workspace.id} slots={slots} term={workspace} />
       ) : (
         <Card role="status" className="p-5 text-sm text-muted">
-          No generated schedule found for {workspace.label} (E5.1). Pick another term below{workspace.isArchived ? '' : ', or generate this one first'}.
+          No generated schedule found for {workspace.label}. Pick another term below{workspace.isArchived ? '' : ', or generate this one first'}.
         </Card>
       )}
 

@@ -20,7 +20,7 @@ export function useScheduleCsv(resource: Extract<ConfigResource, 'blocks' | 'fac
         resource === 'blocks' ? s.blockId === id : resource === 'faculties' ? s.facultyId === id : s.roomId === id,
       )
       if (!view.term || slots.length === 0) {
-        toast.info(`No generated schedule found for ${name} in this term (E5.1).`)
+        toast.info(`No generated schedule found for ${name} in this term.`)
         return
       }
       const fileName = scheduleFileName(KIND[resource], view.term, name)
@@ -28,7 +28,7 @@ export function useScheduleCsv(resource: Extract<ConfigResource, 'blocks' | 'fac
         downloadText(fileName, scheduleCsv(KIND[resource], slots))
         toast.success(`CSV export complete: ${fileName}`)
       } catch (error) {
-        toast.error(`The file could not be saved (E5.2). ${errorMessage(error, 'Try again.')}`)
+        toast.error(`The file could not be saved. ${errorMessage(error, 'Try again.')}`)
       }
     } catch (error) {
       toast.error(errorMessage(error))

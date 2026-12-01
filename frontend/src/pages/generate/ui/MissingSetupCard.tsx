@@ -18,7 +18,7 @@ export function MissingSetupCard({ missing, onDismiss }: { missing: SetupCheck[]
         </span>
         <div className="min-w-0 flex-1">
           <h2 id="missing-setup-title" className="text-base font-semibold text-fg">
-            Generation halted: setup data is missing (E3.1)
+            Generation halted: setup data is missing
           </h2>
           <p className="mt-0.5 text-sm text-muted">Nothing was changed. Complete these items in Configuration, then generate again.</p>
           <ul className="mt-4 divide-y divide-line rounded-xl border border-line">

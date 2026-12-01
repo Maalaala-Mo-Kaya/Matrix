@@ -205,13 +205,13 @@ test('generate, problems, timetable, archives, terms, tesda, upload, security', 
     await page.waitForTimeout(800)
   }, 'bulk-upload-curriculum')
 
-  setArea('Security Questions')
+  setArea('Password & Security')
   where = 'security'
   await check(page, 'security tab loads (view only, nothing changed)', async () => {
-    await openConfigTab(page, 'Security Questions')
+    await openConfigTab(page, 'Password & Security')
     await page.waitForTimeout(800)
   }, 'security-tab')
-  note('Security Questions', 'edit questions', 'NOT TESTED: must not change security questions.')
+  note('Password & Security', 'edit questions', 'NOT TESTED: must not change security questions.')
   } finally {
     await ensureNewestTerm(page).catch(() => {}) // end-of-suite guard
   }

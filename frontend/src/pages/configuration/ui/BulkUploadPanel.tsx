@@ -44,18 +44,18 @@ export function BulkUploadPanel(props: BulkUploadPanelProps) {
     setFileError(null)
     if (!file) return
     if (!/\.csv$/i.test(file.name) && file.type !== 'text/csv') {
-      setFileError('Choose a .csv file (E2.1). Save the spreadsheet as CSV first.')
+      setFileError('Choose a .csv file. Save the spreadsheet as CSV first.')
       return
     }
     if (file.size > 2 * 1024 * 1024) {
-      setFileError('The file is larger than 2 MB (E2.1).')
+      setFileError('The file is larger than 2 MB.')
       return
     }
     try {
       const problem = staging.loadCsv(await file.text())
-      if (problem) setFileError(`${problem} (E2.1)`)
+      if (problem) setFileError(`${problem}`)
     } catch {
-      setFileError('The file could not be read (E2.1). Try again.')
+      setFileError('The file could not be read. Try again.')
     }
   }
 
