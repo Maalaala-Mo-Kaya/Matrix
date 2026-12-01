@@ -17,7 +17,7 @@ import { configLinkForKpi } from '@/shared/config'
 
 /** The eight KPI cards of flowchart 03, in its order. */
 const KPIS: { key: KpiKey; label: string; icon: ReactNode; activeNoun: string }[] = [
-  { key: 'faculties', label: 'Teachers', icon: <UsersIcon />, activeNoun: 'active' },
+  { key: 'faculties', label: 'Faculties', icon: <UsersIcon />, activeNoun: 'active' },
   { key: 'buildings', label: 'Buildings', icon: <BuildingIcon />, activeNoun: 'in use' },
   { key: 'subjects', label: 'Subjects', icon: <BookIcon />, activeNoun: 'active' },
   { key: 'rooms', label: 'Rooms', icon: <DoorIcon />, activeNoun: 'active' },
