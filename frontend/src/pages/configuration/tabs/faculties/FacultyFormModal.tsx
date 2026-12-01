@@ -48,10 +48,10 @@ export function FacultyFormModal({ editor }: { editor: ReturnType<typeof useEdit
         />
       </div>
       {incomplete && (
-        <p className="rounded-xl bg-warn-soft px-4 py-2 text-sm text-warn">Without a department and an employment type the teacher is saved as Incomplete and skipped by schedule generation.</p>
+        <p className="rounded-lg bg-warn-soft px-4 py-2 text-sm text-warn">Without a department and an employment type the teacher is saved as Incomplete and skipped by schedule generation.</p>
       )}
 
-      <div className="rounded-xl border border-line p-4">
+      <div className="border-t border-line pt-4">
         <Checkbox label="Teaches all levels" description="SHS, College and TESDA." checked={form.all_levels} onChange={(e) => set('all_levels', e.target.checked)} />
         {!form.all_levels && (
           <div className="mt-3">
@@ -67,7 +67,7 @@ export function FacultyFormModal({ editor }: { editor: ReturnType<typeof useEdit
         )}
       </div>
 
-      <div className="rounded-xl border border-line p-4">
+      <div className="border-t border-line pt-4">
         <Checkbox
           label="Can teach all subjects"
           description="Otherwise pick the subjects this teacher can teach. The ranked list per subject is set on Subjects & Units."
@@ -82,7 +82,7 @@ export function FacultyFormModal({ editor }: { editor: ReturnType<typeof useEdit
               </p>
               <SearchInput value={subjectQuery} onChange={setSubjectQuery} label="Find a subject" />
             </div>
-            <div className="max-h-52 overflow-y-auto rounded-xl border border-line p-2">
+            <div className="max-h-52 overflow-y-auto rounded-lg border border-line p-2">
               {shown.length === 0 ? (
                 <p className="p-3 text-center text-sm text-muted">No subject matches.</p>
               ) : (
@@ -105,8 +105,8 @@ export function FacultyFormModal({ editor }: { editor: ReturnType<typeof useEdit
         )}
       </div>
 
-      <fieldset className="rounded-xl border border-line p-4">
-        <legend className="px-1 text-sm font-semibold text-fg">Preferred time windows (optional)</legend>
+      <fieldset className="min-w-0 border-0 border-t border-line p-0 pt-4">
+        <legend className="mb-2 p-0 text-sm font-semibold text-fg">Preferred time windows (optional)</legend>
         <p className="mb-3 text-xs text-muted">A preference, not a block: generation tries these hours first. Windows on the same day cannot overlap.</p>
         <div className="space-y-2">
           {form.time_windows.map((w, i) => (
@@ -131,7 +131,7 @@ export function FacultyFormModal({ editor }: { editor: ReturnType<typeof useEdit
             </div>
           ))}
         </div>
-        <Button variant="ghost" className="mt-3" onClick={() => set('time_windows', [...form.time_windows, { day: 'Mon', start: '08:00', end: '12:00' }])}>
+        <Button variant="secondary" className="mt-3" onClick={() => set('time_windows', [...form.time_windows, { day: 'Mon', start: '08:00', end: '12:00' }])}>
           Add window
         </Button>
         {errors.time_windows && (

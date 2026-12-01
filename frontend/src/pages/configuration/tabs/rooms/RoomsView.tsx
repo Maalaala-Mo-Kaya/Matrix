@@ -60,7 +60,7 @@ export function RoomsView() {
       onAdd={() => editor.open(null)}
       addLabel="Add room"
       actions={
-        <Link to="?tab=rooms&view=priority" className={`${buttonClassName('ghost')} h-10!`}>
+        <Link to="?tab=rooms&view=priority" className={buttonClassName('secondary')}>
           Priority rules
         </Link>
       }

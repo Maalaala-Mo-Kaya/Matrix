@@ -74,7 +74,7 @@ export function FacultiesView() {
       onAdd={() => editor.open(null)}
       addLabel="Add teacher"
       actions={
-        <Link to="?tab=faculties&view=upload" className={`${buttonClassName('ghost')} h-10!`}>
+        <Link to="?tab=faculties&view=upload" className={buttonClassName('secondary')}>
           <UploadIcon width={16} height={16} /> Bulk upload
         </Link>
       }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { configApi, scheduleApi, type FacultyRow } from '@/shared/api'
 import { errorMessage } from '@/shared/lib'
-import { Badge, Button, Modal, useToast } from '@/shared/ui'
+import { Button, Modal, useToast } from '@/shared/ui'
 
 interface DepartureModalProps {
   /** The teacher being deactivated, with the number of slots in non-archived terms. */
@@ -66,7 +66,7 @@ export function DepartureModal({ target, onClose, onDeparted }: DepartureModalPr
       busy={pending !== null}
       size="md"
       footer={
-        <Button variant="ghost" onClick={close} disabled={pending !== null}>
+        <Button variant="secondary" onClick={close} disabled={pending !== null}>
           Cancel · keep the teacher active
         </Button>
       }
@@ -77,10 +77,10 @@ export function DepartureModal({ target, onClose, onDeparted }: DepartureModalPr
             type="button"
             onClick={() => void depart('A')}
             disabled={pending !== null}
-            className="w-full rounded-2xl border-2 border-accent bg-accent-soft p-4 text-left transition hover:brightness-105 disabled:opacity-60"
+            className="w-full rounded-lg border border-accent bg-accent-soft p-4 text-left transition-colors duration-200 hover:brightness-105 disabled:opacity-60"
           >
             <span className="flex flex-wrap items-center gap-2 font-semibold text-fg">
-              Option A · Unassign only this teacher <Badge tone="accent">Recommended</Badge>
+              Option A · Unassign only this teacher
             </span>
             <span className="mt-1 block text-sm text-muted">
               Classes keep their room and time. Each vacated class goes to Problem Reports, where Auto-Fill picks the next qualified teacher.
@@ -90,7 +90,7 @@ export function DepartureModal({ target, onClose, onDeparted }: DepartureModalPr
             type="button"
             onClick={() => setConfirmB(true)}
             disabled={pending !== null}
-            className="w-full rounded-2xl border border-line p-4 text-left transition hover:bg-surface-2 disabled:opacity-60"
+            className="w-full rounded-lg border border-line p-4 text-left transition-colors duration-200 hover:bg-surface-2 disabled:opacity-60"
           >
             <span className="font-semibold text-fg">Option B · Full re-generate of the active term</span>
             <span className="mt-1 block text-sm text-muted">Rebuilds the whole active term without this teacher. Locked manual overrides are kept.</span>
@@ -98,15 +98,15 @@ export function DepartureModal({ target, onClose, onDeparted }: DepartureModalPr
         </div>
       ) : (
         <div className="space-y-4">
-          <p className="rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn">
+          <p className="rounded-lg bg-warn-soft px-4 py-3 text-sm text-warn">
             <strong>Overwrite confirmation.</strong> Every automated slot of the active term will be rebuilt. Locked manual overrides stay, but this teacher is removed from them
             and from future-term slots; those classes go to Problem Reports.
           </p>
           <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="ghost" onClick={() => setConfirmB(false)} disabled={pending !== null}>
+            <Button variant="secondary" onClick={() => setConfirmB(false)} disabled={pending !== null}>
               Back
             </Button>
-            <Button className="h-10! px-4!" onClick={() => void depart('B')} loading={pending === 'B'}>
+            <Button onClick={() => void depart('B')} loading={pending === 'B'}>
               Confirm and re-generate
             </Button>
           </div>

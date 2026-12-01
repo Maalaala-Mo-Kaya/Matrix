@@ -83,10 +83,10 @@ export function TermsView() {
       addLabel="Add term"
       actions={
         <>
-          <Link to="?tab=terms&view=semester-types" className={`${buttonClassName('ghost')} h-10!`}>
+          <Link to="?tab=terms&view=semester-types" className={buttonClassName('secondary')}>
             Semester types
           </Link>
-          <Link to="?tab=terms&view=tesda" className={`${buttonClassName('ghost')} h-10!`}>
+          <Link to="?tab=terms&view=tesda" className={buttonClassName('secondary')}>
             TESDA batches
           </Link>
         </>

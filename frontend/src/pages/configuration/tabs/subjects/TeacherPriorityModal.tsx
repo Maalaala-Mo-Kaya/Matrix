@@ -80,11 +80,11 @@ export function TeacherPriorityModal({ subject, onClose }: { subject: SubjectRow
       ) : (
         <>
           {list.length === 0 ? (
-            <p className="rounded-xl bg-surface-2 px-4 py-6 text-center text-sm text-muted">No ranked teachers. Generation will use any teacher who can teach this subject.</p>
+            <p className="rounded-lg bg-surface-2 px-4 py-6 text-center text-sm text-muted">No ranked teachers. Generation will use any teacher who can teach this subject.</p>
           ) : (
             <ol className="space-y-2">
               {list.map((id, i) => (
-                <li key={id} className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2">
+                <li key={id} className="flex items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2">
                   <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent">{i + 1}</span>
                   <span className="min-w-0 flex-1 truncate text-sm font-medium text-fg">{name(id)}</span>
                   <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${name(id)} up`} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg disabled:opacity-30">
@@ -116,7 +116,7 @@ export function TeacherPriorityModal({ subject, onClose }: { subject: SubjectRow
               options={teachers.filter((t) => !list.includes(t.id)).map((t) => ({ value: t.id, label: t.name }))}
             />
             <Button
-              variant="ghost"
+              variant="secondary"
               disabled={!pick}
               onClick={() => {
                 setRanked([...list, pick])

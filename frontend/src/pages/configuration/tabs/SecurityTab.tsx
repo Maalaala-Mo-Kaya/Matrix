@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, type RecoveryQuestion } from '@/shared/api'
 import { errorMessage } from '@/shared/lib'
 import { ChangePasswordForm } from '@/features/change-password'
-import { Button, Card, ConfirmDialog, KeyIcon, PlusIcon, Skeleton, TextInput, useToast, XIcon } from '@/shared/ui'
+import { Button, ConfirmDialog, KeyIcon, PlusIcon, Section, SectionHeader, Skeleton, TextInput, useToast, XIcon } from '@/shared/ui'
 import { Panel } from '../ui/Panel'
 
 interface Draft {
@@ -18,7 +18,7 @@ interface Draft {
  */
 export function SecurityTab() {
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-6">
       <ChangePasswordCard />
       <SecurityQuestionsPanel />
     </div>
@@ -28,15 +28,16 @@ export function SecurityTab() {
 /** Change the password while signed in. */
 function ChangePasswordCard() {
   return (
-    <Card aria-labelledby="change-password-title" className="p-4 sm:p-6">
-      <h2 id="change-password-title" className="text-lg font-semibold text-fg">
-        Change password
-      </h2>
-      <p className="mt-0.5 mb-5 max-w-2xl text-sm text-muted">
-        Other devices and browsers are signed out when you change it. You stay signed in here.
-      </p>
-      <ChangePasswordForm />
-    </Card>
+    <Section aria-labelledby="change-password-title" className="p-4 sm:p-6">
+      <SectionHeader
+        titleId="change-password-title"
+        title="Change password"
+        description="Other devices and browsers are signed out when you change it. You stay signed in here."
+      />
+      <div className="mt-5">
+        <ChangePasswordForm />
+      </div>
+    </Section>
   )
 }
 
@@ -84,8 +85,9 @@ function SecurityQuestionsPanel() {
     <Panel
       title="Security Questions"
       description="Forgot Password asks these questions. Three wrong attempts lock recovery for 5 minutes. Answers are compared ignoring letter case and extra spaces."
-      actions={!editing && current ? <Button onClick={startEditing} className="h-10! px-4!">Edit questions</Button> : undefined}
+      actions={!editing && current ? <Button onClick={startEditing}>Edit questions</Button> : undefined}
       error={error}
+      inset
     >
       {!current ? (
         <div className="space-y-2">
@@ -94,9 +96,9 @@ function SecurityQuestionsPanel() {
           ))}
         </div>
       ) : !editing ? (
-        <ol className="space-y-2">
+        <ol className="divide-y divide-line border-y border-line">
           {current.map((q, i) => (
-            <li key={q.id} className="flex items-center gap-3 rounded-xl border border-line px-4 py-3">
+            <li key={q.id} className="flex items-center gap-3 py-3">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent-soft text-sm font-bold text-accent">{i + 1}</span>
               <span className="min-w-0 flex-1 text-sm font-medium text-fg">{q.text}</span>
               <span className="inline-flex items-center gap-1 text-xs text-muted">
@@ -113,10 +115,10 @@ function SecurityQuestionsPanel() {
             if (!incomplete) setConfirm(true)
           }}
         >
-          <p className="rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn">Type every answer again: saved answers are never shown. Saving also resets any recovery lockout.</p>
+          <p className="rounded-lg bg-warn-soft px-4 py-3 text-sm text-warn">Type every answer again: saved answers are never shown. Saving also resets any recovery lockout.</p>
           {drafts.map((d, i) => (
-            <fieldset key={d.id ?? `new-${i}`} className="grid gap-3 rounded-xl border border-line p-4 sm:grid-cols-[1fr_16rem_auto] sm:items-end">
-              <legend className="px-1 text-sm font-semibold text-fg">Question {i + 1}</legend>
+            <fieldset key={d.id ?? `new-${i}`} className="grid min-w-0 gap-3 border-0 border-b border-line p-0 pb-4 sm:grid-cols-[1fr_16rem_auto] sm:items-end">
+              <legend className="mb-2 p-0 text-sm font-semibold text-fg">Question {i + 1}</legend>
               <TextInput label="Question" required value={d.text} onChange={(e) => setDraft(i, { text: e.target.value })} />
               <TextInput label="Answer" required type="password" autoComplete="new-password" value={d.answer} onChange={(e) => setDraft(i, { answer: e.target.value })} />
               <button
@@ -131,14 +133,14 @@ function SecurityQuestionsPanel() {
             </fieldset>
           ))}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Button variant="ghost" disabled={drafts.length >= 5} onClick={() => setDrafts((d) => [...d, { text: '', answer: '' }])}>
+            <Button variant="secondary" disabled={drafts.length >= 5} onClick={() => setDrafts((d) => [...d, { text: '', answer: '' }])}>
               <PlusIcon width={16} height={16} /> Add question
             </Button>
             <div className="flex gap-2">
-              <Button variant="ghost" onClick={() => setEditing(false)}>
+              <Button variant="secondary" onClick={() => setEditing(false)}>
                 Cancel
               </Button>
-              <Button type="submit" className="h-10! px-4!" disabled={incomplete}>
+              <Button type="submit" disabled={incomplete}>
                 Save questions
               </Button>
             </div>

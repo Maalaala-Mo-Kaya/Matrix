@@ -75,7 +75,7 @@ export function ChangePasswordForm() {
   return (
     <form onSubmit={handleSubmit} noValidate className="max-w-md space-y-5">
       {formError && (
-        <p role="alert" className="rounded-xl bg-brand-red-soft px-4 py-2 text-sm text-danger">
+        <p role="alert" className="rounded-lg bg-brand-red-soft px-4 py-2 text-sm text-danger">
           {formError}
         </p>
       )}
