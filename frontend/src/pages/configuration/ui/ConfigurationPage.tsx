@@ -42,7 +42,7 @@ const TABS: TabDef[] = [
   { key: 'subjects', label: 'Subjects & Units', icon: <BookIcon width={16} height={16} />, render: (v) => <SubjectsTab view={v} /> },
   { key: 'faculties', label: 'Faculties', icon: <UsersIcon width={16} height={16} />, render: (v) => <FacultiesTab view={v} /> },
   { key: 'rooms', label: 'Rooms', icon: <DoorIcon width={16} height={16} />, render: (v) => <RoomsTab view={v} /> },
-  { key: 'security', label: 'Security Questions', icon: <KeyIcon width={16} height={16} />, render: () => <SecurityTab /> },
+  { key: 'security', label: 'Password & Security', icon: <KeyIcon width={16} height={16} />, render: () => <SecurityTab /> },
 ]
 
 /** Configuration menu (flowchart 04): one tab at a time, each saving immediately. */

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api, type RecoveryQuestion } from '@/shared/api'
 import { errorMessage } from '@/shared/lib'
-import { Button, ConfirmDialog, KeyIcon, PlusIcon, Skeleton, TextInput, useToast, XIcon } from '@/shared/ui'
+import { ChangePasswordForm } from '@/features/change-password'
+import { Button, Card, ConfirmDialog, KeyIcon, PlusIcon, Skeleton, TextInput, useToast, XIcon } from '@/shared/ui'
 import { Panel } from '../ui/Panel'
 
 interface Draft {
@@ -16,6 +17,30 @@ interface Draft {
  * are never shown, so saving needs every answer typed again.
  */
 export function SecurityTab() {
+  return (
+    <div className="space-y-4 sm:space-y-6">
+      <ChangePasswordCard />
+      <SecurityQuestionsPanel />
+    </div>
+  )
+}
+
+/** Change the password while signed in. */
+function ChangePasswordCard() {
+  return (
+    <Card aria-labelledby="change-password-title" className="p-4 sm:p-6">
+      <h2 id="change-password-title" className="text-lg font-semibold text-fg">
+        Change password
+      </h2>
+      <p className="mt-0.5 mb-5 max-w-2xl text-sm text-muted">
+        Other devices and browsers are signed out when you change it. You stay signed in here.
+      </p>
+      <ChangePasswordForm />
+    </Card>
+  )
+}
+
+function SecurityQuestionsPanel() {
   const toast = useToast()
   const [current, setCurrent] = useState<RecoveryQuestion[] | null>(null)
   const [drafts, setDrafts] = useState<Draft[]>([])
