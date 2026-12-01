@@ -11,12 +11,12 @@ interface LogoProps {
 
 /** Sched Matrix brand: the client's ACLC Mandaue seal plus the wordmark. */
 export function Logo({ className = '', caption, size = 'md', tone = 'default' }: LogoProps) {
-  const px = size === 'lg' ? 48 : 36
+  const px = size === 'lg' ? 48 : 32
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       <img src={logo} alt="" width={px} height={px} className="shrink-0 rounded-full" />
       <span className="flex min-w-0 flex-col leading-tight">
-        <span className={`font-display font-bold tracking-tight ${tone === 'ink' ? 'text-white' : 'text-fg'} ${size === 'lg' ? 'text-2xl' : 'text-lg'}`}>
+        <span className={`font-display font-bold tracking-tight ${tone === 'ink' ? 'text-white' : 'text-fg'} ${size === 'lg' ? 'text-2xl' : 'text-xl'}`}>
           Sched Matrix
         </span>
         {caption && <span className="truncate text-sm text-muted">{caption}</span>}
