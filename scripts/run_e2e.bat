@@ -40,14 +40,20 @@ if not defined MATRIX_PW (
   exit /b 1
 )
 
+rem Start each run with an empty results file so the summary covers this run only.
+type nul > "%ROOT%\docs\audit\results.jsonl"
+
 pushd "%ROOT%\frontend"
 call npx playwright test -c e2e/playwright.config.ts %*
 set "RC=%ERRORLEVEL%"
 popd
 set "MATRIX_PW="
 
+rem One summary line plus the failing checks only (the real result: each test wraps many logged checks).
 echo.
-if "%RC%"=="0" (echo All E2E tests passed.) else (echo Some E2E tests failed. See docs\audit\results.jsonl and the screenshots.)
+set "RESULTS=%ROOT%\docs\audit\results.jsonl"
+powershell -NoProfile -Command "$r = Get-Content -Encoding UTF8 $env:RESULTS | ForEach-Object { $_ | ConvertFrom-Json } | Where-Object { -not $_.kind }; $f = @($r | Where-Object { -not $_.ok }); 'SUMMARY {0}/{1} PASS' -f ($r.Count - $f.Count), $r.Count; $f | ForEach-Object { 'FAIL [{0}] {1} - {2}' -f $_.area, $_.name, $_.note }; if ($f.Count) { exit 1 }"
+if errorlevel 1 set "RC=1"
 
 echo.
 set "ANSWER="
