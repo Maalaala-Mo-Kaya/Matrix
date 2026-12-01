@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { TermStatusBadge, useWorkspaceTerm } from '@/entities/term'
-import { ArchiveIcon, Badge, Button, Card, Skeleton, buttonClassName } from '@/shared/ui'
+import { Badge, Button, PageHeader, Section, Skeleton, buttonClassName } from '@/shared/ui'
 import { useArchive } from '../model/useArchive'
 import { ExportCard } from './ExportCard'
 import { TermsCard } from './TermsCard'
@@ -21,8 +21,8 @@ export function ArchivesPage() {
   if (term.status === 'loading' || (archive.status === 'loading' && !current)) {
     return (
       <div className="mx-auto max-w-7xl space-y-4" aria-busy="true">
-        <Skeleton className="h-28 rounded-2xl" />
-        <Skeleton className="h-64 rounded-2xl" />
+        <Skeleton className="h-20" />
+        <Skeleton className="h-64" />
       </div>
     )
   }
@@ -30,13 +30,10 @@ export function ArchivesPage() {
   if (!workspace || !current) {
     return (
       <div className="mx-auto max-w-3xl">
-        <Card className="flex flex-col items-center px-6 py-12 text-center">
-          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-accent-soft text-accent">
-            <ArchiveIcon width={26} height={26} />
-          </span>
-          <h1 className="mt-4 text-lg font-semibold text-fg">{archive.status === 'error' ? 'Archives could not load' : 'Select a term'}</h1>
-          <p className="mt-1 max-w-md text-sm text-muted">{archive.message ?? 'Add a term in Configuration, then generate its schedule.'}</p>
-          <div className="mt-6">
+        <Section className="px-6 py-8">
+          <h1 className="text-lg font-bold text-fg">{archive.status === 'error' ? 'Archives could not load' : 'Select a term'}</h1>
+          <p className="mt-1 max-w-xl text-base text-muted">{archive.message ?? 'Add a term in Configuration, then generate its schedule.'}</p>
+          <div className="mt-5">
             {archive.status === 'error' ? (
               <Button onClick={archive.reload}>Try again</Button>
             ) : (
@@ -45,7 +42,7 @@ export function ArchivesPage() {
               </Link>
             )}
           </div>
-        </Card>
+        </Section>
       </div>
     )
   }
@@ -54,37 +51,41 @@ export function ArchivesPage() {
   const slots = schedule.slots
 
   return (
-    <div className="mx-auto max-w-7xl space-y-4 sm:space-y-6">
-      <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold tracking-wide text-muted uppercase">Workspace term</p>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-semibold text-fg">{workspace.label}</h1>
+    <div className="mx-auto max-w-7xl">
+      <PageHeader
+        title="Archives"
+        description={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>{workspace.label}</span>
             <TermStatusBadge term={workspace} />
             {schedule.finalizedAt && <Badge tone="ok">Finalized</Badge>}
-          </div>
-          <p className="mt-1 text-sm text-muted">
-            {slots.length > 0
-              ? `${slots.length} class meetings${schedule.openExceptions > 0 ? ` · ${schedule.openExceptions} open problems` : ''}`
-              : 'No generated schedule for this term'}
-          </p>
-        </div>
-        {slots.length === 0 && !workspace.isArchived && (
-          <Link to="/generate" className={`${buttonClassName('ghost')} shrink-0`}>
-            Go to Generate Schedule
-          </Link>
+            <span>
+              {slots.length > 0
+                ? `${slots.length} class meetings${schedule.openExceptions > 0 ? ` · ${schedule.openExceptions} open problems` : ''}`
+                : 'No generated schedule for this term'}
+            </span>
+          </span>
+        }
+        actions={
+          slots.length === 0 && !workspace.isArchived ? (
+            <Link to="/generate" className={buttonClassName('secondary')}>
+              Go to Generate Schedule
+            </Link>
+          ) : undefined
+        }
+      />
+
+      <div className="space-y-6">
+        <TermsCard terms={terms} />
+
+        {slots.length > 0 ? (
+          <ExportCard key={workspace.id} slots={slots} term={workspace} />
+        ) : (
+          <Section role="status" className="p-5 text-sm text-muted">
+            No generated schedule found for {workspace.label}. Pick another term above{workspace.isArchived ? '' : ', or generate this one first'}.
+          </Section>
         )}
-      </Card>
-
-      {slots.length > 0 ? (
-        <ExportCard key={workspace.id} slots={slots} term={workspace} />
-      ) : (
-        <Card role="status" className="p-5 text-sm text-muted">
-          No generated schedule found for {workspace.label}. Pick another term below{workspace.isArchived ? '' : ', or generate this one first'}.
-        </Card>
-      )}
-
-      <TermsCard terms={terms} />
+      </div>
     </div>
   )
 }

@@ -12,7 +12,7 @@ export interface NavItem {
 
 /** The Hub's navigation (flowchart 01 and 03): every part opens from here. */
 export const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: 'Dashboard', description: 'Overview of the workspace term' },
+  { to: '/', label: 'Dashboard', description: 'Overview of the workspace term', ownsHeader: true },
   {
     to: '/configuration',
     label: 'Configuration',
@@ -22,13 +22,15 @@ export const NAV_ITEMS: NavItem[] = [
     to: '/generate',
     label: 'Generate Schedule',
     description: 'Build the master schedule for the workspace term',
+    ownsHeader: true,
   },
   {
     to: '/problems',
     label: 'Problem Reports',
     description: 'Conflicts, vacated slots and manual fixes',
+    ownsHeader: true,
   },
-  { to: '/archives', label: 'Archives', description: 'Past terms and CSV exports' },
+  { to: '/archives', label: 'Archives', description: 'Past terms and CSV exports', ownsHeader: true },
 ]
 
 export function findNavItem(pathname: string): NavItem {
