@@ -8,6 +8,7 @@ from app.config import settings
 from app.core.deps import SESSION_COOKIE, DbDep, SessionDep, find_session
 from app.core.errors import ApiProblem, envelope
 from app.schemas.auth import (
+    ChangePasswordIn,
     LoginIn,
     OkOut,
     QuestionOut,
@@ -110,6 +111,19 @@ async def reset(body: ResetIn, db: DbDep) -> OkOut:
     if problem is not None:
         raise ApiProblem(400, problem)  # nothing was written, so the rollback is harmless
     return OkOut()
+
+
+@router.put("/auth/password", status_code=204)
+async def change_password(body: ChangePasswordIn, db: DbDep, session: SessionDep) -> Response:
+    result = await service.change_password(
+        db, session.token_hash, body.current_password, body.new_password
+    )
+    # Failures are returned (not raised) so the failure counter commits with the request.
+    if result.retry_after is not None:
+        return envelope(429, f"Too many attempts. Try again in {result.retry_after} seconds.")
+    if not result.ok:
+        return envelope(400, result.message or "Request failed.", result.field)
+    return Response(status_code=204)
 
 
 @router.put("/preferences/theme", status_code=204)

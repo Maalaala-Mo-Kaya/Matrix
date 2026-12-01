@@ -25,6 +25,8 @@ MAX_RECOVERY_ATTEMPTS = 3
 RECOVERY_LOCK = timedelta(minutes=5)
 RESET_TOKEN_TTL = timedelta(minutes=10)
 MIN_QUESTIONS, MAX_QUESTIONS = 1, 5
+WRONG_PASSWORD = "Incorrect password."
+SAME_PASSWORD = "Choose a password different from the current one."
 RESET_INVALID = "This reset link is no longer valid. Start again."
 
 
@@ -47,6 +49,23 @@ async def live_questions(db: AsyncSession) -> list[SecurityQuestion]:
 # ---------- login ----------
 
 
+def _login_wait(admin: AdminAccount, now: datetime) -> int | None:
+    """Seconds left on the login backoff, or None when not throttled."""
+    if admin.login_blocked_until is not None and admin.login_blocked_until > now:
+        return int((admin.login_blocked_until - now).total_seconds()) + 1
+    return None
+
+
+def _register_login_failure(admin: AdminAccount, now: datetime) -> None:
+    failures = min(admin.login_failures + 1, 1000)
+    admin.login_failures = failures
+    if failures >= MAX_LOGIN_FAILURES:
+        delay = min(
+            LOGIN_BACKOFF_BASE_S * 2 ** (failures - MAX_LOGIN_FAILURES), LOGIN_BACKOFF_CAP_S
+        )
+        admin.login_blocked_until = now + timedelta(seconds=delay)
+
+
 @dataclass(frozen=True)
 class LoginResult:
     token: str | None = None
@@ -59,18 +78,12 @@ async def login(db: AsyncSession, password: str, ttl: timedelta) -> LoginResult:
     if admin is None:
         return LoginResult()
     now = utcnow()
-    if admin.login_blocked_until is not None and admin.login_blocked_until > now:
-        wait = int((admin.login_blocked_until - now).total_seconds()) + 1
+    wait = _login_wait(admin, now)
+    if wait is not None:
         return LoginResult(retry_after=wait)
 
     if not await verify_secret(admin.password_hash, password):
-        failures = min(admin.login_failures + 1, 1000)
-        admin.login_failures = failures
-        if failures >= MAX_LOGIN_FAILURES:
-            delay = min(
-                LOGIN_BACKOFF_BASE_S * 2 ** (failures - MAX_LOGIN_FAILURES), LOGIN_BACKOFF_CAP_S
-            )
-            admin.login_blocked_until = now + timedelta(seconds=delay)
+        _register_login_failure(admin, now)
         return LoginResult()
 
     admin.login_failures = 0
@@ -96,6 +109,47 @@ async def revoke_reset_tokens(db: AsyncSession, now: datetime) -> None:
         .where(ResetToken.used_at.is_(None), ResetToken.revoked_at.is_(None))
         .values(revoked_at=now)
     )
+
+
+@dataclass(frozen=True)
+class ChangePasswordResult:
+    ok: bool = False
+    retry_after: int | None = None  # seconds, set when throttled
+    field: str | None = None
+    message: str | None = None
+
+
+async def change_password(
+    db: AsyncSession, keep_token_hash: str, current_password: str, new_password: str
+) -> ChangePasswordResult:
+    """Change the admin password; wrong current passwords share the login failure counter."""
+    admin = await get_admin(db, lock=True)
+    if admin is None:
+        return ChangePasswordResult(field="current_password", message=WRONG_PASSWORD)
+    now = utcnow()
+    wait = _login_wait(admin, now)
+    if wait is not None:
+        return ChangePasswordResult(retry_after=wait)
+    if not await verify_secret(admin.password_hash, current_password):
+        _register_login_failure(admin, now)
+        return ChangePasswordResult(field="current_password", message=WRONG_PASSWORD)
+    problem = password_problem(new_password)
+    if problem:
+        return ChangePasswordResult(field="new_password", message=problem)
+    if new_password == current_password:
+        return ChangePasswordResult(field="new_password", message=SAME_PASSWORD)
+
+    admin.password_hash = await hash_secret(new_password)
+    admin.password_changed_at = now
+    admin.login_failures = 0
+    admin.login_blocked_until = None
+    await revoke_reset_tokens(db, now)
+    await db.execute(
+        update(Session)
+        .where(Session.revoked_at.is_(None), Session.token_hash != keep_token_hash)
+        .values(revoked_at=now)
+    )
+    return ChangePasswordResult(ok=True)
 
 
 # ---------- recovery ----------
