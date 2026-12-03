@@ -107,6 +107,12 @@ async function crud(page: Page, c: Crud) {
     })
     await check(page, `${c.slug}: ${verb} confirm ${verb === 'Delete' ? 'removes' : 'deactivates'} the QA row`, async () => {
       await rowBtn(verb).click()
+      // Important records ask for the item's name first; the confirm button stays off until it is typed.
+      await expect(page.getByRole('alertdialog')).toBeVisible()
+      const labels = page.getByRole('alertdialog').locator('label')
+      const prompt = (await labels.count()) > 0 ? await labels.first().textContent() : null
+      const name = /Type "(.*)" to confirm/.exec(prompt ?? '')?.[1]
+      if (name) await page.getByRole('alertdialog').getByRole('textbox').fill(name)
       await page.getByRole('alertdialog').getByRole('button', { name: verb, exact: true }).click()
       const t = await expectToast(page, done)
       if (verb === 'Delete') await expect(rowBtn('Edit')).toHaveCount(0)

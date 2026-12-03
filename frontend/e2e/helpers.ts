@@ -67,6 +67,7 @@ export function watch(page: Page, label: () => string) {
 
 export async function login(page: Page) {
   await page.goto('/login')
+  await page.getByLabel('Username').fill(process.env.MATRIX_USER ?? 'admin')
   await page.locator('input[type=password]').fill(process.env.MATRIX_PW ?? '')
   await page.getByRole('button', { name: 'Sign in' }).click()
   await page.waitForURL((u) => u.pathname === '/', { timeout: 20_000 })
@@ -79,7 +80,7 @@ export const dialog = (page: Page) => dialogs(page).last()
 
 export async function openConfigTab(page: Page, tab: string) {
   await page.goto('/configuration')
-  await page.getByText(tab, { exact: true }).first().click()
+  await page.getByRole('navigation', { name: 'Configuration tabs' }).getByRole('link', { name: tab, exact: true }).click()
   await page.waitForTimeout(700)
 }
 

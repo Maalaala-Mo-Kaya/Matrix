@@ -180,12 +180,16 @@ test('generate, problems, timetable, archives, terms, tesda, upload, security', 
     await page.getByRole('link', { name: /Bulk upload/ }).or(page.getByRole('button', { name: /Bulk upload/ })).first().click()
     await page.waitForTimeout(800)
   }, 'bulk-upload-faculty')
+  // Import asks CSV or Excel first, then opens the file dialog (drag and drop or choose).
   await check(page, 'non-CSV file rejected', async () => {
+    await page.getByRole('button', { name: 'Import', exact: true }).click()
+    await page.getByRole('button', { name: /^CSV/ }).click()
     await page.locator('input[type=file]').setInputFiles(path.resolve(process.cwd(), 'e2e', 'fixtures/qa-notes.txt'))
-    await expect(page.getByText(/Choose a \.csv file/)).toBeVisible()
+    await expect(page.getByText(/is not a CSV file/)).toBeVisible()
   }, 'bulk-upload-bad-file')
   await check(page, 'CSV loads into the staging table (not saved)', async () => {
     await page.locator('input[type=file]').setInputFiles(path.resolve(process.cwd(), 'e2e', 'fixtures/qa-faculty.csv'))
+    await page.getByRole('dialog').getByRole('button', { name: /^Import/ }).click()
     await page.waitForTimeout(1000)
   }, 'bulk-upload-staging')
   await check(page, 'cancel upload asks for confirmation', async () => {
@@ -205,13 +209,15 @@ test('generate, problems, timetable, archives, terms, tesda, upload, security', 
     await page.waitForTimeout(800)
   }, 'bulk-upload-curriculum')
 
-  setArea('Password & Security')
-  where = 'security'
-  await check(page, 'security tab loads (view only, nothing changed)', async () => {
-    await openConfigTab(page, 'Password & Security')
+  setArea('Settings')
+  where = 'settings'
+  await check(page, 'settings page loads (view only, nothing changed)', async () => {
+    await page.goto('/settings')
+    await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Security questions' })).toBeVisible()
     await page.waitForTimeout(800)
-  }, 'security-tab')
-  note('Password & Security', 'edit questions', 'NOT TESTED: must not change security questions.')
+  }, 'settings-page')
+  note('Settings', 'edit questions, change password, save profile', 'NOT TESTED: must not change the admin account.')
   } finally {
     await ensureNewestTerm(page).catch(() => {}) // end-of-suite guard
   }
