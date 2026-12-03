@@ -1,6 +1,9 @@
-
+AGENTS.md
 # Claude files
 CLAUDE.md
 .claude/
 # Playwright screenshot numbering helper
 docs/audit/.counter
+docs/audit/screenshots/
+# E2E run output (screenshots, results.jsonl)
+docs/audit/
