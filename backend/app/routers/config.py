@@ -3,7 +3,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Request
 
-from app.core.deps import DbDep, require_session
+from app.core.deps import DbDep, method_permission
 from app.schemas.bulk import CheckResult, ImportResult
 from app.schemas.tesda import DepartOut
 from app.services import bulk, departure
@@ -15,7 +15,11 @@ from app.services.tesda import with_placement
 
 # Order matters: the fixed paths (lookups, programs, unit-rules, room-types, and B2b's
 # `blocks/bulk` and friends) must be declared before the generic `/{res}` routes.
-router = APIRouter(prefix="/api/config", tags=["config"], dependencies=[Depends(require_session)])
+router = APIRouter(
+    prefix="/api/config",
+    tags=["config"],
+    dependencies=[Depends(method_permission("config.view", "config.write"))],
+)
 
 OptionalBody = dict[str, Any] | None
 

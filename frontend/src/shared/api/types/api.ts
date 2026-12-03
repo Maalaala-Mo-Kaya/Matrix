@@ -1,9 +1,18 @@
 // Theme fields are unused by the light-only UI; kept for contract parity.
 export type ThemePreference = 'system' | 'light' | 'dark'
 
+/** The signed-in person: their role and what the role allows (codes like "config.write"). */
+export interface SessionUser {
+  username: string
+  displayName: string
+  role: string
+  permissions: string[]
+}
+
 export interface Session {
   authenticated: boolean
   theme: ThemePreference | null
+  user: SessionUser | null
 }
 
 export interface RecoveryQuestion {
@@ -19,15 +28,16 @@ export interface RecoveryAnswer {
 export interface AuthApi {
   getSession(): Promise<Session>
   /** code 'THROTTLED' (HTTP 429) carries the server's message, shown instead of the generic error. */
-  login(password: string): Promise<{ ok: true } | { ok: false; code: 'E1.1' } | { ok: false; code: 'THROTTLED'; message: string }>
+  login(username: string, password: string): Promise<{ ok: true } | { ok: false; code: 'E1.1' } | { ok: false; code: 'THROTTLED'; message: string }>
   logout(): Promise<void>
-  getRecoveryQuestions(): Promise<{ questions: RecoveryQuestion[]; lockedUntil: string | null }>
+  getRecoveryQuestions(username: string): Promise<{ questions: RecoveryQuestion[]; lockedUntil: string | null }>
   verifyRecoveryAnswers(
+    username: string,
     answers: RecoveryAnswer[],
   ): Promise<{ ok: true; resetToken: string } | { ok: false; attemptsLeft: number; lockedUntil: string | null }>
   resetPassword(resetToken: string, newPassword: string): Promise<{ ok: true } | { ok: false; message: string }>
   /**
-   * Changes the password of the signed-in administrator; other sessions are signed out.
+   * Changes the password of the signed-in user; other sessions are signed out.
    * `field` names the input a 400 refers to; code 'THROTTLED' (HTTP 429) carries the server's message, as in login.
    */
   changePassword(
@@ -40,6 +50,8 @@ export interface AuthApi {
   >
   /** Replaces the security questions (needs a session). Answers are write-only and never returned. */
   saveRecoveryQuestions(questions: { id?: string; text: string; answer: string }[]): Promise<RecoveryQuestion[]>
+  /** Changes the display name of the signed-in user (1 to 60 characters). */
+  updateProfile(displayName: string): Promise<void>
   // Unused by the light-only UI; kept for contract parity.
   /** Rejects when there is no session. */
   setThemePreference(theme: ThemePreference): Promise<void>

@@ -25,7 +25,7 @@ interface Form {
 export function RoomsView() {
   const list = useConfigList<RoomRow>('rooms')
   const { data, reload } = useLookups()
-  const downloadCsv = useScheduleCsv('rooms')
+  const exportFile = useScheduleCsv('rooms')
   const [query, setQuery] = useState('')
   const [building, setBuilding] = useState('')
   const [typeModal, setTypeModal] = useState(false)
@@ -41,6 +41,7 @@ export function RoomsView() {
     },
   })
   const action = useRecordAction<RoomRow>('rooms', {
+    confirmName: true,
     onDone: (row, updated) => {
       list.setRows((rows) => applyAction(rows, row, updated))
       reload()
@@ -99,11 +100,11 @@ export function RoomsView() {
             <Link to={`?tab=rooms&view=priority&room=${r.id}`} className="inline-flex h-8 items-center rounded-lg px-2.5 text-xs font-semibold text-muted hover:bg-surface-2 hover:text-fg">
               Rules
             </Link>
-            <RowButton tone="muted" onClick={() => void downloadCsv(r.id, r.name)} label={`Download CSV for ${r.name}`}>
-              CSV
+            <RowButton tone="success" readsOnly onClick={() => void exportFile.run(r.id, r.name)} label={`Export schedule of ${r.name}`}>
+              Export
             </RowButton>
             {r.is_active ? (
-              <RowButton tone="muted" onClick={() => void action.request('deactivate', r, r.name)} label={`Deactivate ${r.name}`}>
+              <RowButton tone="danger" onClick={() => void action.request('deactivate', r, r.name)} label={`Deactivate ${r.name}`}>
                 Deactivate
               </RowButton>
             ) : (
@@ -158,6 +159,7 @@ export function RoomsView() {
         }}
       />
       {action.dialog}
+      {exportFile.dialog}
     </Panel>
   )
 }

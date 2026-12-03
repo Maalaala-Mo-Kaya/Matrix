@@ -1,6 +1,6 @@
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 
-from app.core.deps import DbDep, SessionDep, WorkspaceTermDep
+from app.core.deps import DbDep, WorkspaceTermDep, method_permission, require_permission
 from app.schemas.problems import (
     AssignIn,
     AssignOut,
@@ -21,24 +21,29 @@ from app.schemas.schedule import (
 from app.services import problems
 from app.services import schedule as service
 
-router = APIRouter(prefix="/api/schedule", tags=["schedule"])
+router = APIRouter(
+    prefix="/api/schedule",
+    tags=["schedule"],
+    dependencies=[Depends(method_permission("schedule.view", "schedule.view"))],
+)
+GENERATE = [Depends(require_permission("schedule.generate"))]
+RESOLVE = [Depends(require_permission("problems.resolve"))]
 
 
 @router.get("", response_model=ScheduleViewDto)
-async def get_schedule(db: DbDep, _: SessionDep) -> ScheduleViewDto:
+async def get_schedule(db: DbDep) -> ScheduleViewDto:
     return await service.schedule_view(db)
 
 
 @router.get("/prerequisites", response_model=PrerequisitesDto)
-async def get_prerequisites(db: DbDep, _: SessionDep) -> PrerequisitesDto:
+async def get_prerequisites(db: DbDep) -> PrerequisitesDto:
     return await service.prerequisites(db)
 
 
-@router.post("/generate", response_model=GenerateOut)
+@router.post("/generate", response_model=GenerateOut, dependencies=GENERATE)
 async def post_generate(
     request: Request,
     db: DbDep,
-    _: SessionDep,
     term_id: WorkspaceTermDep,
     body: GenerateIn | None = None,
 ) -> GenerateOut:
@@ -48,41 +53,35 @@ async def post_generate(
 
 
 @router.get("/validate", response_model=ValidateDto)
-async def get_validate(db: DbDep, _: SessionDep) -> ValidateDto:
+async def get_validate(db: DbDep) -> ValidateDto:
     return await service.validate(db)
 
 
 @router.get("/terms", response_model=TermSummariesDto)
-async def get_terms(db: DbDep, _: SessionDep) -> TermSummariesDto:
+async def get_terms(db: DbDep) -> TermSummariesDto:
     return await service.term_summaries(db)
 
 
 @router.get("/problems", response_model=ProblemsViewDto)
-async def get_problems(db: DbDep, _: SessionDep) -> ProblemsViewDto:
+async def get_problems(db: DbDep) -> ProblemsViewDto:
     return await problems.view(db)
 
 
 @router.get("/problems/options/{kind}/{target_id}", response_model=ResolveOptionsDto)
-async def get_problem_options(
-    kind: str, target_id: str, db: DbDep, _: SessionDep
-) -> ResolveOptionsDto:
+async def get_problem_options(kind: str, target_id: str, db: DbDep) -> ResolveOptionsDto:
     return await problems.options(db, kind, target_id)
 
 
-@router.post("/problems/assign", response_model=AssignOut)
-async def post_problem_assign(
-    request: Request, body: AssignIn, db: DbDep, _: SessionDep
-) -> AssignOut:
+@router.post("/problems/assign", response_model=AssignOut, dependencies=RESOLVE)
+async def post_problem_assign(request: Request, body: AssignIn, db: DbDep) -> AssignOut:
     return await problems.assign(db, body, getattr(request.state, "request_id", None))
 
 
-@router.post("/problems/auto-fill", response_model=AutoFillOut)
-async def post_problem_auto_fill(db: DbDep, _: SessionDep) -> AutoFillOut:
+@router.post("/problems/auto-fill", response_model=AutoFillOut, dependencies=RESOLVE)
+async def post_problem_auto_fill(db: DbDep) -> AutoFillOut:
     return await problems.auto_fill(db)
 
 
-@router.post("/problems/finalize", response_model=FinalizeOut)
-async def post_problem_finalize(
-    db: DbDep, _: SessionDep, body: FinalizeIn | None = None
-) -> FinalizeOut:
+@router.post("/problems/finalize", response_model=FinalizeOut, dependencies=RESOLVE)
+async def post_problem_finalize(db: DbDep, body: FinalizeIn | None = None) -> FinalizeOut:
     return await problems.finalize(db, body.confirm_open if body else False)

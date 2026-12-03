@@ -8,7 +8,7 @@ export function LoginPage() {
   return (
     <AuthLayout
       title="Sign in to Sched Matrix"
-      subtitle="Enter the administrator password."
+      subtitle="Enter your username and password."
       footer={
         <>
           Forgot your password?{' '}

@@ -19,6 +19,9 @@
   --fg: #0f1b3d;
   --muted: #55607a;
   --line: #dde3ee;
+  /* Button outlines: 3:1 against white so buttons stay visible. */
+  --line-strong: #8592ad;
+  --shadow-button: 0 1px 2px rgb(11 26 63 / 0.14);
   --accent: #1d3fa3;
   --accent-fg: #ffffff;
   --accent-soft: #e6ecfb;
@@ -52,6 +55,7 @@
   --color-fg: var(--fg);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
   --color-accent-soft: var(--accent-soft);

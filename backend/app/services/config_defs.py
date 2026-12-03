@@ -39,6 +39,7 @@ from app.services.config_base import (
     text,
 )
 from app.services.config_staff import STAFF_RESOURCES
+from app.services.room_removal import remove_building_rooms, restore_building_rooms
 
 Usage = list[tuple[str, Select[Any]]]
 
@@ -166,7 +167,21 @@ async def _build_building(db: AsyncSession, body: Body, existing: Building | Non
 
 
 def _building_usage(rid: uuid.UUID) -> Usage:
-    return [("rooms", live_count(Room, Room.building_id == rid))]
+    in_building = select(Room.id).where(Room.building_id == rid, Room.archived_at.is_(None))
+    return [
+        ("rooms", live_count(Room, Room.building_id == rid)),
+        ("priority rules", live_count(RoomPriorityRule, RoomPriorityRule.room_id.in_(in_building))),
+        (
+            "scheduled slots",
+            live_count(
+                ScheduleEntry,
+                or_(
+                    ScheduleEntry.room_id.in_(in_building),
+                    ScheduleEntry.standby_room_id.in_(in_building),
+                ),
+            ),
+        ),
+    ]
 
 
 # ---------- time-shifts ----------
@@ -264,6 +279,9 @@ RESOURCES: dict[str, ResourceDef] = {
         usage=_building_usage,
         deletable=True,
         deactivatable=False,
+        cascades=True,
+        on_archive=remove_building_rooms,
+        on_restore=restore_building_rooms,
         conflicts={"uq_buildings_name": ("name", "A building with this name already exists.")},
     ),
     "time-shifts": ResourceDef(

@@ -3,6 +3,7 @@ import { ApiError, DAY_LIST, problemsApi, type AssignInput, type OverrideWarning
 import { errorMessage } from '@/shared/lib'
 import { Button, CheckboxGroup, FormModal, Modal, SegmentedChoice, SelectInput, Skeleton, TextInput } from '@/shared/ui'
 import { OverrideWarningModal } from './OverrideWarningModal'
+import { RoomTimeline } from './RoomTimeline'
 
 export interface ResolveTarget {
   kind: 'exception' | 'entry'
@@ -181,6 +182,16 @@ function ResolveForm({ options, onClose, onSaved }: { options: ResolveOptions; o
               <TextInput label="End" type="time" step={1800} value={end} onChange={(e) => setEnd(e.target.value)} error={errors.end} required />
             </div>
             <SelectInput label="Room" value={roomId} onChange={(e) => setRoomId(e.target.value)} options={roomOptions} error={errors.room_id} required />
+            {roomId && (
+              <RoomTimeline
+                roomId={roomId}
+                roomName={options.rooms.find((r) => r.id === roomId)?.name ?? 'this room'}
+                days={days}
+                start={start}
+                end={end}
+                ignoreEntryId={options.kind === 'entry' ? options.targetId : undefined}
+              />
+            )}
             <SelectInput
               label="Teacher"
               hint="Qualified teachers come first, in the engine's order."

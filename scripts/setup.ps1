@@ -205,18 +205,28 @@ try {
         }
 
         # ---- 7. App admin account ----------------------------------------
-        Write-Step 7 'Checking the app admin account'
-        $admins = Invoke-Sql $PgUser $DbName 'SELECT count(*) FROM admin_account'
-        if ($admins -eq '0') {
-            if ($DevAdmin) {
-                & $Uv run python -m app.cli init-admin --defaults
-            } else {
-                Write-Host '  Answer the prompts: a password and 1 to 5 security questions.'
-                & $Uv run python -m app.cli init-admin
-            }
-            Assert-Ok 'init-admin'
+        Write-Step 7 'Checking the app users'
+        $hasUsers = Invoke-Sql $PgUser $DbName "SELECT to_regclass('public.users') IS NOT NULL"
+        if ($hasUsers -ne 't') {
+            Write-Host '  the users table is missing: apply migration 0003 (backend\sql\B5_0003_users_roles.sql) by hand, then run setup again.' -ForegroundColor Yellow
         } else {
-            Write-Host '  admin account exists: skipped'
+            $admins = Invoke-Sql $PgUser $DbName 'SELECT count(*) FROM users WHERE NOT is_hidden AND archived_at IS NULL'
+            if ($admins -eq '0') {
+                if ($DevAdmin) {
+                    & $Uv run python -m app.cli init-admin --defaults
+                } else {
+                    Write-Host '  Answer the prompts: a password and 1 to 5 security questions (username: admin).'
+                    & $Uv run python -m app.cli init-admin
+                }
+                Assert-Ok 'init-admin'
+            } else {
+                Write-Host '  admin user exists: skipped'
+            }
+            $supers = Invoke-Sql $PgUser $DbName 'SELECT count(*) FROM users WHERE is_hidden AND archived_at IS NULL'
+            if ($supers -eq '0') {
+                & $Uv run python -m app.cli init-superadmin
+                Assert-Ok 'init-superadmin'
+            }
         }
     } finally {
         Pop-Location

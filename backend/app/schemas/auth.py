@@ -8,12 +8,21 @@ Theme = Literal["system", "light", "dark"]
 THEMES = ("system", "light", "dark")
 
 
+class UserOut(SnakeModel):
+    username: str
+    display_name: str
+    role: str
+    permissions: list[str]
+
+
 class SessionOut(SnakeModel):
     authenticated: bool
     theme: Theme | None
+    user: UserOut | None = None
 
 
 class LoginIn(SnakeModel):
+    username: str
     password: str
 
 
@@ -43,6 +52,7 @@ class AnswerIn(SnakeModel):
 
 
 class VerifyIn(SnakeModel):
+    username: str
     answers: list[AnswerIn]
 
 
@@ -59,6 +69,18 @@ class ResetIn(CamelModel):
 class ChangePasswordIn(SnakeModel):
     current_password: str
     new_password: str
+
+
+class ProfileIn(SnakeModel):
+    display_name: str
+
+    @field_validator("display_name")
+    @classmethod
+    def _name(cls, value: str) -> str:
+        value = " ".join(value.split())
+        if not 1 <= len(value) <= 60:
+            raise ValueError("must be 1 to 60 characters.")
+        return value
 
 
 class OkOut(SnakeModel):

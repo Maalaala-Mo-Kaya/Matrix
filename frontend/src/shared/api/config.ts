@@ -81,6 +81,9 @@ type Body = Record<string, unknown>
 
 export const configApi = {
   list: async <T>(resource: ConfigResource) => ((await api.config('GET', resource)) as { rows: T[] }).rows,
+  /** `restored` is true when the item existed as inactive or deleted and that row came back. */
+  createResult: async <T>(resource: ConfigResource, body: Body) =>
+    (await api.config('POST', resource, body)) as { row: T; restored?: boolean },
   create: async <T>(resource: ConfigResource, body: Body) => ((await api.config('POST', resource, body)) as { row: T }).row,
   update: async <T>(resource: ConfigResource, id: string, body: Body) =>
     ((await api.config('PUT', `${resource}/${encodeURIComponent(id)}`, body)) as { row: T }).row,

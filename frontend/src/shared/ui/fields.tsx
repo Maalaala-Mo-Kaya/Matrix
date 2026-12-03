@@ -151,11 +151,11 @@ export function Checkbox({ label, description, className, checked = false, onCha
           </TamaguiCheckbox.Indicator>
         </TamaguiCheckbox>
         <YStack flex={1}>
-          <Label htmlFor={inputId} cursor={disabled ? 'not-allowed' : 'pointer'} fontSize={15} fontWeight="500" color="var(--fg)" lineHeight={22}>
+          <Label htmlFor={inputId} cursor={disabled ? 'not-allowed' : 'pointer'} fontSize={15} fontWeight="500" color="var(--fg)" style={{ lineHeight: '22px' }}>
             {label}
           </Label>
           {description && (
-            <Paragraph id={descId} fontSize={13} lineHeight={18} color="var(--muted)">
+            <Paragraph id={descId} fontSize={13} color="var(--muted)" style={{ lineHeight: '18px' }}>
               {description}
             </Paragraph>
           )}

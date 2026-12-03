@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { groupBlocksByCourse, scheduleCsv, scheduleFileName, type ScheduleCsvKind } from '@/entities/schedule'
+import { groupBlocksByCourse, scheduleFileName, scheduleSheet, type ScheduleCsvKind } from '@/entities/schedule'
 import { WeekGrid } from '@/widgets/master-schedule'
 import type { ScheduleSlot, Term } from '@/shared/api'
-import { downloadText, errorMessage } from '@/shared/lib'
+import { downloadTable, errorMessage, formatLabel } from '@/shared/lib'
 import {
   AlertTriangleIcon,
   Badge,
@@ -16,6 +16,7 @@ import {
   EyeIcon,
   SegmentedChoice,
   SelectInput,
+  useFormatChoice,
   type Column,
 } from '@/shared/ui'
 
@@ -53,7 +54,7 @@ const MASTER_COLUMNS: Column<ScheduleSlot>[] = [
   { key: 'teacher', header: 'Teacher', hideOnMobile: true, render: (s) => s.facultyName ?? <Badge tone="danger">Unassigned</Badge> },
 ]
 
-type Banner = { kind: 'done'; fileName: string } | { kind: 'write-error'; message: string } | { kind: 'empty' }
+type Banner = { kind: 'done'; fileName: string; format: string } | { kind: 'write-error'; message: string } | { kind: 'empty' }
 
 /**
  * Export scope, preview and CSV download (flowchart 23, 5.2 to 5.6): pick
@@ -68,6 +69,7 @@ export function ExportCard({ slots, term }: { slots: ScheduleSlot[]; term: Term 
   const [preview, setPreview] = useState<{ scope: Scope; entityId: string } | null>(null)
   const [banner, setBanner] = useState<Banner | null>(null)
   const [exported, setExported] = useState(false)
+  const { choose, dialog } = useFormatChoice('Export schedule', 'Choose a file format.')
 
   const entities = useMemo(() => {
     if (scope === 'master') return []
@@ -102,17 +104,19 @@ export function ExportCard({ slots, term }: { slots: ScheduleSlot[]; term: Term 
     setPreview({ scope, entityId })
   }
 
-  function exportCsv() {
+  function exportFile() {
     if (!preview) return
     const rows = rowsFor(preview.scope, preview.entityId)
-    const fileName = scheduleFileName(preview.scope, term, nameFor(preview.scope, preview.entityId))
-    try {
-      downloadText(fileName, scheduleCsv(preview.scope, rows))
-      setExported(true)
-      setBanner({ kind: 'done', fileName })
-    } catch (error) {
-      setBanner({ kind: 'write-error', message: errorMessage(error, 'The browser refused the download.') })
-    }
+    const base = scheduleFileName(preview.scope, term, nameFor(preview.scope, preview.entityId))
+    choose(async (format) => {
+      try {
+        const fileName = await downloadTable(base, format, scheduleSheet(preview.scope, rows))
+        setExported(true)
+        setBanner({ kind: 'done', fileName, format: formatLabel(format) })
+      } catch (error) {
+        setBanner({ kind: 'write-error', message: errorMessage(error, 'The browser refused the download.') })
+      }
+    })
   }
 
   const previewRows = preview ? rowsFor(preview.scope, preview.entityId) : []
@@ -166,7 +170,7 @@ export function ExportCard({ slots, term }: { slots: ScheduleSlot[]; term: Term 
             <p className="mt-4 flex items-center gap-2 rounded-lg bg-ok-soft px-3 py-2.5 text-sm text-fg">
               <CheckIcon width={16} height={16} className="shrink-0 text-ok" aria-hidden="true" />
               <span>
-                CSV Export Complete: <span className="font-semibold break-all">{banner.fileName}</span>
+                {banner.format} export complete: <span className="font-semibold break-all">{banner.fileName}</span>
               </span>
             </p>
           )}
@@ -175,7 +179,7 @@ export function ExportCard({ slots, term }: { slots: ScheduleSlot[]; term: Term 
               <span>
                 The file could not be written. Close the file if it is open in a spreadsheet, or check the download folder, then retry. ({banner.message})
               </span>
-              <Button variant="secondary" onClick={exportCsv}>
+              <Button variant="secondary" onClick={exportFile}>
                 Retry
               </Button>
             </div>
@@ -194,9 +198,9 @@ export function ExportCard({ slots, term }: { slots: ScheduleSlot[]; term: Term 
                 <Button variant="secondary" onClick={() => (exported ? setPreview(null) : navigate('/'))}>
                   Close
                 </Button>
-                <Button size="md" onClick={exportCsv}>
+                <Button size="md" onClick={exportFile}>
                   <DownloadIcon width={16} height={16} aria-hidden="true" />
-                  Download CSV
+                  Export
                 </Button>
               </div>
             }
@@ -210,6 +214,7 @@ export function ExportCard({ slots, term }: { slots: ScheduleSlot[]; term: Term 
           </div>
         </Section>
       )}
+      {dialog}
     </div>
   )
 }

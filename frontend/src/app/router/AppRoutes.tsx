@@ -6,6 +6,7 @@ import { ConfigurationPage } from '@/pages/configuration'
 import { GeneratePage } from '@/pages/generate'
 import { ProblemReportsPage } from '@/pages/problem-reports'
 import { ArchivesPage } from '@/pages/archives'
+import { SettingsPage } from '@/pages/settings'
 import { AppShell } from '@/widgets/app-shell'
 import { PublicOnly, RequireAuth } from './guards'
 
@@ -23,6 +24,7 @@ export function AppRoutes() {
           <Route path="/generate" element={<GeneratePage />} />
           <Route path="/problems" element={<ProblemReportsPage />} />
           <Route path="/archives" element={<ArchivesPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

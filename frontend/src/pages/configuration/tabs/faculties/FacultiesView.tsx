@@ -22,7 +22,7 @@ export function FacultiesView() {
   const list = useConfigList<FacultyRow>('faculties')
   const { data, reload } = useLookups()
   const toast = useToast()
-  const downloadCsv = useScheduleCsv('faculties')
+  const exportFile = useScheduleCsv('faculties')
   const [query, setQuery] = useState('')
   const [department, setDepartment] = useState('')
   const [departing, setDeparting] = useState<{ row: FacultyRow; slots: number } | null>(null)
@@ -120,11 +120,11 @@ export function FacultiesView() {
             <RowButton onClick={() => editor.open(r)} label={`Edit ${r.name}`}>
               Edit
             </RowButton>
-            <RowButton tone="muted" onClick={() => void downloadCsv(r.id, r.name)} label={`Download CSV for ${r.name}`}>
-              CSV
+            <RowButton tone="success" readsOnly onClick={() => void exportFile.run(r.id, r.name)} label={`Export schedule of ${r.name}`}>
+              Export
             </RowButton>
             {r.is_active ? (
-              <RowButton tone="muted" onClick={() => void deactivate(r)} label={`Deactivate ${r.name}`}>
+              <RowButton tone="danger" onClick={() => void deactivate(r)} label={`Deactivate ${r.name}`}>
                 Deactivate
               </RowButton>
             ) : (
@@ -146,6 +146,7 @@ export function FacultiesView() {
         }}
       />
       {reactivate.dialog}
+      {exportFile.dialog}
     </Panel>
   )
 }

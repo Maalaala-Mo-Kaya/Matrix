@@ -1,15 +1,16 @@
 import { ApiError, SessionExpiredError } from '../errors'
-import type { Api, DashboardSummary, RecoveryQuestion, Session, TermList, ThemePreference } from '../types'
+import type { Api, DashboardSummary, RecoveryQuestion, Session, SessionUser, TermList, ThemePreference } from '../types'
 
 /**
  * REST contract (served by FastAPI; `npm run dev` proxies /api to it):
- *   GET  /api/auth/session             -> getSession            200 { authenticated, theme }
+ *   GET  /api/auth/session             -> getSession            200 { authenticated, theme, user }
  *   POST /api/auth/login               -> login                 200 { ok: true } + HttpOnly cookie | 401 { ok: false, code: 'E1.1' } | 429 { ok: false, message }
  *   POST /api/auth/logout              -> logout                204
  *   GET  /api/auth/recovery/questions  -> getRecoveryQuestions  200 { questions: [{ id, text }], lockedUntil }
  *   POST /api/auth/recovery/verify     -> verifyRecoveryAnswers 200 { ok: true, resetToken } | 401 { ok: false, attemptsLeft, lockedUntil }
  *   POST /api/auth/recovery/reset      -> resetPassword         200 { ok: true } | 400 { ok: false, message }
  *   PUT  /api/auth/password            -> changePassword        204 | 400 { ok: false, message, field } | 429 { ok: false, message }
+ *   PUT  /api/auth/profile             -> updateProfile         204 | 400 { ok: false, message }
  *   PUT  /api/preferences/theme        -> setThemePreference    204 | 401 without a session | 400 bad value
  */
 const API_BASE = '/api'
@@ -76,15 +77,26 @@ export const httpApi: Api = {
     const path = '/auth/session'
     const result = await request('GET', path)
     if (result.status !== 200 || !isRecord(result.data)) throw unexpected(path, result)
+    const u = result.data.user
+    const user: SessionUser | null =
+      isRecord(u) && typeof u.username === 'string' && Array.isArray(u.permissions)
+        ? {
+            username: u.username,
+            displayName: typeof u.display_name === 'string' ? u.display_name : u.username,
+            role: typeof u.role === 'string' ? u.role : '',
+            permissions: u.permissions.filter((p): p is string => typeof p === 'string'),
+          }
+        : null
     return {
       authenticated: result.data.authenticated === true,
       theme: isThemePreference(result.data.theme) ? result.data.theme : null,
+      user,
     }
   },
 
-  async login(password) {
+  async login(username, password) {
     const path = '/auth/login'
-    const result = await request('POST', path, { password })
+    const result = await request('POST', path, { username, password })
     if (result.status === 200) return { ok: true }
     if (result.status === 401) return { ok: false, code: 'E1.1' }
     if (result.status === 429) return { ok: false, code: 'THROTTLED', message: messageOf(result.data) ?? 'Too many attempts. Try again later.' }
@@ -97,9 +109,9 @@ export const httpApi: Api = {
     if (result.status !== 204 && result.status !== 200) throw unexpected(path, result)
   },
 
-  async getRecoveryQuestions() {
+  async getRecoveryQuestions(username) {
     const path = '/auth/recovery/questions'
-    const result = await request('GET', path)
+    const result = await request('GET', `${path}?username=${encodeURIComponent(username)}`)
     if (result.status !== 200 || !isRecord(result.data) || !Array.isArray(result.data.questions)) {
       throw unexpected(path, result)
     }
@@ -109,9 +121,9 @@ export const httpApi: Api = {
     return { questions, lockedUntil: lockedUntilOf(result.data) }
   },
 
-  async verifyRecoveryAnswers(answers) {
+  async verifyRecoveryAnswers(username, answers) {
     const path = '/auth/recovery/verify'
-    const result = await request('POST', path, { answers })
+    const result = await request('POST', path, { username, answers })
     const { data } = result
     if (result.status === 200 && isRecord(data) && typeof data.resetToken === 'string') {
       return { ok: true, resetToken: data.resetToken }
@@ -182,6 +194,14 @@ export const httpApi: Api = {
     if (result.status === 401) throw new SessionExpiredError()
     if (result.status >= 400) throw new ApiError(result.status, isRecord(result.data) ? result.data : {})
     return result.data
+  },
+
+  async updateProfile(displayName) {
+    const path = '/auth/profile'
+    const result = await request('PUT', path, { display_name: displayName })
+    if (result.status === 204 || result.status === 200) return
+    if (result.status === 400) throw new Error(messageOf(result.data) ?? 'Enter a name of 1 to 60 characters.')
+    throw unexpected(path, result)
   },
 
   // Unused by the light-only UI; kept for contract parity.

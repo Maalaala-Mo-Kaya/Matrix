@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
-import { groupBlocksByCourse, scheduleCsv, scheduleFileName, sortSlots, type ScheduleCsvKind } from '@/entities/schedule'
+import { groupBlocksByCourse, scheduleFileName, scheduleSheet, sortSlots, type ScheduleCsvKind } from '@/entities/schedule'
 import type { ScheduleSlot, Term } from '@/shared/api'
-import { downloadText, errorMessage, matches } from '@/shared/lib'
+import { downloadTable, errorMessage, formatLabel, matches } from '@/shared/lib'
 import {
   Badge,
   Button,
@@ -13,6 +13,7 @@ import {
   SectionHeader,
   SegmentedChoice,
   SelectInput,
+  useFormatChoice,
   useToast,
   type Column,
 } from '@/shared/ui'
@@ -103,6 +104,7 @@ export function MasterScheduleView({
   title?: string
 }) {
   const toast = useToast()
+  const { choose, dialog: formatDialog } = useFormatChoice('Export schedule', 'Choose a file format.')
   const [mode, setMode] = useState<Mode>('block')
   const [picked, setPicked] = useState<Record<Exclude<Mode, 'all'>, string>>({ block: '', teacher: '', room: '' })
   const [query, setQuery] = useState('')
@@ -129,13 +131,14 @@ export function MasterScheduleView({
       toast.info('No generated schedule found for this selection.')
       return
     }
-    const fileName = scheduleFileName(kind, term, name)
-    try {
-      downloadText(fileName, scheduleCsv(kind, rows))
-      toast.success(`CSV export complete: ${fileName}`)
-    } catch (error) {
-      toast.error(`The file could not be saved. ${errorMessage(error, 'Try again.')}`)
-    }
+    choose(async (format) => {
+      try {
+        const fileName = await downloadTable(scheduleFileName(kind, term, name), format, scheduleSheet(kind, rows))
+        toast.success(`${formatLabel(format)} export complete: ${fileName}`)
+      } catch (error) {
+        toast.error(`The file could not be saved. ${errorMessage(error, 'Try again.')}`)
+      }
+    })
   }
 
   return (
@@ -144,12 +147,12 @@ export function MasterScheduleView({
         <SectionHeader
           titleId="master-title"
           title={title}
-          description="Weekly view by block, teacher or room, with CSV downloads"
+          description="Weekly view by block, teacher or room, with CSV or Excel export"
           action={
             <Button variant="secondary" onClick={() => download('master', slots)}>
               <DownloadIcon width={16} height={16} aria-hidden="true" />
-              <span className="hidden sm:inline">Master Room-by-Room CSV</span>
-              <span className="sm:hidden">Master CSV</span>
+              <span className="hidden sm:inline">Export master (by room)</span>
+              <span className="sm:hidden">Export master</span>
             </Button>
           }
         />
@@ -169,7 +172,7 @@ export function MasterScheduleView({
               {selectedId !== UNASSIGNED && (
                 <Button variant="secondary" onClick={() => download(mode, entitySlots, selectedName)}>
                   <DownloadIcon width={16} height={16} aria-hidden="true" />
-                  {mode === 'block' ? 'Block CSV' : mode === 'teacher' ? 'Teacher CSV' : 'Room CSV'}
+                  {mode === 'block' ? 'Export block' : mode === 'teacher' ? 'Export teacher' : 'Export room'}
                 </Button>
               )}
             </>
@@ -206,6 +209,7 @@ export function MasterScheduleView({
           </p>
         </div>
       )}
+      {formatDialog}
     </Section>
   )
 }

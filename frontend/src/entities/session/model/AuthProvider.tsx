@@ -3,7 +3,7 @@ import { api, type Session } from '@/shared/api'
 import { Spinner } from '@/shared/ui'
 import { SessionContext, type SessionStatus } from './SessionContext'
 
-const ANONYMOUS: Session = { authenticated: false, theme: null }
+const ANONYMOUS: Session = { authenticated: false, theme: null, user: null }
 
 /**
  * Loads the session once on startup and holds it for the app. Until the API
@@ -34,9 +34,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => {
     const status: SessionStatus = session === null ? 'loading' : session.authenticated ? 'authenticated' : 'anonymous'
+    const user = session?.user ?? null
     return {
       status,
       authenticated: status === 'authenticated',
+      user,
+      can: (permission: string) => user?.permissions.includes(permission) ?? false,
       refresh,
       clear,
     }

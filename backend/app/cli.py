@@ -1,4 +1,5 @@
-"""Admin tooling. Run: `uv run python -m app.cli init-admin [--force]`.
+"""Admin tooling. Run: `uv run python -m app.cli init-admin [--username admin] [--force]`.
+The hidden SuperAdmin: `init-superadmin` (dev: default password; otherwise it asks).
 
 Sample data: `seed-sample --from <seed.json> [--sql-out f.sql]`,
 `export-snapshot [--term <uuid>] [--out f.json]`.
@@ -14,7 +15,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import select, text, update
+from sqlalchemy import func, select, text, update
 from sqlalchemy.schema import Table
 
 from app.config import settings
@@ -25,7 +26,7 @@ from app.core.security import (
     utcnow,
 )
 from app.database import AsyncSessionLocal, engine
-from app.models.auth import AdminAccount, ResetToken, SecurityQuestion, Session
+from app.models.auth import ResetToken, Role, SecurityQuestion, Session, User
 from app.models.base import Base
 from app.services import simulation, snapshot
 
@@ -82,61 +83,141 @@ def _default_credentials() -> tuple[str, list[tuple[str, str]]]:
     return dev["password"], questions[:MAX_QUESTIONS]
 
 
-async def init_admin(force: bool, defaults: bool = False) -> int:
-    if defaults and settings.env != "dev":
-        print("--defaults is for development only (ENV=dev).")
-        return 1
+SUPERADMIN_USERNAME = "superadmin"
+# Development convenience only: the hidden SuperAdmin has no screen yet. Outside ENV=dev the
+# password is asked for instead (see `init-superadmin`).
+SUPERADMIN_DEV_PASSWORD = "password123"  # noqa: S105
+
+
+async def _role_id(db: Any, name: str) -> uuid.UUID:
+    found = (
+        await db.execute(
+            select(Role.id).where(func.lower(Role.name) == name.lower(), Role.archived_at.is_(None))
+        )
+    ).scalar_one_or_none()
+    if found is None:
+        raise SystemExit(f'Role "{name}" is missing: apply migration 0003 first.')
+    return found
+
+
+async def _save_user(
+    username: str,
+    role: str,
+    password: str,
+    questions: list[tuple[str, str]],
+    *,
+    force: bool,
+    hidden: bool,
+    display_name: str,
+) -> int:
     async with AsyncSessionLocal() as db, db.begin():
         existing = (
-            await db.execute(select(AdminAccount).where(AdminAccount.id == 1).with_for_update())
+            await db.execute(
+                select(User)
+                .where(func.lower(User.username) == username.lower(), User.archived_at.is_(None))
+                .with_for_update()
+            )
         ).scalar_one_or_none()
         if existing is not None and not force:
-            print("An admin account already exists. Use --force to replace it.")
+            print(f'The user "{username}" already exists. Use --force to replace the password.')
             return 1
-
-        if defaults:
-            password, questions = _default_credentials()
-        else:
-            password = _ask_password()
-            questions = _ask_questions()
         now = utcnow()
         password_hash = await hash_secret(password)
 
         if existing is None:
-            db.add(AdminAccount(id=1, password_hash=password_hash))
-        else:
-            existing.password_hash = password_hash
-            existing.password_changed_at = now
-            existing.login_failures = 0
-            existing.login_blocked_until = None
-            existing.recovery_attempts = 0
-            existing.recovery_locked_until = None
-            await db.execute(
-                update(SecurityQuestion)
-                .where(SecurityQuestion.archived_at.is_(None))
-                .values(archived_at=now)
+            user = User(
+                id=uuid.uuid7(),
+                username=username,
+                display_name=display_name,
+                role_id=await _role_id(db, role),
+                password_hash=password_hash,
+                is_hidden=hidden,
             )
+            db.add(user)
+            await db.flush()
+        else:
+            user = existing
+            user.password_hash = password_hash
+            user.password_changed_at = now
+            user.login_failures = 0
+            user.login_blocked_until = None
+            user.recovery_attempts = 0
+            user.recovery_locked_until = None
+            if questions:
+                await db.execute(
+                    update(SecurityQuestion)
+                    .where(
+                        SecurityQuestion.user_id == user.id, SecurityQuestion.archived_at.is_(None)
+                    )
+                    .values(archived_at=now)
+                )
             await db.execute(
                 update(ResetToken)
-                .where(ResetToken.used_at.is_(None), ResetToken.revoked_at.is_(None))
+                .where(
+                    ResetToken.user_id == user.id,
+                    ResetToken.used_at.is_(None),
+                    ResetToken.revoked_at.is_(None),
+                )
                 .values(revoked_at=now)
             )
             await db.execute(
-                update(Session).where(Session.revoked_at.is_(None)).values(revoked_at=now)
+                update(Session)
+                .where(Session.user_id == user.id, Session.revoked_at.is_(None))
+                .values(revoked_at=now)
             )
         for position, (text, answer) in enumerate(questions, start=1):
             db.add(
                 SecurityQuestion(
                     id=uuid.uuid7(),
+                    user_id=user.id,
                     position=position,
                     text=text,
                     answer_hash=await hash_secret(normalize_answer(answer)),
                 )
             )
-    print(f"Admin account saved with {len(questions)} security questions.")
-    if defaults:
-        print("Default credentials are in use: change the password and questions after login.")
+    print(f'User "{username}" ({role}) saved with {len(questions)} security questions.')
     return 0
+
+
+async def init_admin(username: str, force: bool, defaults: bool = False) -> int:
+    if defaults and settings.env != "dev":
+        print("--defaults is for development only (ENV=dev).")
+        return 1
+    if defaults:
+        password, questions = _default_credentials()
+    else:
+        password = _ask_password()
+        questions = _ask_questions()
+    code = await _save_user(
+        username,
+        "Admin",
+        password,
+        questions,
+        force=force,
+        hidden=False,
+        display_name="Administrator",
+    )
+    if code == 0 and defaults:
+        print("Default credentials are in use: change the password and questions after login.")
+    return code
+
+
+async def init_superadmin(force: bool) -> int:
+    """The hidden SuperAdmin (role SuperAdmin, listed on no screen)."""
+    if settings.env == "dev":
+        password = SUPERADMIN_DEV_PASSWORD
+        print("ENV=dev: the SuperAdmin gets the development default password.")
+    else:
+        password = _ask_password()
+    return await _save_user(
+        SUPERADMIN_USERNAME,
+        "SuperAdmin",
+        password,
+        [],
+        force=force,
+        hidden=True,
+        display_name="Super Administrator",
+    )
 
 
 async def _insert_seed(
@@ -186,11 +267,14 @@ async def simulate(args: argparse.Namespace) -> int:
     return 0
 
 
-# Rows reset-data never touches: schema bookkeeping, the admin login, and migration-0002 data.
+# Rows reset-data never touches: schema bookkeeping, the logins and roles, and migration-0002 data.
 KEEP_TABLES = frozenset(
     {
         "alembic_version",
-        "admin_account",
+        "users",
+        "roles",
+        "permissions",
+        "role_permissions",
         "security_questions",
         "programs",
         "semester_types",
@@ -260,7 +344,9 @@ async def export_snapshot(term: uuid.UUID | None, out: Path | None) -> int:
 async def _run(args: argparse.Namespace) -> int:
     try:
         if args.command == "init-admin":
-            return await init_admin(args.force, args.defaults)
+            return await init_admin(args.username, args.force, args.defaults)
+        if args.command == "init-superadmin":
+            return await init_superadmin(args.force)
         if args.command == "seed-sample":
             return await seed_sample(args.source, args.sql_out, args.force_append)
         if args.command == "simulate":
@@ -277,13 +363,16 @@ async def _run(args: argparse.Namespace) -> int:
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="command", required=True)
-    init = sub.add_parser("init-admin", help="Create the admin account (hashes only are stored).")
-    init.add_argument("--force", action="store_true", help="Replace an existing admin account.")
+    init = sub.add_parser("init-admin", help="Create an Admin user (hashes only are stored).")
+    init.add_argument("--username", default="admin", help="Login name (default: admin).")
+    init.add_argument("--force", action="store_true", help="Replace the password of the user.")
     init.add_argument(
         "--defaults",
         action="store_true",
         help="DEV ONLY: default login + 5 questions (seed/dev_admin.local.json).",
     )
+    supa = sub.add_parser("init-superadmin", help="Create the hidden SuperAdmin user.")
+    supa.add_argument("--force", action="store_true", help="Reset the SuperAdmin password.")
     seed = sub.add_parser("seed-sample", help="DEV ONLY: load school tables from a JSON file.")
     seed.add_argument("--from", dest="source", type=Path, required=True, help="SchoolData JSON.")
     seed.add_argument("--sql-out", type=Path, help="Write literal SQL to a file; run nothing.")

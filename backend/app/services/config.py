@@ -15,6 +15,7 @@ from app.core.errors import ApiProblem
 from app.core.security import utcnow
 from app.services.config_base import NOT_FOUND, Body, ResourceDef
 from app.services.config_defs import RESOURCES
+from app.services.config_restore import find_dormant
 from app.services.tesda import with_placement
 
 
@@ -82,6 +83,9 @@ async def create_row(db: AsyncSession, name: str, body: Body, request_id: str) -
     d = resource_def(name)
     if d.guard and (refused := await d.guard(db, None)):
         raise ApiProblem(409, refused)
+    dormant = await find_dormant(db, name, d.model, body)
+    if dormant is not None:
+        return await _restore_row(db, name, d, dormant, body, request_id)
     values = await d.build(db, body, None)
     links = values.pop("_links", None)
     row = d.model(**values)
@@ -91,6 +95,32 @@ async def create_row(db: AsyncSession, name: str, body: Body, request_id: str) -
     if d.after_save:
         await d.after_save(db, row, links, uuid.UUID(request_id))
     body_out = {"row": (await present(db, d, [row]))[0]}
+    return await with_placement(db, name, body_out, uuid.UUID(request_id))
+
+
+async def _restore_row(
+    db: AsyncSession, name: str, d: ResourceDef, row: Any, body: Body, request_id: str
+) -> dict[str, Any]:
+    """Create of an item that exists as inactive or deleted: bring the old row back."""
+    was_inactive = getattr(row, "is_active", True) is False
+    archived_with = row.archived_request_id
+    if d.active_check and (row.archived_at is not None or was_inactive):
+        await d.active_check(db, row, True)
+    # Validates the body like an edit; `row` is excluded from the clash checks.
+    values = await d.build(db, body, row)
+    links = values.pop("_links", None)
+    row.archived_at = None
+    row.archived_request_id = None
+    if hasattr(row, "is_active"):
+        row.is_active = True
+    for key, value in values.items():
+        setattr(row, key, value)
+    await _flush(db, d)
+    if d.after_save:
+        await d.after_save(db, row, links, uuid.UUID(request_id))
+    if d.on_restore and archived_with is not None:
+        await d.on_restore(db, row, archived_with)
+    body_out = {"row": (await present(db, d, [row]))[0], "restored": True}
     return await with_placement(db, name, body_out, uuid.UUID(request_id))
 
 
@@ -119,7 +149,7 @@ async def archive_row(db: AsyncSession, name: str, raw_id: str, request_id: str)
         raise ApiProblem(409, "This record is never deleted. Deactivate it instead.")
     if d.guard and (refused := await d.guard(db, row)):
         raise ApiProblem(409, refused)
-    used = _describe(await _usage(db, d, row.id))
+    used = "" if d.cascades else _describe(await _usage(db, d, row.id))
     if used:
         hint = " Use Deactivate instead." if d.deactivatable else ""
         raise ApiProblem(409, f"Cannot delete: it is used by {used}.{hint}")

@@ -6,15 +6,24 @@ from xml.sax.saxutils import escape
 # key: PK, FK, PK/FK, UQ, '' ; FK target given as "col->table" in col field via '>'
 AREAS = [
     ("Auth & app state", "#f5f5f5", "#666666", [
-        ("admin_account", [("PK", "id", "smallint (=1)"), ("", "password_hash", "text"), ("", "theme", "text NULL"),
-                           ("", "recovery_attempts", "smallint"), ("", "recovery_locked_until", "timestamptz NULL"),
-                           ("", "login_failures", "smallint"), ("", "login_blocked_until", "timestamptz NULL"),
-                           ("", "password_changed_at", "timestamptz")], ["single row; argon2id hash"]),
-        ("security_questions", [("PK", "id", "uuid"), ("", "position", "smallint"), ("", "text", "text"),
-                                ("", "answer_hash", "text")], ["1-5 rows; answers hashed"]),
-        ("sessions", [("PK", "token_hash", "text"), ("", "created_at", "timestamptz"),
+        ("users", [("PK", "id", "uuid"), ("UQ", "username", "text (case-insens.)"), ("", "display_name", "text"),
+                   ("FK", "role_id>roles", "uuid"), ("", "password_hash", "text"), ("", "theme", "text NULL"),
+                   ("", "recovery_attempts", "smallint"), ("", "recovery_locked_until", "timestamptz NULL"),
+                   ("", "login_failures", "smallint"), ("", "login_blocked_until", "timestamptz NULL"),
+                   ("", "password_changed_at", "timestamptz"), ("", "is_active", "bool"),
+                   ("", "is_hidden", "bool")], ["replaces admin_account; argon2id hash", "is_hidden: not listed in any screen"]),
+        ("roles", [("PK", "id", "uuid"), ("UQ", "name", "text"), ("", "description", "text"),
+                   ("", "is_system", "bool"), ("", "is_active", "bool")],
+         ["seed: SuperAdmin, Admin, Scheduler, Viewer", "configuration data"]),
+        ("permissions", [("PK", "id", "uuid"), ("UQ", "code", "text 'area.action'"), ("", "description", "text")],
+         ["seed list, e.g. config.write, schedule.generate"]),
+        ("role_permissions", [("PK/FK", "role_id>roles", "uuid"), ("PK/FK", "permission_id>permissions", "uuid")],
+         ["what each role may do"]),
+        ("security_questions", [("PK", "id", "uuid"), ("FK", "user_id>users", "uuid"), ("", "position", "smallint"),
+                                ("", "text", "text"), ("", "answer_hash", "text")], ["1-5 rows per user; answers hashed"]),
+        ("sessions", [("PK", "token_hash", "text"), ("FK", "user_id>users", "uuid"), ("", "created_at", "timestamptz"),
                       ("", "last_seen_at", "timestamptz"), ("", "expires_at", "timestamptz")], ["sha256 of cookie token"]),
-        ("reset_tokens", [("PK", "token_hash", "text"), ("", "created_at", "timestamptz"),
+        ("reset_tokens", [("PK", "token_hash", "text"), ("FK", "user_id>users", "uuid"), ("", "created_at", "timestamptz"),
                           ("", "expires_at", "timestamptz")], ["single use, 10 min"]),
         ("app_state", [("PK", "id", "smallint (=1)"), ("FK", "workspace_term_id>academic_terms?", "uuid NULL")],
          ["global term bar selection"]),
@@ -127,11 +136,11 @@ AREAS = [
 
 
 # --- ADR-M07: archive instead of delete -------------------------------------------------
-LINK = {"subject_semesters", "faculty_levels", "faculty_subjects", "subject_teacher_priority"}
+LINK = {"role_permissions", "subject_semesters", "faculty_levels", "faculty_subjects", "subject_teacher_priority"}
 SPECIAL = {
     "sessions": [("", "revoked_at", "timestamptz NULL")],
     "reset_tokens": [("", "used_at", "timestamptz NULL"), ("", "revoked_at", "timestamptz NULL")],
-    "admin_account": [], "app_state": [],
+    "app_state": [],
 }
 ARCH = [("", "archived_at", "timestamptz NULL"), ("", "archived_request_id", "uuid NULL")]
 for _a, _f, _s, _tables in AREAS:

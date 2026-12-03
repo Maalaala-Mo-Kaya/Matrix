@@ -1,5 +1,5 @@
 import type { ScheduleSlot, Term } from '@/shared/api'
-import { toCsv } from '@/shared/lib'
+import type { Cell, SheetSpec } from '@/shared/lib'
 
 /** The four CSV types of flowchart 23 (D5.1). */
 export type ScheduleCsvKind = 'master' | 'room' | 'teacher' | 'block'
@@ -24,17 +24,18 @@ export function termStamp(term: Term) {
 
 const safe = (name: string) => name.trim().replace(/[^\w-]+/g, '_')
 
+/** File name without extension; the chosen format adds .csv or .xlsx. */
 export function scheduleFileName(kind: ScheduleCsvKind, term: Term, entityName?: string) {
   const base =
     kind === 'master' ? 'Master_Room_Schedule' : `${kind === 'room' ? 'Room' : kind === 'teacher' ? 'Teacher' : 'Block'}_${safe(entityName ?? '')}`
-  return `${base}_${termStamp(term)}.csv`
+  return `${base}_${termStamp(term)}`
 }
 
 /**
- * Builds one of the four CSV files from the slots of one term. For an
- * entity file, pass only that entity's slots.
+ * Builds the rows of one of the four schedule files from the slots of one term
+ * (header row first). For an entity file, pass only that entity's slots.
  */
-export function scheduleCsv(kind: ScheduleCsvKind, slots: ScheduleSlot[]): string {
+export function scheduleTable(kind: ScheduleCsvKind, slots: ScheduleSlot[]): Cell[][] {
   const teacher = (s: ScheduleSlot) => s.facultyName ?? 'Unassigned'
   const merged = (s: ScheduleSlot) => (s.mergedWith.length > 0 ? s.mergedWith.join(' + ') : '')
   const notes = (s: ScheduleSlot) =>
@@ -44,10 +45,10 @@ export function scheduleCsv(kind: ScheduleCsvKind, slots: ScheduleSlot[]): strin
     const rows = [...slots].sort(
       (a, b) => roomLabel(a).localeCompare(roomLabel(b)) || DAY_ORDER.indexOf(a.day) - DAY_ORDER.indexOf(b.day) || a.start.localeCompare(b.start),
     )
-    return toCsv([
+    return [
       ['Room', 'Day', 'Start', 'End', 'Subject Code', 'Subject Title', 'Session', 'Block', 'Merged With', 'Teacher', 'Notes'],
       ...rows.map((s) => [roomLabel(s), s.day, s.start, s.end, s.subjectCode, s.subjectTitle, sessionLabel(s), s.blockName, merged(s), teacher(s), notes(s)]),
-    ])
+    ]
   }
   if (kind === 'teacher') {
     // A merged class is one teaching slot: list it once.
@@ -58,13 +59,20 @@ export function scheduleCsv(kind: ScheduleCsvKind, slots: ScheduleSlot[]): strin
       seen.add(key)
       return true
     })
-    return toCsv([
+    return [
       ['Day', 'Start', 'End', 'Subject Code', 'Subject Title', 'Session', 'Units', 'Blocks', 'Room', 'Notes'],
       ...rows.map((s) => [s.day, s.start, s.end, s.subjectCode, s.subjectTitle, sessionLabel(s), s.units, [s.blockName, ...s.mergedWith].join(' + '), roomLabel(s), notes(s)]),
-    ])
+    ]
   }
-  return toCsv([
+  return [
     ['Day', 'Start', 'End', 'Subject Code', 'Subject Title', 'Session', 'Room', 'Teacher', 'Merged With', 'Notes'],
     ...sortSlots(slots).map((s) => [s.day, s.start, s.end, s.subjectCode, s.subjectTitle, sessionLabel(s), roomLabel(s), teacher(s), merged(s), notes(s)]),
-  ])
+  ]
+}
+
+const SHEET_NAME = { master: 'Master schedule', room: 'Room schedule', teacher: 'Teacher schedule', block: 'Block schedule' } as const
+
+/** The schedule as a file body for CSV or Excel. */
+export function scheduleSheet(kind: ScheduleCsvKind, slots: ScheduleSlot[]): SheetSpec {
+  return { sheetName: SHEET_NAME[kind], rows: scheduleTable(kind, slots) }
 }

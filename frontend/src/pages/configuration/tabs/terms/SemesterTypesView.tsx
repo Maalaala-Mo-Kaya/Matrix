@@ -75,7 +75,7 @@ export function SemesterTypesView() {
               Edit
             </RowButton>
             {r.is_active ? (
-              <RowButton tone="muted" onClick={() => void action.request('deactivate', r, r.name)} label={`Deactivate ${r.name}`}>
+              <RowButton tone="danger" onClick={() => void action.request('deactivate', r, r.name)} label={`Deactivate ${r.name}`}>
                 Deactivate
               </RowButton>
             ) : (

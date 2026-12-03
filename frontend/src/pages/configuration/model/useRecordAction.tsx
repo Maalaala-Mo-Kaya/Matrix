@@ -17,6 +17,13 @@ interface Options<T> {
   onDone: (row: T, updated: T | null) => void
   /** Lets a tab take over a refused action (for example Faculty Departure). Return true when handled. */
   onRefused?: (error: ApiError, row: T) => boolean
+  /** Core records: the user must type the item's name before Delete or Deactivate. */
+  confirmName?: boolean
+  /**
+   * Delete goes ahead even while other records use the item (buildings): the dialog lists what is
+   * affected, and the affected slots reappear in Problem Reports to resolve.
+   */
+  cascadeDelete?: boolean
 }
 
 const listUsage = (usage: Record<string, number>) =>
@@ -70,12 +77,14 @@ export function useRecordAction<T extends { id: string }>(resource: ConfigResour
   if (pending) {
     const uses = listUsage(pending.usage)
     const isDelete = pending.kind === 'delete'
-    const blocked = isDelete && uses.length > 0
+    const blocked = isDelete && uses.length > 0 && !options.cascadeDelete
     dialog = (
       <ConfirmDialog
         open
         title={blocked ? `Cannot delete ${pending.label}` : `${isDelete ? 'Delete' : 'Deactivate'} ${pending.label}?`}
         confirmLabel={blocked ? 'OK' : isDelete ? 'Delete' : 'Deactivate'}
+        tone={blocked ? 'default' : 'danger'}
+        typeToConfirm={!blocked && options.confirmName ? pending.label : undefined}
         pending={busy}
         onCancel={() => setPending(null)}
         onConfirm={() => (blocked ? setPending(null) : void run(pending))}
@@ -85,6 +94,11 @@ export function useRecordAction<T extends { id: string }>(resource: ConfigResour
             It is still used by {uses.join(', ')}. Records that are referred to are deactivated instead of deleted, so past schedules keep
             pointing to them.
           </p>
+        ) : isDelete && uses.length > 0 ? (
+          <>
+            <p className="font-medium text-fg">This will also affect {uses.join(', ')}.</p>
+            <p>Their scheduled slots lose the room and appear in Problem Reports, where you can resolve each one.</p>
+          </>
         ) : isDelete ? (
           <p>This cannot be undone.</p>
         ) : (
@@ -93,7 +107,7 @@ export function useRecordAction<T extends { id: string }>(resource: ConfigResour
               It will be hidden from dropdowns and skipped by new schedule generation. Past schedules and archives still show it, and existing slots stay
               until the next Re-Generate.
             </p>
-            {uses.length > 0 && <p className="mt-2 font-medium text-fg">Currently used by {uses.join(', ')}. They stay as they are.</p>}
+            {uses.length > 0 && <p className="font-medium text-fg">Currently used by {uses.join(', ')}. They stay as they are.</p>}
           </>
         )}
       </ConfirmDialog>

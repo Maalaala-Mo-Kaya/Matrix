@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { useReadOnlyScope } from "./ReadOnlyContext";
 import { Skeleton } from "./Card";
 import { IconButton } from "./IconButton";
 import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
@@ -164,6 +165,7 @@ export function DataTable<T>({
 const TONE = {
   default: "text-accent hover:bg-accent-soft",
   danger: "text-danger hover:bg-danger-soft",
+  success: "text-ok hover:bg-ok-soft",
   muted: "text-muted hover:bg-surface-2 hover:text-fg",
 };
 
@@ -174,6 +176,7 @@ export function RowButton({
   tone = "default",
   disabled,
   label,
+  readsOnly,
 }: {
   children: ReactNode;
   onClick: () => void;
@@ -181,12 +184,15 @@ export function RowButton({
   disabled?: boolean;
   /** Accessible name when the visible text is not enough, for example "Edit CS12A". */
   label?: string;
+  /** This button only reads (for example Export), so a read-only role may still use it. */
+  readsOnly?: boolean;
 }) {
+  const scopeReadOnly = useReadOnlyScope();
   return (
     <button
       type="button"
       onClick={onClick}
-      disabled={disabled}
+      disabled={disabled || (scopeReadOnly && !readsOnly)}
       aria-label={label}
       className={`h-8 rounded-lg px-2.5 text-sm font-semibold transition-colors duration-200 ease-out disabled:cursor-not-allowed disabled:opacity-40 ${TONE[tone]}`}
     >

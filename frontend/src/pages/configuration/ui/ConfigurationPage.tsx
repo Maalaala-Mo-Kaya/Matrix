@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
+import { useSession } from '@/entities/session'
 import {
   BookIcon,
   BriefcaseIcon,
@@ -7,10 +8,10 @@ import {
   CalendarIcon,
   ClockIcon,
   DoorIcon,
-  KeyIcon,
   LayersIcon,
   NetworkIcon,
   PageHeader,
+  ReadOnlyScope,
   SelectInput,
   UsersIcon,
 } from '@/shared/ui'
@@ -21,7 +22,6 @@ import { DepartmentsTab } from '../tabs/DepartmentsTab'
 import { EmploymentTypesTab } from '../tabs/EmploymentTypesTab'
 import { FacultiesTab } from '../tabs/faculties/FacultiesTab'
 import { RoomsTab } from '../tabs/rooms/RoomsTab'
-import { SecurityTab } from '../tabs/SecurityTab'
 import { SubjectsTab } from '../tabs/subjects/SubjectsTab'
 import { TermsTab } from '../tabs/terms/TermsTab'
 import { TimeShiftsTab } from '../tabs/TimeShiftsTab'
@@ -33,7 +33,7 @@ interface TabDef {
   render: (view: string | null) => ReactNode
 }
 
-/** The nine tabs of flowchart 04, in its order, plus the recovery questions. */
+/** The nine tabs of flowchart 04, in its order. */
 const TABS: TabDef[] = [
   { key: 'terms', label: 'Semester / Terms', icon: <CalendarIcon width={16} height={16} />, render: (v) => <TermsTab view={v} /> },
   { key: 'buildings', label: 'Buildings', icon: <BuildingIcon width={16} height={16} />, render: () => <BuildingsTab /> },
@@ -44,11 +44,11 @@ const TABS: TabDef[] = [
   { key: 'subjects', label: 'Subjects & Units', icon: <BookIcon width={16} height={16} />, render: (v) => <SubjectsTab view={v} /> },
   { key: 'faculties', label: 'Faculties', icon: <UsersIcon width={16} height={16} />, render: (v) => <FacultiesTab view={v} /> },
   { key: 'rooms', label: 'Rooms', icon: <DoorIcon width={16} height={16} />, render: (v) => <RoomsTab view={v} /> },
-  { key: 'security', label: 'Password & Security', icon: <KeyIcon width={16} height={16} />, render: () => <SecurityTab /> },
 ]
 
 /** Configuration menu (flowchart 04): one tab at a time, each saving immediately. */
 export function ConfigurationPage() {
+  const { can } = useSession()
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const current = TABS.find((t) => t.key === params.get('tab')) ?? TABS[0]
@@ -90,7 +90,7 @@ export function ConfigurationPage() {
           </nav>
           {/* key: switching tabs resets each tab's local state (search, open modals). */}
           <div key={`${current.key}:${view ?? ''}`} className="min-w-0">
-            {current.render(view)}
+            <ReadOnlyScope readOnly={!can('config.write') }>{current.render(view)}</ReadOnlyScope>
           </div>
         </div>
       </div>

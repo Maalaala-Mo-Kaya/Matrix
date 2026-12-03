@@ -204,6 +204,11 @@ class ResourceDef:
     active_check: Callable[[AsyncSession, Any, bool], Awaitable[None]] | None = None
     # Runs after the row itself is archived (db, row, request_id).
     on_archive: Callable[[AsyncSession, Any, uuid.UUID], Awaitable[None]] | None = None
+    # Delete is not blocked by records that refer to this one; `on_archive` deals with them
+    # (buildings: their rooms go and the slots become Problem Reports items).
+    cascades: bool = False
+    # Runs after a deleted row is restored by re-creating it (db, row, its old archived request id).
+    on_restore: Callable[[AsyncSession, Any, uuid.UUID], Awaitable[None]] | None = None
 
 
 async def sync_links(

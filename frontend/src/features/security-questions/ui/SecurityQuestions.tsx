@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
+import { useSession } from '@/entities/session'
 import { api, type RecoveryQuestion } from '@/shared/api'
 import { errorMessage } from '@/shared/lib'
-import { ChangePasswordForm } from '@/features/change-password'
 import { Button, ConfirmDialog, KeyIcon, PlusIcon, Section, SectionHeader, Skeleton, TextInput, useToast, XIcon } from '@/shared/ui'
-import { Panel } from '../ui/Panel'
 
 interface Draft {
   id?: string
@@ -11,38 +10,10 @@ interface Draft {
   answer: string
 }
 
-/**
- * The security questions used by Forgot Password. The system sets them at
- * install; the administrator edits them here. Answers are write-only: they
- * are never shown, so saving needs every answer typed again.
- */
-export function SecurityTab() {
-  return (
-    <div className="space-y-6">
-      <ChangePasswordCard />
-      <SecurityQuestionsPanel />
-    </div>
-  )
-}
-
-/** Change the password while signed in. */
-function ChangePasswordCard() {
-  return (
-    <Section aria-labelledby="change-password-title" className="p-4 sm:p-6">
-      <SectionHeader
-        titleId="change-password-title"
-        title="Change password"
-        description="Other devices and browsers are signed out when you change it. You stay signed in here."
-      />
-      <div className="mt-5">
-        <ChangePasswordForm />
-      </div>
-    </Section>
-  )
-}
-
-function SecurityQuestionsPanel() {
+/** The signed-in user's security questions, used by Forgot Password. Answers are write-only. */
+export function SecurityQuestions() {
   const toast = useToast()
+  const { user } = useSession()
   const [current, setCurrent] = useState<RecoveryQuestion[] | null>(null)
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [editing, setEditing] = useState(false)
@@ -52,10 +23,10 @@ function SecurityQuestionsPanel() {
 
   useEffect(() => {
     api
-      .getRecoveryQuestions()
+      .getRecoveryQuestions(user?.username ?? '')
       .then((r) => setCurrent(r.questions))
       .catch((e: unknown) => setError(errorMessage(e)))
-  }, [])
+  }, [user?.username])
 
   const startEditing = () => {
     setDrafts((current ?? []).map((q) => ({ id: q.id, text: q.text, answer: '' })))
@@ -82,13 +53,19 @@ function SecurityQuestionsPanel() {
   }
 
   return (
-    <Panel
-      title="Security Questions"
-      description="Forgot Password asks these questions. Three wrong attempts lock recovery for 5 minutes. Answers are compared ignoring letter case and extra spaces."
-      actions={!editing && current ? <Button onClick={startEditing}>Edit questions</Button> : undefined}
-      error={error}
-      inset
-    >
+    <Section aria-labelledby="security-questions-title" className="p-4 sm:p-6">
+      <SectionHeader
+        titleId="security-questions-title"
+        title="Security questions"
+        description="Forgot Password asks these questions. Three wrong attempts lock recovery for 5 minutes. Answers are compared ignoring letter case and extra spaces."
+        action={!editing && current ? <Button onClick={startEditing}>Edit questions</Button> : undefined}
+      />
+      {error && (
+        <div role="alert" className="mt-4 rounded-lg bg-brand-red-soft px-4 py-3 text-sm text-danger">
+          {error}
+        </div>
+      )}
+      <div className="mt-5">
       {!current ? (
         <div className="space-y-2">
           {[0, 1, 2].map((i) => (
@@ -149,9 +126,11 @@ function SecurityQuestionsPanel() {
         </form>
       )}
 
+      </div>
+
       <ConfirmDialog open={confirm} title="Replace the security questions?" confirmLabel="Save" pending={saving} onCancel={() => setConfirm(false)} onConfirm={() => void save()}>
         Forgot Password will ask the new questions from now on.
       </ConfirmDialog>
-    </Panel>
+    </Section>
   )
 }

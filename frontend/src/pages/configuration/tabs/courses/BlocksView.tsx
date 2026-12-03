@@ -32,7 +32,7 @@ export function BlocksView() {
   const list = useConfigList<BlockRow>('blocks')
   const { data } = useLookups()
   const toast = useToast()
-  const downloadCsv = useScheduleCsv('blocks')
+  const exportFile = useScheduleCsv('blocks')
   const [params, setParams] = useSearchParams()
   const courseFilter = params.get('course') ?? ''
   const [pickedDepartment, setDepartment] = useState('')
@@ -160,11 +160,11 @@ export function BlocksView() {
             <RowButton onClick={() => editor.open(r)} label={`Edit ${r.name}`}>
               Edit
             </RowButton>
-            <RowButton tone="muted" onClick={() => void downloadCsv(r.id, r.name)} label={`Download CSV for ${r.name}`}>
-              CSV
+            <RowButton tone="success" readsOnly onClick={() => void exportFile.run(r.id, r.name)} label={`Export schedule of ${r.name}`}>
+              Export
             </RowButton>
             {r.is_active ? (
-              <RowButton tone="muted" onClick={() => void action.request('deactivate', r, r.name)} label={`Deactivate ${r.name}`}>
+              <RowButton tone="danger" onClick={() => void action.request('deactivate', r, r.name)} label={`Deactivate ${r.name}`}>
                 Deactivate
               </RowButton>
             ) : (
@@ -274,6 +274,7 @@ export function BlocksView() {
         }}
       />
       {action.dialog}
+      {exportFile.dialog}
     </Panel>
   )
 }

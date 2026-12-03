@@ -61,13 +61,19 @@ export function useEditor<T extends { id: string }, F>(resource: ConfigResource,
     setFieldErrors({})
     setFormError(null)
     try {
-      const saved = options.save
-        ? await options.save(form, row)
-        : row
-          ? await configApi.update<T>(resource, row.id, options.toBody(form, row))
-          : await configApi.create<T>(resource, options.toBody(form, null))
+      let restored = false
+      let saved: T
+      if (options.save) {
+        saved = await options.save(form, row)
+      } else if (row) {
+        saved = await configApi.update<T>(resource, row.id, options.toBody(form, row))
+      } else {
+        const result = await configApi.createResult<T>(resource, options.toBody(form, null))
+        saved = result.row
+        restored = result.restored === true
+      }
       options.onSaved(saved, row === null)
-      toast.success(`${options.noun} ${row ? 'updated' : 'added'}.`)
+      toast.success(`${options.noun} ${restored ? 'restored' : row ? 'updated' : 'added'}.`)
       setTarget(null)
     } catch (error) {
       if (error instanceof ApiError && error.field) setFieldErrors({ [error.field]: error.message })

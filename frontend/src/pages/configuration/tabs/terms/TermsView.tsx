@@ -198,7 +198,7 @@ export function TermsView() {
         {switchTo && switchTo.archiving.length > 0 ? (
           <>
             <p>This is a newer term, so these older terms become archived and read-only:</p>
-            <ul className="mt-2 list-disc pl-5 text-fg">
+            <ul>
               {switchTo.archiving.map((l) => (
                 <li key={l}>{l}</li>
               ))}

@@ -23,7 +23,7 @@ export function CurriculumUploadView() {
       kind="curriculum"
       title="Bulk upload · Curriculum"
       back={{ to: '?tab=subjects', label: 'Subjects & Units' }}
-      description="Upload a prospectus as CSV. Rows are flagged, never merged: duplicates, mismatched titles, empty or unreadable cells all wait for your decision."
+      description="Upload a prospectus as CSV or Excel. Rows are flagged, never merged: duplicates, mismatched titles, empty or unreadable cells all wait for your decision."
       staging={staging}
       columns={[
         { key: 'year_level', label: 'Year', width: 'w-20' },
@@ -46,7 +46,7 @@ export function CurriculumUploadView() {
           `Saved ${n(s.curriculum_rows, 'curriculum row', 'curriculum rows')} and ${n(s.new_subjects, 'new subject', 'new subjects')}${Number(s.skipped) > 0 ? ` (${n(s.skipped, 'existing row', 'existing rows')} skipped)` : ''}.`,
         )
       }}
-      fileNote="Prospectus image upload (OCR) is planned; for now, save the prospectus table as CSV. Semester headings are matched with each semester type's other words."
+      fileNote="Prospectus image upload (OCR) is planned; for now, save the prospectus table as CSV or Excel. Semester headings are matched with each semester type's other words."
       setup={
         <>
           <SelectInput

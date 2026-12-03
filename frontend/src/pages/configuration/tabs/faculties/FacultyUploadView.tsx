@@ -22,7 +22,7 @@ export function FacultyUploadView() {
       kind="faculty"
       title="Bulk upload · Faculties"
       back={{ to: '?tab=faculties', label: 'Faculties' }}
-      description="Upload a teacher list as CSV. Departments, employment types and subjects are matched by name or code, ignoring spaces and letter case."
+      description="Upload a teacher list as CSV or Excel. Departments, employment types and subjects are matched by name or code, ignoring spaces and letter case."
       staging={staging}
       columns={[
         { key: 'name', label: 'Name', width: 'min-w-44' },

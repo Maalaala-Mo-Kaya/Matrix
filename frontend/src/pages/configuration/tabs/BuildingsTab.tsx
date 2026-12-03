@@ -25,6 +25,8 @@ export function BuildingsTab() {
     },
   })
   const action = useRecordAction<NamedRow>('buildings', {
+    cascadeDelete: true,
+    confirmName: true,
     onDone: (row, updated) => {
       list.setRows((rows) => applyAction(rows, row, updated))
       reload()
@@ -37,7 +39,7 @@ export function BuildingsTab() {
   return (
     <Panel
       title="Buildings"
-      description="Campus buildings. Rooms belong to a building; a building that still has rooms cannot be deleted."
+      description="Campus buildings. Rooms belong to a building. Deleting a building removes its rooms, and their scheduled slots move to Problem Reports."
       search={{ value: query, onChange: setQuery, label: 'Search buildings' }}
       onAdd={() => editor.open(null)}
       addLabel="Add building"

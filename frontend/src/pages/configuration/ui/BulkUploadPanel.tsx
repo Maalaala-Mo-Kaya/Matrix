@@ -1,8 +1,9 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { configApi } from '@/shared/api'
-import { downloadText, errorMessage, toCsv } from '@/shared/lib'
-import { Button, ConfirmDialog, DownloadIcon, Spinner, UploadIcon, useToast } from '@/shared/ui'
+import { downloadTable, errorMessage, formatLabel, type SheetFormat } from '@/shared/lib'
+import { Button, ConfirmDialog, DownloadIcon, Spinner, UploadIcon, useFormatChoice, useToast } from '@/shared/ui'
 import type { useStaging } from '../model/useStaging'
+import { ImportModal } from './ImportModal'
 import { Panel } from './Panel'
 import { StagingTable, type StagingColumn } from './StagingTable'
 
@@ -34,33 +35,31 @@ interface BulkUploadPanelProps {
 export function BulkUploadPanel(props: BulkUploadPanelProps) {
   const { staging, columns, kind } = props
   const toast = useToast()
-  const fileId = useId()
-  const [fileError, setFileError] = useState<string | null>(null)
+  const [importFormat, setImportFormat] = useState<SheetFormat | null>(null)
+  const importChoice = useFormatChoice('Import from', 'What type of file are you importing?')
+  const templateChoice = useFormatChoice('Download template', 'Choose a file format for the template.')
   const [saving, setSaving] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [confirmSave, setConfirmSave] = useState(false)
 
-  async function onFile(file: File | undefined) {
-    setFileError(null)
-    if (!file) return
-    if (!/\.csv$/i.test(file.name) && file.type !== 'text/csv') {
-      setFileError('Choose a .csv file. Save the spreadsheet as CSV first.')
-      return
-    }
-    if (file.size > 2 * 1024 * 1024) {
-      setFileError('The file is larger than 2 MB.')
-      return
-    }
+  async function downloadTemplate(format: SheetFormat) {
+    const note = typeof props.fileNote === 'string' ? props.fileNote : ''
     try {
-      const problem = staging.loadCsv(await file.text())
-      if (problem) setFileError(`${problem}`)
-    } catch {
-      setFileError('The file could not be read. Try again.')
+      const fileName = await downloadTable(`${kind}_upload_template`, format, {
+        sheetName: kind === 'faculty' ? 'Faculties' : 'Curriculum',
+        rows: [columns.map((c) => c.key), ...props.template],
+        instructions: [
+          `${props.title}: how to fill in this file`,
+          'Keep the first row (the column names) exactly as it is, and write one record per row.',
+          `Columns: ${columns.map((c) => c.key).join(', ')}.`,
+          ...(note ? [note] : []),
+          'The rows under the header are examples. Replace or delete them, then import this file again.',
+        ],
+      })
+      toast.success(`${formatLabel(format)} template downloaded: ${fileName}`)
+    } catch (error) {
+      toast.error(`The file could not be saved. ${errorMessage(error, 'Try again.')}`)
     }
-  }
-
-  function downloadTemplate() {
-    downloadText(`${kind}_upload_template.csv`, toCsv([columns.map((c) => c.key), ...props.template]))
   }
 
   async function save() {
@@ -89,39 +88,20 @@ export function BulkUploadPanel(props: BulkUploadPanelProps) {
           <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-accent-soft text-accent">
             <UploadIcon />
           </span>
-          <p className="mt-3 font-semibold text-fg">Upload a CSV file</p>
+          <p className="mt-3 font-semibold text-fg">Import a spreadsheet</p>
           <p className="mx-auto mt-1 max-w-md text-sm text-muted">
             Columns: {columns.map((c) => c.key).join(', ')}. The first row must be the header.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <label
-              htmlFor={fileId}
-              className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-accent px-4 text-base font-semibold text-accent-fg transition-colors duration-200 hover:brightness-110 ${props.setupReady ? '' : 'pointer-events-none opacity-50'}`}
-            >
-              <UploadIcon width={16} height={16} /> Choose file
-            </label>
-            <input
-              id={fileId}
-              type="file"
-              accept=".csv,text/csv"
-              className="sr-only"
-              disabled={!props.setupReady}
-              onChange={(e) => {
-                void onFile(e.target.files?.[0])
-                e.target.value = ''
-              }}
-            />
-            <Button variant="secondary" onClick={downloadTemplate}>
+            <Button disabled={!props.setupReady} onClick={() => importChoice.choose(setImportFormat)}>
+              <UploadIcon width={16} height={16} /> Import
+            </Button>
+            <Button variant="secondary" onClick={() => templateChoice.choose((f) => void downloadTemplate(f))}>
               <DownloadIcon width={16} height={16} /> Template
             </Button>
           </div>
           {!props.setupReady && <p className="mt-3 text-xs text-warn">Fill in the fields above first.</p>}
           {props.fileNote && <p className="mx-auto mt-3 max-w-md text-xs text-muted">{props.fileNote}</p>}
-          {fileError && (
-            <p role="alert" className="mx-auto mt-3 max-w-md rounded-lg bg-brand-red-soft px-4 py-2 text-sm text-danger">
-              {fileError}
-            </p>
-          )}
         </div>
       ) : (
         <>
@@ -205,6 +185,16 @@ export function BulkUploadPanel(props: BulkUploadPanelProps) {
       >
         All rows are saved together. If anything fails, nothing is saved.
       </ConfirmDialog>
+      {importChoice.dialog}
+      {templateChoice.dialog}
+      {importFormat && (
+        <ImportModal
+          open
+          format={importFormat}
+          onClose={() => setImportFormat(null)}
+          onImport={(tables) => staging.loadTables(tables)}
+        />
+      )}
     </Panel>
   )
 }

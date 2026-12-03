@@ -28,6 +28,7 @@ export function DepartmentsTab() {
     },
   })
   const action = useRecordAction<DepartmentRow>('departments', {
+    confirmName: true,
     onDone: (row, updated) => {
       list.setRows((rows) => applyAction(rows, row, updated))
       reload()
@@ -67,7 +68,7 @@ export function DepartmentsTab() {
               Edit
             </RowButton>
             {r.is_active ? (
-              <RowButton tone="muted" onClick={() => void action.request('deactivate', r, r.name)} label={`Deactivate ${r.name}`}>
+              <RowButton tone="danger" onClick={() => void action.request('deactivate', r, r.name)} label={`Deactivate ${r.name}`}>
                 Deactivate
               </RowButton>
             ) : (

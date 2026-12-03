@@ -173,7 +173,7 @@ export function TermSelector({ tone = 'default', dropUp = false }: { tone?: 'def
           This is a newer term, so {archiving.length === 1 ? 'this older term becomes' : `these ${archiving.length} older terms become`}{' '}
           archived and read-only. Their schedules stay available in Archives.
         </p>
-        <ul className="mt-3 list-disc space-y-1 pl-5 text-fg">
+        <ul>
           {archiving.map((t) => (
             <li key={t.id}>{t.label}</li>
           ))}

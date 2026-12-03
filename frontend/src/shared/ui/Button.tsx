@@ -35,7 +35,8 @@ const Frame = styled(TamaguiButton, {
         bg: 'background hover:var(--surface-2) press:var(--surface-2)',
         color: 'color',
         borderWidth: 1,
-        borderColor: 'borderColor',
+        borderColor: 'var(--line-strong)',
+        boxShadow: 'var(--shadow-button)',
         px: 16,
       },
       danger: {
@@ -43,6 +44,7 @@ const Frame = styled(TamaguiButton, {
         color: 'var(--danger)',
         borderWidth: 1,
         borderColor: 'var(--danger)',
+        boxShadow: 'var(--shadow-button)',
         px: 16,
       },
       // Solid danger: confirm dialogs only.

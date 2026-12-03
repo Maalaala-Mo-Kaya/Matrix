@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { configApi, type CheckedRow } from '@/shared/api'
-import { errorMessage, parseCsv } from '@/shared/lib'
+import { errorMessage } from '@/shared/lib'
 
 export interface StagedInput {
   row_id: string
@@ -66,22 +66,31 @@ export function useStaging(kind: 'curriculum' | 'faculty', columns: readonly str
     return () => window.clearTimeout(timer)
   }, [inputs, meta, kind])
 
-  /** Reads CSV text: the first row is the header; columns are matched by name. */
-  const loadCsv = useCallback(
-    (text: string): string | null => {
-      const table = parseCsv(text)
-      if (table.length < 2) return 'The file has no data rows. Check that it is a CSV with a header row.'
-      const header = table[0].map((h) => h.toLowerCase().replace(/[\s-]+/g, '_'))
-      const missing = columns.filter((c) => !header.includes(c))
-      if (missing.length === columns.length) return `No known columns found. Expected: ${columns.join(', ')}.`
-      const rows = table.slice(1).map((cells, i) => ({
-        row_id: `r${Date.now().toString(36)}-${i}`,
-        values: Object.fromEntries(columns.map((c) => [c, cells[header.indexOf(c)] ?? ''])),
-        reviewed: false,
-        use_existing: false,
-      }))
+  /**
+   * Loads one or more tables (CSV or Excel files). Each table's first row is the header and
+   * columns are matched by name. All files load, or none: the first unusable file is reported.
+   */
+  const loadTables = useCallback(
+    (tables: { name: string; rows: string[][] }[]): string | null => {
+      const stamp = Date.now().toString(36)
+      const loaded: StagedInput[] = []
+      for (const [fileIndex, table] of tables.entries()) {
+        const where = tables.length > 1 ? `${table.name}: ` : ''
+        if (table.rows.length < 2) return `${where}The file has no data rows. Check that it has a header row.`
+        const header = table.rows[0].map((h) => h.toLowerCase().replace(/[\s-]+/g, '_'))
+        const missing = columns.filter((c) => !header.includes(c))
+        if (missing.length === columns.length) return `${where}No known columns found. Expected: ${columns.join(', ')}.`
+        loaded.push(
+          ...table.rows.slice(1).map((cells, i) => ({
+            row_id: `r${stamp}-${fileIndex}-${i}`,
+            values: Object.fromEntries(columns.map((c) => [c, cells[header.indexOf(c)] ?? ''])),
+            reviewed: false,
+            use_existing: false,
+          })),
+        )
+      }
       setChecked(null)
-      setInputs(rows)
+      setInputs(loaded)
       return null
     },
     [columns],
@@ -116,7 +125,7 @@ export function useStaging(kind: 'curriculum' | 'faculty', columns: readonly str
     canSave: upToDate && checked.can_save,
     checking,
     error,
-    loadCsv,
+    loadTables,
     edit,
     remove,
     review,

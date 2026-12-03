@@ -41,6 +41,7 @@ export function CoursesView() {
     },
   })
   const action = useRecordAction<CourseRow>('courses', {
+    confirmName: true,
     onDone: (row, updated) => {
       list.setRows((rows) => applyAction(rows, row, updated))
       reload()
@@ -105,7 +106,7 @@ export function CoursesView() {
               Edit
             </RowButton>
             {r.is_active ? (
-              <RowButton tone="muted" onClick={() => void action.request('deactivate', r, r.code)} label={`Deactivate ${r.code}`}>
+              <RowButton tone="danger" onClick={() => void action.request('deactivate', r, r.code)} label={`Deactivate ${r.code}`}>
                 Deactivate
               </RowButton>
             ) : (

@@ -1,4 +1,6 @@
 import uuid
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from datetime import timedelta
 from typing import Annotated
 
@@ -9,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import ApiProblem
 from app.core.security import sha256_hex, utcnow
 from app.database import get_db
-from app.models.auth import Session
+from app.models.auth import Permission, Role, RolePermission, Session, User
 from app.services.hub import workspace_term_id
 
 SESSION_COOKIE = "matrix_session"
@@ -51,6 +53,93 @@ async def require_session(request: Request, db: DbDep) -> Session:
 
 
 SessionDep = Annotated[Session, Depends(require_session)]
+
+
+@dataclass(frozen=True)
+class CurrentUser:
+    """The signed-in user, their role and what the role allows (read once per request)."""
+
+    id: uuid.UUID
+    username: str
+    display_name: str
+    role: str
+    permissions: frozenset[str]
+    token_hash: str
+
+
+async def find_user(db: AsyncSession, request: Request) -> tuple[CurrentUser, User] | None:
+    """The signed-in user for the request cookie, or None."""
+    session = await find_session(db, request)
+    if session is None:
+        return None
+    row = (
+        await db.execute(
+            select(User, Role.name)
+            .join(Role, Role.id == User.role_id)
+            .where(
+                User.id == session.user_id,
+                User.archived_at.is_(None),
+                User.is_active.is_(True),
+                Role.archived_at.is_(None),
+                Role.is_active.is_(True),
+            )
+        )
+    ).first()
+    if row is None:
+        return None
+    user, role_name = row
+    codes = (
+        await db.execute(
+            select(Permission.code)
+            .join(RolePermission, RolePermission.permission_id == Permission.id)
+            .where(
+                RolePermission.role_id == user.role_id,
+                RolePermission.archived_at.is_(None),
+                Permission.archived_at.is_(None),
+            )
+        )
+    ).scalars()
+    current = CurrentUser(
+        id=user.id,
+        username=user.username,
+        display_name=user.display_name,
+        role=role_name,
+        permissions=frozenset(codes),
+        token_hash=session.token_hash,
+    )
+    return current, user
+
+
+async def require_user(request: Request, db: DbDep) -> CurrentUser:
+    found = await find_user(db, request)
+    if found is None:
+        raise ApiProblem(401, "Not authenticated")
+    return found[0]
+
+
+UserDep = Annotated[CurrentUser, Depends(require_user)]
+
+
+def require_permission(*codes: str) -> Callable[[CurrentUser], Awaitable[CurrentUser]]:
+    """A dependency that allows the request only when the role holds every code."""
+
+    async def check(user: UserDep) -> CurrentUser:
+        if not set(codes) <= user.permissions:
+            raise ApiProblem(403, "Your role does not allow this.")
+        return user
+
+    return check
+
+
+def method_permission(read: str, write: str) -> Callable[[Request, CurrentUser], Awaitable[None]]:
+    """Reads need `read`, every other method needs `write` (for a whole router)."""
+
+    async def check(request: Request, user: UserDep) -> None:
+        needed = read if request.method in ("GET", "HEAD") else write
+        if needed not in user.permissions:
+            raise ApiProblem(403, "Your role does not allow this.")
+
+    return check
 
 
 async def workspace_term(db: DbDep) -> uuid.UUID | None:

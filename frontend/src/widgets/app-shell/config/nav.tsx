@@ -8,6 +8,8 @@ export interface NavItem {
    * default header for that route, so there is exactly one h1.
    */
   ownsHeader?: boolean
+  /** Permission code the role needs to see this item; every role sees items without one. */
+  permission?: string
 }
 
 /** The Hub's navigation (flowchart 01 and 03): every part opens from here. */
@@ -16,12 +18,14 @@ export const NAV_ITEMS: NavItem[] = [
   {
     to: '/configuration',
     label: 'Configuration',
+    permission: 'config.view',
     description: 'Terms, buildings, courses, subjects, faculties and rooms',
     ownsHeader: true,
   },
   {
     to: '/generate',
     label: 'Generate Schedule',
+    permission: 'schedule.generate',
     description: 'Build the master schedule for the workspace term',
     ownsHeader: true,
   },

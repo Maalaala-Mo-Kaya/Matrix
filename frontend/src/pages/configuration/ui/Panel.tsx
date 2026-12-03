@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { ArrowLeftIcon, Badge, Button, PlusIcon, SearchInput, Section, SectionHeader } from '@/shared/ui'
+import { ArrowLeftIcon, Badge, Button, PlusIcon, SearchInput, Section, SectionHeader, useReadOnlyScope } from '@/shared/ui'
 
 interface PanelProps {
   title: string
@@ -24,10 +24,12 @@ interface PanelProps {
 }
 
 /**
- * One Configuration tab as one Section: a header row (title, search, actions),
- * optional filters, then the body. A DataTable body sits flush to the edges.
+ * One Configuration tab as one Section: the title and description, a toolbar row
+ * (left: search; right: other buttons, then the primary Add), a filter row, then the body. A DataTable body sits flush to the edges.
  */
-export function Panel({ title, description, back, search, onAdd, addLabel = 'Add', actions, filters, error, onRetry, readOnly, inset, children }: PanelProps) {
+export function Panel({ title, description, back, search, onAdd, addLabel = 'Add', actions, filters, error, onRetry, readOnly: termReadOnly, inset, children }: PanelProps) {
+  const roleReadOnly = useReadOnlyScope()
+  const readOnly = termReadOnly || roleReadOnly
   return (
     <Section className="overflow-hidden">
       <div className="px-4 pt-4 sm:px-6 sm:pt-6">
@@ -36,33 +38,38 @@ export function Panel({ title, description, back, search, onAdd, addLabel = 'Add
             <ArrowLeftIcon width={16} height={16} /> {back.label}
           </Link>
         )}
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0 lg:max-w-xl">
-            <SectionHeader
-              title={
-                <>
-                  {title}
-                  {readOnly && (
-                    <span className="ml-3 align-middle text-base font-normal">
-                      <Badge tone="neutral">Read-only</Badge>
-                    </span>
-                  )}
-                </>
-              }
-              description={description}
-            />
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0 max-w-3xl">
+          <SectionHeader
+            title={
+              <>
+                {title}
+                {readOnly && (
+                  <span className="ml-3 align-middle text-base font-normal">
+                    <Badge tone="neutral">Read-only</Badge>
+                  </span>
+                )}
+              </>
+            }
+            description={description}
+          />
+        </div>
+        {(search || actions || onAdd) && (
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             {search && <SearchInput {...search} />}
-            {actions}
-            {onAdd && (
-              <Button onClick={onAdd} disabled={readOnly}>
-                <PlusIcon width={16} height={16} /> {addLabel}
-              </Button>
+            {/* Other buttons first, the primary Add last, always on the right. */}
+            {(actions || onAdd) && (
+              <div className="flex flex-wrap items-center gap-2 sm:ml-auto sm:justify-end">
+                {actions}
+                {onAdd && (
+                  <Button onClick={onAdd} disabled={readOnly}>
+                    <PlusIcon width={16} height={16} /> {addLabel}
+                  </Button>
+                )}
+              </div>
             )}
           </div>
-        </div>
-        {filters && <div className="mt-4 flex flex-wrap items-end gap-3">{filters}</div>}
+        )}
+        {filters && <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">{filters}</div>}
         {error && (
           <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-brand-red-soft px-4 py-3 text-sm text-danger">
             {error}

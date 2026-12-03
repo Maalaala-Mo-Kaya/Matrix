@@ -5,12 +5,13 @@ from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
 
 from app.config import settings
-from app.core.deps import SESSION_COOKIE, DbDep, SessionDep, find_session
+from app.core.deps import SESSION_COOKIE, DbDep, UserDep, find_user
 from app.core.errors import ApiProblem, envelope
 from app.schemas.auth import (
     ChangePasswordIn,
     LoginIn,
     OkOut,
+    ProfileIn,
     QuestionOut,
     QuestionsIn,
     QuestionsOut,
@@ -18,6 +19,7 @@ from app.schemas.auth import (
     ResetIn,
     SessionOut,
     ThemeIn,
+    UserOut,
     VerifyIn,
     VerifyOut,
 )
@@ -40,17 +42,26 @@ def _theme(value: str | None) -> Literal["system", "light", "dark"] | None:
 
 @router.get("/auth/session", response_model=SessionOut)
 async def get_session(request: Request, db: DbDep) -> SessionOut:
-    session = await find_session(db, request)
-    admin = await service.get_admin(db)
+    found = await find_user(db, request)
+    if found is None:
+        return SessionOut(authenticated=False, theme=None)
+    current, user = found
     return SessionOut(
-        authenticated=session is not None, theme=_theme(admin.theme if admin else None)
+        authenticated=True,
+        theme=_theme(user.theme),
+        user=UserOut(
+            username=current.username,
+            display_name=current.display_name,
+            role=current.role,
+            permissions=sorted(current.permissions),
+        ),
     )
 
 
 @router.post("/auth/login")
 async def login(body: LoginIn, db: DbDep) -> Response:
     ttl = timedelta(hours=settings.session_ttl_hours)
-    result = await service.login(db, body.password, ttl)
+    result = await service.login(db, body.username, body.password, ttl)
     # Failures are returned (not raised) so the failure counter commits with the request.
     if result.retry_after is not None:
         return envelope(429, f"Too many attempts. Try again in {result.retry_after} seconds.")
@@ -75,8 +86,8 @@ async def logout(request: Request, db: DbDep) -> Response:
 
 
 @router.get("/auth/recovery/questions", response_model=QuestionsOut)
-async def get_questions(db: DbDep) -> QuestionsOut:
-    questions, locked_until = await service.recovery_view(db)
+async def get_questions(db: DbDep, username: str = "") -> QuestionsOut:
+    questions, locked_until = await service.recovery_view(db, username)
     return QuestionsOut(
         questions=[QuestionOut(id=str(q.id), text=q.text) for q in questions],
         locked_until=locked_until,
@@ -84,15 +95,15 @@ async def get_questions(db: DbDep) -> QuestionsOut:
 
 
 @router.put("/auth/recovery/questions", response_model=QuestionsSavedOut)
-async def put_questions(body: QuestionsIn, db: DbDep, _: SessionDep) -> QuestionsSavedOut:
-    rows = await service.replace_questions(db, body.questions)
+async def put_questions(body: QuestionsIn, db: DbDep, user: UserDep) -> QuestionsSavedOut:
+    rows = await service.replace_questions(db, user.id, body.questions)
     return QuestionsSavedOut(questions=[QuestionOut(id=str(q.id), text=q.text) for q in rows])
 
 
 @router.post("/auth/recovery/verify", response_model=VerifyOut)
 async def verify(body: VerifyIn, db: DbDep) -> Response:
     given = {a.id: a.answer for a in body.answers}
-    result = await service.verify_answers(db, given)
+    result = await service.verify_answers(db, body.username, given)
     if result.reset_token is not None:
         return JSONResponse({"ok": True, "resetToken": result.reset_token})
     return JSONResponse(
@@ -114,9 +125,9 @@ async def reset(body: ResetIn, db: DbDep) -> OkOut:
 
 
 @router.put("/auth/password", status_code=204)
-async def change_password(body: ChangePasswordIn, db: DbDep, session: SessionDep) -> Response:
+async def change_password(body: ChangePasswordIn, db: DbDep, user: UserDep) -> Response:
     result = await service.change_password(
-        db, session.token_hash, body.current_password, body.new_password
+        db, user.id, user.token_hash, body.current_password, body.new_password
     )
     # Failures are returned (not raised) so the failure counter commits with the request.
     if result.retry_after is not None:
@@ -127,8 +138,16 @@ async def change_password(body: ChangePasswordIn, db: DbDep, session: SessionDep
 
 
 @router.put("/preferences/theme", status_code=204)
-async def put_theme(body: ThemeIn, db: DbDep, _: SessionDep) -> Response:
-    admin = await service.get_admin(db)
-    if admin is not None:
-        admin.theme = body.theme
+async def put_theme(body: ThemeIn, db: DbDep, current: UserDep) -> Response:
+    user = await service.get_user(db, current.id)
+    if user is not None:
+        user.theme = body.theme
+    return Response(status_code=204)
+
+
+@router.put("/auth/profile", status_code=204)
+async def put_profile(body: ProfileIn, db: DbDep, current: UserDep) -> Response:
+    user = await service.get_user(db, current.id)
+    if user is not None:
+        user.display_name = body.display_name
     return Response(status_code=204)

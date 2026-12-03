@@ -11,8 +11,40 @@ function incorrectMessage(attemptsLeft: number) {
   return `One or more answers are incorrect. ${attemptsLeft} ${attemptsLeft === 1 ? 'attempt' : 'attempts'} left.`
 }
 
-/** Step 1: answer the security questions. Shows the locked state while recovery is locked. */
+/** Step 1: name the account, then answer its security questions. */
 export function QuestionsStep({ onVerified }: { onVerified: (resetToken: string) => void }) {
+  const [username, setUsername] = useState<string | null>(null)
+  const [draft, setDraft] = useState('')
+  if (username === null) {
+    return (
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (draft.trim()) setUsername(draft.trim())
+        }}
+        noValidate
+        className="space-y-6"
+      >
+        <TextField
+          label="Username"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          autoFocus
+          required
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+        />
+        <Button type="submit" size="lg" fullWidth>
+          Continue
+        </Button>
+      </form>
+    )
+  }
+  return <AnswerQuestions username={username} onVerified={onVerified} />
+}
+
+function AnswerQuestions({ username, onVerified }: { username: string; onVerified: (resetToken: string) => void }) {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [questions, setQuestions] = useState<RecoveryQuestion[]>([])
@@ -25,7 +57,7 @@ export function QuestionsStep({ onVerified }: { onVerified: (resetToken: string)
   useEffect(() => {
     let cancelled = false
     api
-      .getRecoveryQuestions()
+      .getRecoveryQuestions(username)
       .then((result) => {
         if (cancelled) return
         setQuestions(result.questions)
@@ -40,7 +72,7 @@ export function QuestionsStep({ onVerified }: { onVerified: (resetToken: string)
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [username])
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -55,6 +87,7 @@ export function QuestionsStep({ onVerified }: { onVerified: (resetToken: string)
     setFormError(null)
     try {
       const result = await api.verifyRecoveryAnswers(
+        username,
         questions.map((question) => ({ id: question.id, answer: answers[question.id] })),
       )
       if (result.ok) return onVerified(result.resetToken)
@@ -80,6 +113,14 @@ export function QuestionsStep({ onVerified }: { onVerified: (resetToken: string)
     return (
       <p role="alert" className="text-center text-danger">
         {loadError}
+      </p>
+    )
+  }
+
+  if (questions.length === 0 && !lockedUntil) {
+    return (
+      <p role="alert" className="text-center text-danger">
+        No security questions are set for this username. Ask an administrator to reset your password.
       </p>
     )
   }

@@ -1,15 +1,23 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router'
+import { useSession } from '@/entities/session'
 import { LogoutButton } from '@/features/logout'
 import { TermSelector } from '@/features/select-workspace-term'
-import { Drawer, IconButton, Logo, MenuIcon, XIcon } from '@/shared/ui'
+import { Drawer, IconButton, Logo, MenuIcon, SlidersIcon, XIcon } from '@/shared/ui'
 import { NAV_ITEMS } from '../config/nav'
 import { AccountMenu } from './AccountMenu'
+
+/** The nav items the signed-in role may use. */
+function useNavItems() {
+  const { can } = useSession()
+  return NAV_ITEMS.filter((item) => !item.permission || can(item.permission))
+}
 
 const DESKTOP_QUERY = '(min-width: 1024px)'
 
 /** Content of the mobile drawer: vertical links, the term selector and Log out. */
 function DrawerContent({ onClose }: { onClose: () => void }) {
+  const items = useNavItems()
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between px-4 pt-4 pb-4">
@@ -20,7 +28,7 @@ function DrawerContent({ onClose }: { onClose: () => void }) {
       </div>
       <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-3">
         <ul className="space-y-1">
-          {NAV_ITEMS.map((item) => (
+          {items.map((item) => (
             <li key={item.to}>
               <NavLink
                 to={item.to}
@@ -40,6 +48,13 @@ function DrawerContent({ onClose }: { onClose: () => void }) {
       </nav>
       <div className="space-y-3 border-t border-line p-3">
         <TermSelector dropUp />
+        <NavLink
+          to="/settings"
+          onClick={onClose}
+          className="flex h-11 items-center gap-3 rounded-lg px-3 text-base font-semibold text-fg hover:bg-surface-2"
+        >
+          <SlidersIcon width={18} height={18} /> Settings
+        </NavLink>
         <LogoutButton appearance="nav" />
       </div>
     </div>
@@ -48,6 +63,7 @@ function DrawerContent({ onClose }: { onClose: () => void }) {
 
 /** Ink masthead: brand and nav on one line from lg up; a menu button and Drawer below it. */
 export function Masthead() {
+  const items = useNavItems()
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
 
@@ -81,7 +97,7 @@ export function Masthead() {
 
         <nav aria-label="Main navigation" className="hidden h-full flex-1 lg:block">
           <ul className="flex h-full items-stretch gap-1">
-            {NAV_ITEMS.map((item) => (
+            {items.map((item) => (
               <li key={item.to} className="flex">
                 <NavLink
                   to={item.to}
@@ -103,6 +119,14 @@ export function Masthead() {
 
         <div className="ml-auto hidden items-center gap-3 lg:flex">
           <TermSelector tone="ink" />
+          <Link
+            to="/settings"
+            aria-label="Settings"
+            title="Settings"
+            className="grid h-11 w-11 place-items-center rounded-full text-white/80 transition-colors duration-200 ease-out hover:bg-white/15 hover:text-white"
+          >
+            <SlidersIcon width={20} height={20} />
+          </Link>
           <AccountMenu />
         </div>
 
