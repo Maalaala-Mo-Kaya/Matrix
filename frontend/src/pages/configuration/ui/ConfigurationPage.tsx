@@ -76,7 +76,7 @@ export function ConfigurationPage() {
                     <Link
                       to={`?tab=${tab.key}`}
                       aria-current={active ? 'page' : undefined}
-                      className={`flex h-10 items-center gap-2.5 rounded-lg px-3 text-base font-medium transition-colors duration-200 ease-out ${
+                      className={`flex h-11 items-center gap-2.5 rounded-lg px-3 text-base font-medium transition-colors duration-200 ease-out ${
                         active ? 'bg-accent-soft font-semibold text-accent' : 'text-muted hover:bg-surface-2 hover:text-fg'
                       }`}
                     >

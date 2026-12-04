@@ -99,7 +99,7 @@ export function CoursesView() {
         empty={department || query ? 'No course matches.' : 'No courses yet. Add the first one.'}
         actions={(r) => (
           <>
-            <Link to={`?tab=courses&view=blocks&course=${r.id}`} className="inline-flex h-8 items-center rounded-lg px-2.5 text-xs font-semibold text-accent hover:bg-accent-soft">
+            <Link to={`?tab=courses&view=blocks&course=${r.id}`} className="relative inline-flex h-8 items-center rounded-lg px-2.5 text-xs after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']  font-semibold text-accent hover:bg-accent-soft">
               Blocks
             </Link>
             <RowButton onClick={() => editor.open(r)} label={`Edit ${r.code}`}>

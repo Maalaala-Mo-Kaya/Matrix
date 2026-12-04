@@ -105,7 +105,7 @@ export function ProblemList({ items, readOnly, onResolve }: ProblemListProps) {
                 ? undefined
                 : (i) =>
                     i.fix === 'setup' ? (
-                      <Link to={fixSetupLink(i.reason).to} className={`${buttonClassName('quiet')} h-8! text-sm`}>
+                      <Link to={fixSetupLink(i.reason).to} className={`${buttonClassName('quiet')} relative h-8! text-sm after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']`}>
                         {fixSetupLink(i.reason).label}
                       </Link>
                     ) : (

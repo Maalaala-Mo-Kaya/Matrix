@@ -9,15 +9,15 @@ export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'danger-solid' 
 export const BUTTON_BASE =
   'inline-flex items-center justify-center gap-2 rounded-lg text-base font-semibold whitespace-nowrap transition-colors duration-200 ease-out disabled:cursor-not-allowed disabled:opacity-60'
 
-const SECONDARY = 'h-10 px-4 border border-line-strong bg-surface text-fg shadow-[var(--shadow-button)] hover:bg-surface-2'
+const SECONDARY = 'h-11 px-4 border border-line-strong bg-surface text-fg shadow-[var(--shadow-button)] hover:bg-surface-2'
 
 export const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'h-10 px-4 bg-accent text-accent-fg hover:brightness-110',
+  primary: 'h-11 px-4 bg-accent text-accent-fg hover:brightness-110',
   secondary: SECONDARY,
   ghost: SECONDARY,
-  danger: 'h-10 px-4 border border-danger bg-surface text-danger shadow-[var(--shadow-button)] hover:bg-danger-soft',
-  'danger-solid': 'h-10 px-4 bg-danger text-white hover:brightness-110',
-  quiet: 'h-10 px-2.5 text-accent hover:bg-surface-2',
+  danger: 'h-11 px-4 border border-danger bg-surface text-danger shadow-[var(--shadow-button)] hover:bg-danger-soft',
+  'danger-solid': 'h-11 px-4 bg-danger text-white hover:brightness-110',
+  quiet: 'h-11 px-2.5 text-accent hover:bg-surface-2',
 }
 
 export function buttonClassName(variant: ButtonVariant = 'primary', fullWidth = false, size: 'md' | 'lg' = 'md'): string {

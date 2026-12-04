@@ -42,7 +42,7 @@ export function OverrideWarningModal({
           <Button variant="secondary" onClick={onModify} disabled={pending}>
             Modify
           </Button>
-          <Button className="h-10!" onClick={onConfirm} loading={pending}>
+          <Button onClick={onConfirm} loading={pending}>
             Confirm Override
           </Button>
         </>

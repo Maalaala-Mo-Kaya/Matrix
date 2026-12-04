@@ -9,7 +9,7 @@ interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'sty
   variant?: ButtonVariant
   loading?: boolean
   fullWidth?: boolean
-  /** Height: md = 40px (default), lg = 48px. */
+  /** Height: md = 44px (default, the touch-target minimum), lg = 48px. */
   size?: ButtonSize
   onClick?: MouseEventHandler<HTMLButtonElement>
 }
@@ -63,7 +63,7 @@ const Frame = styled(TamaguiButton, {
       },
     },
     tall: {
-      md: { height: 40 },
+      md: { height: 44 },
       lg: { height: 48 },
     },
     block: {

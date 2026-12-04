@@ -97,7 +97,7 @@ export function RoomsView() {
             <RowButton onClick={() => editor.open(r)} label={`Edit ${r.name}`}>
               Edit
             </RowButton>
-            <Link to={`?tab=rooms&view=priority&room=${r.id}`} className="inline-flex h-8 items-center rounded-lg px-2.5 text-xs font-semibold text-muted hover:bg-surface-2 hover:text-fg">
+            <Link to={`?tab=rooms&view=priority&room=${r.id}`} className="relative inline-flex h-8 items-center rounded-lg px-2.5 text-xs after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']  font-semibold text-muted hover:bg-surface-2 hover:text-fg">
               Rules
             </Link>
             <RowButton tone="success" readsOnly onClick={() => void exportFile.run(r.id, r.name)} label={`Export schedule of ${r.name}`}>

@@ -28,7 +28,7 @@ export function FacultyUploadView() {
         { key: 'name', label: 'Name', width: 'min-w-44' },
         { key: 'department', label: 'Department', width: 'min-w-44' },
         { key: 'employment_type', label: 'Employment type', width: 'min-w-40' },
-        { key: 'levels', label: 'Levels', width: 'w-32' },
+        { key: 'levels', label: 'Levels', width: 'min-w-32' },
         { key: 'subjects', label: 'Subjects', width: 'min-w-40' },
         { key: 'windows', label: 'Time windows', width: 'min-w-48' },
       ]}

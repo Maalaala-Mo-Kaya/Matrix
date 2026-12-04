@@ -40,7 +40,7 @@ export function AccountMenu() {
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((v) => !v)}
-        className="grid h-9 w-9 place-items-center rounded-full bg-white/15 text-base font-semibold text-white transition-colors duration-200 ease-out hover:bg-white/25"
+        className="grid h-11 w-11 place-items-center rounded-full bg-white/15 text-base font-semibold text-white transition-colors duration-200 ease-out hover:bg-white/25"
       >
         {(user?.displayName || user?.username || 'A').charAt(0).toUpperCase()}
       </button>

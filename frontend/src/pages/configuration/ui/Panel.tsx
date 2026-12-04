@@ -34,7 +34,7 @@ export function Panel({ title, description, back, search, onAdd, addLabel = 'Add
     <Section className="overflow-hidden">
       <div className="px-4 pt-4 sm:px-6 sm:pt-6">
         {back && (
-          <Link to={back.to} className="mb-2 inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline">
+          <Link to={back.to} className="mb-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent hover:underline">
             <ArrowLeftIcon width={16} height={16} /> {back.label}
           </Link>
         )}

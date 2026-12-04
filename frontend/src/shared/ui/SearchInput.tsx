@@ -16,7 +16,7 @@ export function SearchInput({ value, onChange, label }: { value: string; onChang
         <circle cx="11" cy="11" r="7" />
         <path d="m20 20-3.5-3.5" />
       </svg>
-      <input type="search" aria-label={label} placeholder={label} value={value} onChange={(e) => onChange(e.target.value)} className={`${INPUT_CLASS} h-10 pl-9`} />
+      <input type="search" aria-label={label} placeholder={label} value={value} onChange={(e) => onChange(e.target.value)} className={`${INPUT_CLASS} pl-9`} />
     </div>
   )
 }

@@ -26,7 +26,7 @@ export function TextField({ label, error, hint, endAdornment, className = '', re
           ref={ref}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={`h-10 w-full rounded-lg border bg-surface px-3 text-base text-fg placeholder:text-muted transition-colors duration-200 ease-out focus:border-accent focus:outline-2 focus:outline-offset-0 focus:outline-accent ${
+          className={`h-11 w-full rounded-lg border bg-surface px-3 text-base text-fg placeholder:text-muted transition-colors duration-200 ease-out focus:border-accent focus:outline-2 focus:outline-offset-0 focus:outline-accent ${
             endAdornment ? 'pr-11' : ''
           } ${error ? 'border-danger' : 'border-line'} ${className}`}
           {...rest}

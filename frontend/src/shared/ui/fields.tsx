@@ -3,7 +3,7 @@ import { Checkbox as TamaguiCheckbox, Label, Paragraph, Text, ToggleGroup, XStac
 import { CheckIcon } from './icons'
 
 export const INPUT_CLASS =
-  'h-10 w-full rounded-lg border border-line bg-surface px-3 text-base text-fg placeholder:text-muted transition-colors duration-200 ease-out focus:border-accent focus:outline-2 focus:outline-offset-0 focus:outline-accent disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted aria-invalid:border-danger'
+  'h-11 w-full rounded-lg border border-line bg-surface px-3 text-base text-fg placeholder:text-muted transition-colors duration-200 ease-out focus:border-accent focus:outline-2 focus:outline-offset-0 focus:outline-accent disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted aria-invalid:border-danger'
 
 interface FieldProps {
   label: ReactNode
@@ -253,7 +253,7 @@ export function SegmentedChoice<T extends string>({
               justify="center"
               width="auto"
               height="auto"
-              minH={36}
+              minH={44}
               px={14}
               rounded={8}
               borderWidth={0}

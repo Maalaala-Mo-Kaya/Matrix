@@ -21,7 +21,7 @@ function DrawerContent({ onClose }: { onClose: () => void }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between px-4 pt-4 pb-4">
-        <Link to="/" onClick={onClose} className="rounded-lg">
+        <Link to="/" onClick={onClose} className="flex min-h-11 items-center rounded-lg">
           <Logo />
         </Link>
         <IconButton label="Close menu" icon={<XIcon />} onClick={onClose} />
@@ -91,7 +91,7 @@ export function Masthead() {
       }`}
     >
       <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-6 px-4 sm:px-6 lg:px-8">
-        <Link to="/" className="flex shrink-0 items-center gap-2.5 rounded-lg">
+        <Link to="/" className="flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg">
           <Logo tone="ink" />
         </Link>
 

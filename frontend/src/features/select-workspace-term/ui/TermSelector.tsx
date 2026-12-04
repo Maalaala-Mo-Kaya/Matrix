@@ -61,7 +61,7 @@ export function TermSelector({ tone = 'default', dropUp = false }: { tone?: 'def
 
   if (status === 'loading') {
     return (
-      <div className={`flex h-10 items-center gap-2 rounded-lg px-3 text-sm ${onInk ? 'border border-white/25 text-white/75' : 'border border-line bg-surface text-muted'}`}>
+      <div className={`flex h-11 items-center gap-2 rounded-lg px-3 text-sm ${onInk ? 'border border-white/25 text-white/75' : 'border border-line bg-surface text-muted'}`}>
         <Spinner className="h-4 w-4" /> <span className="max-sm:sr-only">Loading terms</span>
       </div>
     )
@@ -72,7 +72,7 @@ export function TermSelector({ tone = 'default', dropUp = false }: { tone?: 'def
       <button
         type="button"
         onClick={() => void reload()}
-        className={`h-10 rounded-lg px-3 text-sm font-semibold ${onInk ? 'border border-white/25 text-white hover:bg-ink-2' : 'border border-line bg-surface text-danger hover:bg-surface-2'}`}
+        className={`h-11 rounded-lg px-3 text-sm font-semibold ${onInk ? 'border border-white/25 text-white hover:bg-ink-2' : 'border border-line bg-surface text-danger hover:bg-surface-2'}`}
       >
         Terms failed to load · Retry
       </button>
@@ -83,7 +83,7 @@ export function TermSelector({ tone = 'default', dropUp = false }: { tone?: 'def
     return (
       <Link
         to="/configuration?tab=terms"
-        className={`inline-flex h-10 items-center gap-2 rounded-lg border border-dashed px-3 text-sm font-semibold ${onInk ? 'border-accent-on-ink text-accent-on-ink hover:bg-ink-2' : 'border-accent/60 bg-accent-soft text-accent'}`}
+        className={`inline-flex h-11 items-center gap-2 rounded-lg border border-dashed px-3 text-sm font-semibold ${onInk ? 'border-accent-on-ink text-accent-on-ink hover:bg-ink-2' : 'border-accent/60 bg-accent-soft text-accent'}`}
       >
         <CalendarIcon width={16} height={16} />
         No term yet · Create one
@@ -102,7 +102,7 @@ export function TermSelector({ tone = 'default', dropUp = false }: { tone?: 'def
         aria-controls={listId}
         onClick={() => setOpen((v) => !v)}
         disabled={saving}
-        className={`inline-flex h-10 max-w-[min(22rem,52vw)] items-center gap-2 rounded-lg px-3 text-sm font-semibold transition-colors duration-200 ease-out disabled:opacity-60 ${triggerSkin}`}
+        className={`inline-flex h-11 max-w-[min(22rem,52vw)] items-center gap-2 rounded-lg px-3 text-sm font-semibold transition-colors duration-200 ease-out disabled:opacity-60 ${triggerSkin}`}
       >
         {saving ? (
           <Spinner className="h-4 w-4" />

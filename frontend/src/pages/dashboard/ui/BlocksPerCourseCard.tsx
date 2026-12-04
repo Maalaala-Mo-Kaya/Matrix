@@ -21,7 +21,7 @@ export function BlocksPerCourseCard({ summary }: { summary: DashboardSummary | n
         title="Blocks per course"
         description="Sections set up for each course"
         action={
-          <Link to="/configuration?tab=courses" className="text-sm font-medium text-accent hover:underline">
+          <Link to="/configuration?tab=courses" className="inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline">
             Manage
           </Link>
         }

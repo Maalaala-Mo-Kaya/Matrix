@@ -65,7 +65,7 @@ export function StagingTable({ columns, rows, onEdit, onDelete, onReview, onUseE
                       aria-invalid={flagged.has(c.key) || undefined}
                       value={row.values[c.key] ?? ''}
                       onChange={(e) => onEdit(row.row_id, c.key, e.target.value)}
-                      className={`${INPUT_CLASS} h-9 px-2.5 text-[13px]`}
+                      className={`${INPUT_CLASS} px-2.5 text-[13px]`}
                     />
                   </td>
                 ))}

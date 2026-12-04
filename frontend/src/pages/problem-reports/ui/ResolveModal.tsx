@@ -57,9 +57,9 @@ export function ResolveModal({ target, onClose, onSaved }: ResolveModalProps) {
         </p>
       ) : (
         <div className="space-y-3" aria-busy="true">
-          <Skeleton className="h-10" />
-          <Skeleton className="h-10" />
-          <Skeleton className="h-10" />
+          <Skeleton className="h-11" />
+          <Skeleton className="h-11" />
+          <Skeleton className="h-11" />
         </div>
       )}
     </Modal>
