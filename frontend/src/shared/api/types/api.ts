@@ -121,7 +121,7 @@ export interface ConfigTransport {
    * Calls /api/config/{path}. Resolves with the JSON body (undefined for 204);
    * rejects with ApiError (400/404/409) or SessionExpiredError (401).
    */
-  config(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<unknown>
+  config(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown, signal?: AbortSignal): Promise<unknown>
   /** Same contract for /api/schedule/{path} (Generate Schedule, flowchart 18 to 20). */
   schedule(method: 'GET' | 'POST', path: string, body?: unknown): Promise<unknown>
 }

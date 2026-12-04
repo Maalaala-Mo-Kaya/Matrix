@@ -1,12 +1,12 @@
 import uuid
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 
 from app.core.deps import DbDep, method_permission
 from app.schemas.bulk import CheckResult, ImportResult
 from app.schemas.tesda import DepartOut
-from app.services import bulk, departure
+from app.services import bulk, departure, prospectus
 from app.services import config as service
 from app.services import config_academic as academic
 from app.services import config_special as special
@@ -63,6 +63,15 @@ async def post_rules_bulk(body: OptionalBody, db: DbDep) -> dict[str, Any]:
 @router.post("/bulk/curriculum/check")
 async def post_bulk_curriculum_check(body: OptionalBody, db: DbDep) -> CheckResult:
     return await bulk.check_curriculum(db, body or {})
+
+
+@router.post("/bulk/curriculum/ocr")
+async def post_bulk_curriculum_ocr(
+    db: DbDep, file: Annotated[UploadFile, File()], course_id: Annotated[str, Form()] = ""
+) -> dict[str, Any]:
+    """Read a prospectus photo into staged rows (nothing is saved)."""
+    data = await file.read(prospectus.MAX_BYTES + 1)
+    return await prospectus.read_photo(db, course_id, data, file.content_type)
 
 
 @router.post("/bulk/curriculum/import")

@@ -27,6 +27,13 @@ import type {
 } from './types/school.ts'
 import { api } from './index'
 
+/** A prospectus photo read by the server: staging rows plus what the page header says. */
+export interface ProspectusReading {
+  rows: Record<string, string>[]
+  header: { course_text: string; effective_year: number | null; course_matches: boolean | null }
+  seconds: number
+}
+
 export type { PlacementSummary }
 export type {
   BlockRow,
@@ -121,6 +128,13 @@ export const configApi = {
   curriculum: async (courseId: string) =>
     (await api.config('GET', `courses/${courseId}/curriculum`)) as { versions: CurriculumVersionRow[]; rows: CurriculumRow[] },
   bulkCheck: async (kind: 'curriculum' | 'faculty', body: Body) => (await api.config('POST', `bulk/${kind}/check`, body)) as BulkCheckResult,
+  /** Reads a prospectus photo into curriculum rows for staging (nothing is saved). */
+  readProspectus: async (courseId: string, file: File, signal?: AbortSignal) => {
+    const form = new FormData()
+    form.append('course_id', courseId)
+    form.append('file', file)
+    return (await api.config('POST', 'bulk/curriculum/ocr', form, signal)) as ProspectusReading
+  },
   bulkImport: async (kind: 'curriculum' | 'faculty', body: Body) =>
     (await api.config('POST', `bulk/${kind}/import`, body)) as { ok: true; summary: Record<string, number | string> },
 }

@@ -25,6 +25,7 @@ export { useToast } from './toastContext'
 export {
   AlertTriangleIcon,
   ArchiveIcon,
+  CameraIcon,
   ArrowLeftIcon,
   ArrowUpIcon,
   BookIcon,

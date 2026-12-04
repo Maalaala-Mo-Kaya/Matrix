@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { configApi } from '@/shared/api'
 import { downloadTable, errorMessage, formatLabel, type SheetFormat } from '@/shared/lib'
-import { Button, ConfirmDialog, DownloadIcon, Spinner, UploadIcon, useFormatChoice, useToast } from '@/shared/ui'
+import { Button, CameraIcon, ConfirmDialog, DownloadIcon, Spinner, UploadIcon, useFormatChoice, useToast } from '@/shared/ui'
 import type { useStaging } from '../model/useStaging'
 import { ImportModal } from './ImportModal'
 import { Panel } from './Panel'
@@ -25,6 +25,10 @@ interface BulkUploadPanelProps {
   onSaved: (summary: Record<string, number | string>) => void
   /** Note under the file picker, for example about prospectus images. */
   fileNote?: ReactNode
+  /** A second source beside the spreadsheet: read a photo (the curriculum prospectus). */
+  photo?: { label: string; read: (file: File, signal: AbortSignal) => Promise<void> }
+  /** Shown above the staging table, for example where the rows came from. */
+  notice?: ReactNode
 }
 
 /**
@@ -41,6 +45,21 @@ export function BulkUploadPanel(props: BulkUploadPanelProps) {
   const [saving, setSaving] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [confirmSave, setConfirmSave] = useState(false)
+  const [reading, setReading] = useState<AbortController | null>(null)
+  const photoInput = useRef<HTMLInputElement>(null)
+
+  async function readPhoto(file: File) {
+    if (!props.photo) return
+    const controller = new AbortController()
+    setReading(controller)
+    try {
+      await props.photo.read(file, controller.signal)
+    } catch (error) {
+      if (!controller.signal.aborted) toast.error(errorMessage(error, 'The photo could not be read. Try again.'))
+    } finally {
+      setReading(null)
+    }
+  }
 
   async function downloadTemplate(format: SheetFormat) {
     const note = typeof props.fileNote === 'string' ? props.fileNote : ''
@@ -88,23 +107,54 @@ export function BulkUploadPanel(props: BulkUploadPanelProps) {
           <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-accent-soft text-accent">
             <UploadIcon />
           </span>
-          <p className="mt-3 font-semibold text-fg">Import a spreadsheet</p>
+          <p className="mt-3 font-semibold text-fg">{props.photo ? 'Import a spreadsheet or a photo' : 'Import a spreadsheet'}</p>
           <p className="mx-auto mt-1 max-w-md text-sm text-muted">
             Columns: {columns.map((c) => c.key).join(', ')}. The first row must be the header.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <Button disabled={!props.setupReady} onClick={() => importChoice.choose(setImportFormat)}>
+            <Button disabled={!props.setupReady || reading !== null} onClick={() => importChoice.choose(setImportFormat)}>
               <UploadIcon width={16} height={16} /> Import
             </Button>
+            {props.photo && (
+              <>
+                <Button variant="secondary" disabled={!props.setupReady || reading !== null} onClick={() => photoInput.current?.click()}>
+                  <CameraIcon width={16} height={16} /> {props.photo.label}
+                </Button>
+                <input
+                  ref={photoInput}
+                  type="file"
+                  accept="image/jpeg,image/png"
+                  className="sr-only"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    e.target.value = ''
+                    if (file) void readPhoto(file)
+                  }}
+                />
+              </>
+            )}
             <Button variant="secondary" onClick={() => templateChoice.choose((f) => void downloadTemplate(f))}>
               <DownloadIcon width={16} height={16} /> Template
             </Button>
           </div>
+          {reading && (
+            <div role="status" className="mt-4 flex flex-wrap items-center justify-center gap-3 text-sm text-fg">
+              <span className="inline-flex items-center gap-2">
+                <Spinner className="h-4 w-4" /> Reading the prospectus… this usually takes under 10 seconds.
+              </span>
+              <Button variant="secondary" onClick={() => reading.abort()}>
+                Cancel
+              </Button>
+            </div>
+          )}
           {!props.setupReady && <p className="mt-3 text-xs text-warn">Fill in the fields above first.</p>}
           {props.fileNote && <p className="mx-auto mt-3 max-w-md text-xs text-muted">{props.fileNote}</p>}
         </div>
       ) : (
         <>
+          {props.notice}
           {staging.resumed && (
             <div
               role="status"

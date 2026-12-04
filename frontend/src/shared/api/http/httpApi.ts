@@ -29,26 +29,32 @@ const isThemePreference = (value: unknown): value is ThemePreference =>
 const messageOf = (data: unknown): string | null =>
   isRecord(data) && typeof data.message === 'string' ? data.message : null
 
-async function request(method: string, path: string, body?: unknown): Promise<JsonResponse> {
+async function request(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<JsonResponse> {
   const label = `${method} ${API_BASE}${path}`
+  // FormData (file uploads) sets its own multipart Content-Type.
+  const form = body instanceof FormData
   let response: Response
   try {
     response = await fetch(`${API_BASE}${path}`, {
       method,
       credentials: 'same-origin',
       headers:
-        body === undefined
+        body === undefined || form
           ? { Accept: 'application/json' }
           : { Accept: 'application/json', 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : form ? body : JSON.stringify(body),
+      signal,
     })
   } catch (error) {
+    if (signal?.aborted) throw error
     throw new Error(`Could not reach the server (${label}). Check your connection and try again.`, {
       cause: error,
     })
   }
 
   const data: unknown = response.status === 204 ? null : await response.json().catch(() => null)
+  // 503 carries a message for the user (for example: photo reading is not installed).
+  if (response.status === 503 && messageOf(data)) throw new Error(messageOf(data) ?? '')
   if (response.status >= 500) {
     throw new Error(`The server failed to handle ${label} (HTTP ${response.status}). Try again shortly.`)
   }
@@ -182,8 +188,8 @@ export const httpApi: Api = {
     return (await expectJson('GET', '/dashboard/summary')) as DashboardSummary
   },
 
-  async config(method, path, body) {
-    const result = await request(method, `/config/${path}`, body)
+  async config(method, path, body, signal) {
+    const result = await request(method, `/config/${path}`, body, signal)
     if (result.status === 401) throw new SessionExpiredError()
     if (result.status >= 400) throw new ApiError(result.status, isRecord(result.data) ? result.data : {})
     return result.status === 204 ? undefined : result.data

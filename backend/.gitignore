@@ -8,3 +8,6 @@ __pycache__/
 __pycache__
 # Dev-only local secrets
 seed/*.local.json
+
+# Photo reader models (scripts\ocr_models.bat)
+ocr_models/

@@ -17,6 +17,7 @@ import {
   ChevronLeftIcon as HeroChevronLeft,
   ChevronRightIcon as HeroChevronRight,
   ChevronUpIcon as HeroChevronUp,
+  CameraIcon as HeroCamera,
   ClockIcon as HeroClock,
   CubeIcon as HeroCube,
   ExclamationTriangleIcon as HeroExclamationTriangle,
@@ -145,6 +146,10 @@ export function PlusIcon(props: IconProps) {
 
 export function UploadIcon(props: IconProps) {
   return <HeroArrowUpTray width={18} height={18} aria-hidden="true" {...props} />
+}
+
+export function CameraIcon(props: IconProps) {
+  return <HeroCamera width={18} height={18} aria-hidden="true" {...props} />
 }
 
 export function DownloadIcon(props: IconProps) {

@@ -175,6 +175,9 @@ try {
         Assert-Ok 'uv python install 3.14'
         & $Uv sync --locked
         Assert-Ok 'uv sync --locked'
+        # Prospectus photo reader models (about 36 MB, once). Optional: CSV/Excel work without them.
+        & $Uv run python -m app.ocr.reader
+        if ($LASTEXITCODE -ne 0) { Write-Host '  photo reader models not downloaded; run scripts\ocr_models.bat later' -ForegroundColor Yellow }
 
         $envFile = Join-Path $Backend '.env'
         if (-not (Test-Path $envFile)) {

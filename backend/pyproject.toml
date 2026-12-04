@@ -18,6 +18,14 @@ dev = [
     "pyright>=1.1.414",
     "ruff>=0.17.6",
 ]
+ocr = [
+    "onnxruntime>=1.32",
+    "rapidocr>=3.10",
+]
+
+[tool.uv]
+# `uv sync` installs the photo reader too; `uv sync --no-group ocr` leaves it out (CSV/Excel still work).
+default-groups = ["dev", "ocr"]
 
 [tool.ruff]
 line-length = 100

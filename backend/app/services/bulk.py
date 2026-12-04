@@ -185,7 +185,19 @@ def _units(raw: str) -> int | None:
     return int(number) if number == int(number) and number <= 30 else None
 
 
-async def _course_of(db: AsyncSession, body: Body) -> Course:
+def _similar_code(code: str, by_code: dict[str, _Known]) -> _Known | None:
+    """An existing subject whose code differs in exactly one character (GE5103 vs GE6103).
+
+    Photo reading confuses look-alike digits on faded print; this catches it at review.
+    """
+    key = squash(code)
+    for other, subject in by_code.items():
+        if len(other) == len(key) and sum(a != b for a, b in zip(other, key, strict=True)) == 1:
+            return subject
+    return None
+
+
+async def course_of(db: AsyncSession, body: Body) -> Course:
     missing = ApiProblem(400, "Choose the course this prospectus belongs to.", "course_id")
     raw = body.get("course_id")
     try:
@@ -216,7 +228,7 @@ def _effective_year(body: Body) -> int | None:
 
 
 async def _check_curriculum(db: AsyncSession, body: Body) -> _CurriculumCheck:
-    course = await _course_of(db, body)
+    course = await course_of(db, body)
     program = (
         await db.execute(select(Program).where(Program.id == course.program_id))
     ).scalar_one()
@@ -368,6 +380,16 @@ async def _check_curriculum(db: AsyncSession, body: Body) -> _CurriculumCheck:
                     "review",
                     f"The title already exists under {title_owner.code}.",
                     "title",
+                )
+            )
+        elif code and (near := _similar_code(code, by_code)) is not None:
+            flags.append(
+                _flag(
+                    "Similar Code Found",
+                    "review",
+                    f'{near.code} ("{near.title}") already exists. If {code} is a misread, '
+                    f"change it to {near.code}; marked reviewed, {code} is added as a new subject.",
+                    "code",
                 )
             )
         row_exists = bool(

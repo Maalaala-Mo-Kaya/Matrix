@@ -96,6 +96,23 @@ export function useStaging(kind: 'curriculum' | 'faculty', columns: readonly str
     [columns],
   )
 
+  /** Loads rows that are already keyed by column (for example read from a prospectus photo). */
+  const loadRows = useCallback(
+    (rows: Record<string, string>[]) => {
+      const stamp = Date.now().toString(36)
+      setChecked(null)
+      setInputs(
+        rows.map((row, i) => ({
+          row_id: `p${stamp}-${i}`,
+          values: Object.fromEntries(columns.map((c) => [c, row[c] ?? ''])),
+          reviewed: false,
+          use_existing: false,
+        })),
+      )
+    },
+    [columns],
+  )
+
   const edit = (rowId: string, key: string, value: string) =>
     setInputs((rows) => rows.map((r) => (r.row_id === rowId ? { ...r, values: { ...r.values, [key]: value }, reviewed: false, use_existing: false } : r)))
   const remove = (rowId: string) => setInputs((rows) => rows.filter((r) => r.row_id !== rowId))
@@ -126,6 +143,7 @@ export function useStaging(kind: 'curriculum' | 'faculty', columns: readonly str
     checking,
     error,
     loadTables,
+    loadRows,
     edit,
     remove,
     review,
