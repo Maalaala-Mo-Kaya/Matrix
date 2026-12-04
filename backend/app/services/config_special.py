@@ -165,13 +165,13 @@ async def update_unit_rules(db: AsyncSession, body: Body) -> dict[str, Any]:
 async def create_room_type(db: AsyncSession, body: Body) -> dict[str, Any]:
     name = text(body, "name", "Room type", max_length=40)
     if await is_taken(db, RoomType, RoomType.name, name, None):
-        raise invalid("name", "This room type already exists.")
+        raise invalid("name", "Room type already exists. Select it from the list.")
     row = RoomType(name=name)
     db.add(row)
     try:
         await db.flush()
     except IntegrityError as exc:
         if "uq_room_types_name" in str(exc.orig):
-            raise invalid("name", "This room type already exists.") from exc
+            raise invalid("name", "Room type already exists. Select it from the list.") from exc
         raise
     return {"row": {"id": str(row.id), "name": row.name}}

@@ -3,7 +3,7 @@
 import uuid
 from typing import Any
 
-from sqlalchemy import insert, select, update
+from sqlalchemy import insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ApiProblem
@@ -11,13 +11,20 @@ from app.models.faculty import Faculty
 from app.models.reference import AcademicTerm
 from app.models.schedule import ScheduleEntry, ScheduleException
 from app.schemas.tesda import DepartOut
+from app.services.hub import workspace_term_id
 from app.services.schedule import lock_term, new_id
 
 REASON = "Faculty Departure"
 
 
 async def depart_faculty(db: AsyncSession, raw_id: str, body: dict[str, Any]) -> DepartOut:
-    """Option A or B: the teacher goes inactive and every live slot loses its teacher.
+    """Option A or B: the teacher goes inactive and the slots lose their teacher.
+
+    Option A vacates every live slot of the teacher. Option B (flowchart 16) vacates only the
+    slots the Re-Generate keeps: locked slots of the workspace term and all slots of the other
+    live terms. The unlocked slots of the workspace term are rebuilt by the Re-Generate, which
+    keeps Faculty Departure exceptions, so logging them here would leave exceptions that point at
+    archived slots.
 
     Slots are updated in place (faculty_id set to null) so each exception's `entry_id`
     keeps pointing at the same slot. Option B also tells the client to re-generate.
@@ -47,17 +54,22 @@ async def depart_faculty(db: AsyncSession, raw_id: str, body: dict[str, Any]) ->
     for term_id in live_terms:  # fixed order, so two departures cannot deadlock
         await lock_term(db, term_id)
 
-    affected = (
-        await db.execute(
-            select(ScheduleEntry)
-            .where(
-                ScheduleEntry.faculty_id == key,
-                ScheduleEntry.archived_at.is_(None),
-                ScheduleEntry.term_id.in_(live_terms),
-            )
-            .order_by(ScheduleEntry.id)
+    stmt = (
+        select(ScheduleEntry)
+        .where(
+            ScheduleEntry.faculty_id == key,
+            ScheduleEntry.archived_at.is_(None),
+            ScheduleEntry.term_id.in_(live_terms),
         )
-    ).scalars()
+        .order_by(ScheduleEntry.id)
+    )
+    workspace = await workspace_term_id(db) if option == "B" else None
+    if workspace is not None:
+        # Re-Generate archives and rebuilds these, so they are not vacated or logged here.
+        stmt = stmt.where(
+            or_(ScheduleEntry.term_id != workspace, ScheduleEntry.is_manual_override.is_(True))
+        )
+    affected = (await db.execute(stmt)).scalars()
     slots = [(s.id, s.term_id, s.block_id, s.subject_id, s.session_type) for s in affected]
 
     faculty.is_active = False

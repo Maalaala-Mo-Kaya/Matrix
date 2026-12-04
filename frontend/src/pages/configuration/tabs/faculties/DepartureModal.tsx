@@ -93,7 +93,7 @@ export function DepartureModal({ target, onClose, onDeparted }: DepartureModalPr
             className="w-full rounded-lg border border-line p-4 text-left transition-colors duration-200 hover:bg-surface-2 disabled:opacity-60"
           >
             <span className="font-semibold text-fg">Option B · Full re-generate of the active term</span>
-            <span className="mt-1 block text-sm text-muted">Rebuilds the whole active term without this teacher. Locked manual overrides are kept.</span>
+            <span className="mt-1 block text-sm text-muted">Rebuilds the active term without this teacher. Locked classes keep their room and time but lose the teacher and go to Problem Reports; classes in future terms are unassigned the same way.</span>
           </button>
         </div>
       ) : (

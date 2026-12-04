@@ -37,7 +37,7 @@ export function useScheduleCsv(resource: Extract<ConfigResource, 'blocks' | 'fac
           const fileName = await downloadTable(scheduleFileName(KIND[resource], found.term, name), format, scheduleSheet(KIND[resource], found.slots))
           toast.success(`${formatLabel(format)} export complete: ${fileName}`)
         } catch (error) {
-          toast.error(`The file could not be saved. ${errorMessage(error, 'Try again.')}`)
+          toast.error(`The file could not be written. Close the file if it is open in a spreadsheet, or check the download folder, then retry. (${errorMessage(error, 'The browser refused the download.')})`)
         }
       })
     } catch (error) {

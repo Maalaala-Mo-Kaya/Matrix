@@ -258,16 +258,30 @@ async def _build_room(db: AsyncSession, body: Body, existing: Room | None) -> Va
         db, Room, Room.name, name, existing.id if existing else None,
         Room.building_id == building_id,
     ):  # fmt: skip
-        raise invalid("name", "This building already has a room with this name.")
+        raise invalid("name", "Room name already exists in this building.")
     values: Values = {
         "building_id": building_id,
         "name": name,
         "room_type_id": await ref(db, body, "room_type_id", "Room type", RoomType),
-        "capacity": integer(body, "capacity", "Capacity", minimum=1, maximum=2000),
+        "capacity": _capacity(body),
     }
     if existing is None:
         values["is_active"] = True
     return values
+
+
+def _capacity(body: Body) -> int:
+    """Flowchart 17: "Capacity must be a whole number above 0"."""
+    raw = body.get("capacity")
+    if raw is None or raw == "":
+        raise invalid("capacity", "Capacity is required.")
+    try:
+        number = float(raw) if not isinstance(raw, bool) else 0.0
+    except (TypeError, ValueError):
+        number = 0.0
+    if number != number or number != int(number) or number < 1:
+        raise invalid("capacity", "Capacity must be a whole number above 0.")
+    return integer(body, "capacity", "Capacity", minimum=1, maximum=2000)
 
 
 def _room_row(r: Room) -> dict[str, Any]:
@@ -322,8 +336,8 @@ async def _build_rule(db: AsyncSession, body: Body, existing: RoomPriorityRule |
     if clash:
         raise invalid(
             "start_time",
-            f"This overlaps the {clash.day} {fmt_time(clash.start_time)}–"
-            f"{fmt_time(clash.end_time)} rule of this room.",
+            "This room already has a priority rule that overlaps that time "
+            f"({clash.day} {fmt_time(clash.start_time)}–{fmt_time(clash.end_time)}).",
         )
     return {
         "room_id": room_id,
@@ -509,7 +523,7 @@ STAFF_RESOURCES: dict[str, ResourceDef] = {
         conflicts={
             "uq_rooms_building_name": (
                 "name",
-                "This building already has a room with this name.",
+                "Room name already exists in this building.",
             )
         },
     ),
