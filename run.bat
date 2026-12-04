@@ -2,7 +2,8 @@
 setlocal
 
 rem Checks PostgreSQL and migrations, then starts the FastAPI backend (port 8002)
-rem and the Vite frontend in their own windows.
+rem and the Vite frontend (port 5173) together in this one window (scripts\run.ps1).
+rem A banner shows both addresses once they answer; Ctrl+C stops both.
 rem Never applies migrations: schema changes are reviewed SQL applied by hand.
 
 rem --- Setup done? -------------------------------------------------------
@@ -41,12 +42,8 @@ echo %CURRENT% | find "%HEAD_REV%" >nul
 if errorlevel 1 goto pending
 
 rem --- Start -------------------------------------------------------------
-echo Starting Backend ...
-start "Backend" /d "%~dp0backend" cmd /k ""%UV%" run fastapi dev main.py --port 8002 --host 127.0.0.1"
-
-echo Starting Frontend ...
-start "Frontend" /d "%~dp0frontend" cmd /k npm run dev
-goto :eof
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\run.ps1" -Uv "%UV%"
+exit /b %ERRORLEVEL%
 
 :need_setup
 echo.
