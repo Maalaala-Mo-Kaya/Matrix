@@ -36,7 +36,7 @@ From the repository root, `run.bat` starts everything:
 run.bat
 ```
 
-It checks that PostgreSQL answers on `127.0.0.1:5432`, checks that the database is at the Alembic head (it never applies migrations; if one is pending, review and apply `backend\sql\*.sql` by hand), then opens two windows: the backend on `http://127.0.0.1:8002` and the frontend (`npm run dev`).
+It checks that PostgreSQL answers on `127.0.0.1:5432`, checks that the database is at the Alembic head (it never applies migrations; if one is pending, review and apply `backend\sql\*.sql` by hand), then starts the backend on `http://127.0.0.1:8002` and the frontend on `http://127.0.0.1:5173` together in one window, with a banner showing both addresses. Ctrl+C stops both.
 
 The frontend reaches the backend through `API_URL`. Copy `frontend/.env.sample` to `frontend/.env` (it sets `API_URL=http://127.0.0.1:8002`). Vite proxies `/api` to it.
 

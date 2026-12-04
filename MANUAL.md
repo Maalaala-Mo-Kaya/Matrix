@@ -354,6 +354,11 @@ Select **Bulk upload** to import a prospectus for one course. See [Bulk upload](
 - Choose the **Course** and enter the **Effective school year (start)** (4 digits; for SY 2024-2025 enter 2024). The fields must be filled before **Choose file** works.
 - CSV columns: `year_level`, `semester`, `code`, `title`, `lecture_units`, `lab_units`. Semester headings are matched using each semester type's **Other words**.
 - **Template** downloads an example file.
+- **Read a photo** reads a photo of the printed prospectus (JPG or PNG, up to 15 MB) instead of a file. It shows "Reading the prospectus…" (usually under 10 seconds) with **Cancel**, then fills the staging table with the year, semester, code, title and lecture and lab units of every course row. Take the photo straight on, in good light, with the whole page in view.
+  - A note above the table says how many rows were read. Check each row against the prospectus: faded print can turn a 6 into a 5, and rows with no units printed (such as LLP) are left out.
+  - A warning appears when the prospectus title does not look like the chosen course, or when its "Effective SY" differs from the school year you entered.
+  - **Similar Code Found** (also for CSV and Excel files) means an existing subject's code differs by one character, for example GE5103 and GE6103. If the photo misread it, change the code; if it is really a new subject, select **Mark reviewed**.
+  - The photo is read on the server and is not stored.
 
 ### 6.8 Faculties
 
