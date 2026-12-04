@@ -7,3 +7,14 @@ docs/audit/.counter
 docs/audit/screenshots/
 # E2E run output (screenshots, results.jsonl)
 docs/audit/
+
+# Prospectus OCR spike: school documents and generated output, never committed
+docs/ocr/
+scripts/ocr/.venv/
+scripts/ocr/tess/node_modules/
+scripts/ocr/llama/
+scripts/ocr/models/
+scripts/ocr/tess/eng.traineddata
+
+# Python bytecode
+__pycache__/
