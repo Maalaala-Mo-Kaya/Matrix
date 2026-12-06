@@ -92,10 +92,15 @@ exit /b %SEED_ERR%
 :show_help
 echo.
 echo Usage:
-echo   run.bat                  Start backend and frontend (reads ports from .env)
-echo   run.bat --setup [args]   Run setup (e.g. -SampleData -DevAdmin -DbPort 5432 -BackendPort 8000 -FrontendPort 5173)
-echo   run.bat --migrate        Apply pending Alembic migrations
-echo   run.bat --seed [args]    Seed dev admin and sample campus (e.g. --reset, --large)
+echo   run.bat [run-options]       Start backend and frontend (reads ports from frontend\.env; defaults: 8000 / 5173)
+echo                               Optional: -BackendPort ^<port^> -FrontendPort ^<port^>
+echo   run.bat --setup [args]      One-time setup (DB, deps, .env, admin)
+echo                               Optional: -DbName ^<n^> -DbHost ^<h^> -DbPort ^<p^> -PgUser ^<u^>
+echo                                         -BackendPort ^<p^> -FrontendPort ^<p^> -SampleData -DevAdmin
+echo   run.bat --migrate           Apply pending Alembic migrations (alembic upgrade head)
+echo   run.bat --seed [args]       Seed dev admin and sample campus (ENV=dev only)
+echo                               Optional: --reset --large --seed ^<n^>
+echo   run.bat --help              Show this help message
 echo.
 exit /b 0
 

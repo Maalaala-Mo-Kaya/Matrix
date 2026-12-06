@@ -13,12 +13,21 @@ Class scheduling system for ACLC College of Mandaue.
 ## Quick start
 
 ```powershell
-.\setup.bat   # one time: database, dependencies, .env files, admin
-.\run.bat     # starts the backend (8002) and the frontend dev server
+.\run.bat --setup   # one time: database, dependencies, .env files, admin
+.\run.bat           # starts the backend and frontend dev servers (ports from .env)
 ```
 
-Development data: `scripts\sim_inject.bat` loads a large simulated campus, and `scripts\sim_reset.bat` empties the school data again. Both are for development databases only.
+Other `run.bat` commands:
 
-UI tests: with `run.bat` running, `scripts\run_e2e.bat` runs the Playwright end-to-end tests in `frontend\e2e` (pass a spec name such as `01-auth` to run one file). They change data, so run them on simulated data; the script offers a reset at the end. Results and screenshots go to `docs\audit\`.
+- `.\run.bat --migrate` — apply pending Alembic migrations (`alembic upgrade head`)
+- `.\run.bat --seed` — idempotently seed dev admin and sample campus (`ENV=dev` only; supports `--reset` and `--large`)
+- `.\run.bat --help` — show all CLI flags and options
+
+UI tests: with `run.bat` running, run Playwright from `frontend\`:
+
+```powershell
+cd frontend
+npx playwright test --config=e2e/playwright.config.ts
+```
 
 User manual for the scheduling administrator: [MANUAL.md](MANUAL.md).

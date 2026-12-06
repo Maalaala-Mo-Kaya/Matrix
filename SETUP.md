@@ -9,27 +9,26 @@ The application connects to PostgreSQL as the superuser **`postgres`** (the acco
 ## Quick setup
 
 1. Install the prerequisites in section 1 (PostgreSQL 18+, uv, Node.js 24, Git) and make sure the PostgreSQL service is running.
-2. Add the `postgres` password to `%USERPROFILE%\.postgres\pgpass.conf`. The backend needs this line to connect, and without it psql prompts for the password.
-
-   ```text
-   127.0.0.1:5432:*:postgres:<postgres password>
-   ```
-
-3. From the repository root run:
+2. From the repository root run:
 
    ```powershell
-   .\setup.bat
+   .\run.bat --setup
    ```
 
-   It creates the `matrix` database, applies the schema, installs backend and frontend dependencies, downloads the prospectus photo reader's models (about 36 MB, see section 3.2), creates the `.env` files and asks for the app admin password and security questions. It is safe to re-run: finished steps are skipped and nothing is dropped or overwritten. If the model download fails (for example offline), setup continues and says to run `scripts\ocr_models.bat` later.
+   It prompts once for your PostgreSQL password (kept in memory for setup and written to `backend/.env`), creates the database, applies the schema, installs backend and frontend dependencies, downloads the prospectus photo reader's models (about 36 MB, see section 3.2), creates the `.env` files, and asks for the app admin password and security questions. It is safe to re-run: finished steps are skipped and nothing is dropped or overwritten. If the model download fails (for example offline), setup continues and says to run `uv run python -m app.ocr.reader` in `backend\` later.
 
    | Switch | Effect |
    | --- | --- |
    | `-DbName <name>` | Database name (default `matrix`). |
+   | `-DbHost <host>` | Database host (default `127.0.0.1`). |
+   | `-DbPort <port>` | Database port (default `5432`). |
+   | `-PgUser <user>` | PostgreSQL user (default `postgres`). |
+   | `-BackendPort <port>` | Backend port written to `frontend\.env` (default `8000`). |
+   | `-FrontendPort <port>` | Frontend port written to `frontend\.env` and `ALLOWED_ORIGINS` (default `5173`). |
    | `-SampleData` | Development only: load the sample school data when `courses` is empty. |
    | `-DevAdmin` | Development only: create the app admin with `init-admin --defaults` (needs `ENV=dev` and `backend/seed/dev_admin.local.json`, copied from `dev_admin.local.json.sample`). |
 
-4. Start the app:
+3. Start the app:
 
    ```powershell
    .\run.bat
@@ -57,36 +56,18 @@ Install uv from PowerShell:
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
-> **Always use `127.0.0.1`, never `localhost`.** On Windows `localhost` can resolve to `::1` (IPv6), which does not match the pgpass entries and can make connections slow or fail.
+> **Prefer `127.0.0.1` over `localhost` on Windows.** `localhost` can resolve to `::1` (IPv6), which can make local connections slower if PostgreSQL only listens on IPv4.
 
 ---
 
 ## 2. Database
 
-### 2.1 Password file (pgpass)
+### 2.1 Database & psql helper
 
-Passwords never go into the repository or `.env` files. PostgreSQL clients and the backend read them from a pgpass file.
-
-1. Create `%USERPROFILE%\.postgres\pgpass.conf` with one line (fill in your own password). The backend needs it to connect:
-
-   ```text
-   127.0.0.1:5432:*:postgres:<postgres password>
-   ```
-
-2. Point `PGPASSFILE` at it for your user (open a new terminal afterwards):
-
-   ```powershell
-   setx PGPASSFILE "$env:USERPROFILE\.postgres\pgpass.conf"
-   ```
-
-`scripts\psql.bat` and `run.bat` also default to this path.
-
-### 2.2 Database
-
-Make sure the PostgreSQL service is running (from an administrator shell: `net start postgresql-x64-19`). Then open psql as `postgres`:
+Make sure the PostgreSQL service is running (from an administrator shell: `net start postgresql-x64-18`, or your installed version). Then open psql using [scripts/psql.bat](scripts/psql.bat), which reads host, port, user, and database from `backend/.env`:
 
 ```powershell
-scripts\psql.bat postgres postgres
+scripts\psql.bat
 ```
 
 In psql, create the database (it is owned by `postgres`):
@@ -129,7 +110,7 @@ Edit `backend/.env`:
 
 | Key | Value |
 | --- | --- |
-| `DATABASE_URL` | `postgresql+asyncpg://postgres@127.0.0.1:5432/matrix` (no password: it comes from pgpass) |
+| `DATABASE_URL` | `postgresql+asyncpg://<user>:<password>@<host>:<port>/<database>` |
 | `ALLOWED_ORIGINS` | Browser origins allowed to send changes. The default covers the Vite dev server. |
 | `COOKIE_SECURE` | `false` on localhost; `true` behind HTTPS. |
 | `SESSION_TTL_HOURS` | Session lifetime, default `12`. |
@@ -152,17 +133,15 @@ For development only (`ENV=dev`), `init-admin --defaults` creates the default lo
 **Read a photo** on the curriculum bulk upload reads a photo of a printed prospectus into the staging table. It runs inside the backend on the CPU, with no GPU and no internet: RapidOCR (PP-OCRv6 models on ONNX Runtime). A photo takes about 5-10 seconds on a laptop CPU, plus a few seconds to load the models the first time after the backend starts. Photos are read in memory and are not stored.
 
 1. `uv sync` installs it (the `ocr` package group is on by default).
-2. Download the model files once (about 36 MB, into `backend\ocr_models\`, which git ignores). `setup.bat` already does this:
+2. Download the model files once (about 36 MB, into `backend\ocr_models\`, which git ignores). `run.bat --setup` already does this:
 
    ```powershell
-   scripts\ocr_models.bat
+   cd backend; uv run python -m app.ocr.reader
    ```
 
 3. Restart the backend.
 
 Without the package group or the model files, **Read a photo** says the reader is not set up, and CSV/Excel upload still works. To leave the reader out entirely, use `uv sync --locked --no-group ocr`.
-
-To check it, with `run.bat` running, run `scripts\ocr_api_check.bat`. It sends the sample photos in `docs\ocr\samples\` (kept local, not in git) to the API and writes the time, rows read and accuracy to `docs\ocr\api\report.md`. It signs in with `backend\seed\dev_admin.local.json` and saves nothing.
 
 ---
 
@@ -174,7 +153,7 @@ npm ci
 Copy-Item .env.sample .env
 ```
 
-`frontend/.env` contains `API_URL=http://127.0.0.1:8002`, which makes the Vite dev server forward `/api` to the backend.
+`frontend/.env` configures `API_URL` (where Vite proxies `/api`) and `PORT` (the Vite dev server port).
 
 ---
 
@@ -188,22 +167,22 @@ From the repository root:
 
 `run.bat`:
 
-1. checks that PostgreSQL answers on `127.0.0.1:5432`,
-2. checks that the database is at the latest migration (it stops if one is pending, and never applies it),
-3. checks that ports 8002 and 5173 are free (it stops if another `run.bat` window still holds them),
-4. starts the backend (FastAPI on `http://127.0.0.1:8002`) and the frontend (Vite on `http://127.0.0.1:5173`) together in the same window,
-5. prints a banner with both addresses and the API docs (`http://127.0.0.1:8002/docs`) once both answer.
+1. checks that PostgreSQL answers on the host and port from `backend/.env` `DATABASE_URL`,
+2. checks that the database is at the latest migration (use `run.bat --migrate` to apply pending Alembic migrations),
+3. checks that the configured backend and frontend ports (from `frontend/.env`, defaulting to `8000` and `5173`) are free,
+4. starts the backend (FastAPI) and the frontend (Vite) together in the same window,
+5. prints a banner with both addresses and the API docs (`<backend_url>/docs`) once both answer.
 
 Both servers' messages appear in that one window. **Ctrl+C**, or closing the window, stops both.
 
 Open the frontend URL and sign in with the admin password.
 
-Check the backend on its own at `http://127.0.0.1:8002/api/health`. It should return `{"status": "ok", "db": "connected"}`.
+Check the backend on its own at `<backend_url>/api/health`. It should return `{"status": "ok", "db": "connected"}`.
 
 To start the pieces by hand instead:
 
 ```powershell
-cd backend; uv run fastapi dev main.py --port 8002 --host 127.0.0.1
+cd backend; uv run fastapi dev main.py --port 8000 --host 127.0.0.1
 ```
 
 ```powershell
@@ -216,20 +195,20 @@ cd frontend; npm run dev
 
 | Symptom | Fix |
 | --- | --- |
-| `password authentication failed for user "postgres"` | The pgpass `postgres` line is missing or wrong. Add or fix `127.0.0.1:5432:*:postgres:<password>` in `pgpass.conf`. |
-| `run.bat`: "Run setup.bat first." | `backend\.env`, `frontend\.env`, `frontend\node_modules` or `backend\.venv` is missing. Run `setup.bat`. |
+| `password authentication failed for user "postgres"` | Check the username and password in `backend\.env` `DATABASE_URL`. |
+| `run.bat`: `Run "run.bat --setup" first.` | `backend\.env`, `frontend\.env`, `frontend\node_modules` or `backend\.venv` is missing. Run `run.bat --setup`. |
 | psql says `password authentication failed for user Admin` (your Windows user name) | psql defaults to your Windows user name. Pass the user explicitly, e.g. `scripts\psql.bat postgres matrix`. |
 | Slow or failed DB connections | Use `127.0.0.1` everywhere, not `localhost`. |
-| `run.bat`: "PostgreSQL is not ready" | Start the service from an administrator shell: `net start postgresql-x64-19`. If PostgreSQL is installed elsewhere, set `PGBIN` to its `bin` folder. |
-| `run.bat`: "A migration is pending" | Review and apply the new SQL in `backend\sql\` (section 2.3), then run it again. |
+| `run.bat`: "PostgreSQL is not ready" | Start the PostgreSQL service from an administrator shell (e.g. `net start postgresql-x64-18`), and verify host/port in `backend\.env`. |
+| `run.bat`: "A migration is pending" | Run `run.bat --migrate` (or review and apply `backend\sql\*.sql`). |
 | `run.bat` cannot find uv | Put uv on `PATH`, or install it to `%APPDATA%\Python\Python315\Scripts\uv.exe`. |
-| Health shows `"db": "down"` | Check `DATABASE_URL`, that `PGPASSFILE` is set in the shell that started the backend, and that the pgpass line matches host, port, database and user exactly. |
+| Health shows `"db": "down"` | Check `DATABASE_URL` in `backend\.env` and confirm PostgreSQL is running. |
 | Sign-in says "Too many attempts" | Login is throttled after repeated failures. Wait the number of seconds shown. |
-| Need a big dataset, or a clean slate, in the dev database | `scripts\sim_inject.bat` loads a generated campus (empty school tables, `ENV=dev`); `scripts\sim_reset.bat` empties school data but keeps the admin login and reference data. See "Simulation data" in `backend\README.md`. |
-| Run the UI (end-to-end) tests | Start `run.bat`, then `scripts\run_e2e.bat` (optionally a spec name, e.g. `01-auth`, or `--headed`). It checks both servers, reads the dev password from `backend\seed\dev_admin.local.json` without printing it, and offers a simulation reset afterwards. |
-| `run.bat`: "Port 8002 (or 5173) is already in use" | Another `run.bat` window is probably still running: close it, or stop the process on that port. To use other ports, run `scripts\run.ps1 -BackendPort <port> -FrontendPort <port>`, and change `API_URL` in `frontend\.env` and `ALLOWED_ORIGINS` in `backend\.env` to match. |
+| Need sample data or a clean slate in the dev database | Run `run.bat --seed` (`--reset` wipes school tables first; `--large` loads a larger campus; `ENV=dev` only). See [backend/README.md](backend/README.md). |
+| Run the UI (end-to-end) tests | Start `run.bat`, then run `cd frontend; npx playwright test --config=e2e/playwright.config.ts`. |
+| `run.bat`: "Port ... is already in use" | Another `run.bat` window is probably still running: close it, or stop the process on that port. To use other ports, pass `run.bat -BackendPort <port> -FrontendPort <port>` and update `API_URL`/`PORT` in `frontend\.env` and `ALLOWED_ORIGINS` in `backend\.env`. |
 | Saving or reading a photo fails with HTTP 403 while Vite runs on another port (for example 5174) | The backend only accepts changes from the origins in `ALLOWED_ORIGINS` (5173 by default). Stop whatever holds port 5173 (often an older `run.bat` window or a separate `npm run dev`), or add the new origin to `ALLOWED_ORIGINS` in `backend\.env` and restart the backend. |
-| **Read a photo** says the reader is not installed, or its model files are missing | Run `uv sync --locked` in `backend\`, then `scripts\ocr_models.bat`, and restart the backend. |
+| **Read a photo** says the reader is not installed, or its model files are missing | Run `uv sync --locked` and `uv run python -m app.ocr.reader` in `backend\`, then restart the backend. |
 | **Read a photo** finds no rows, or many wrong codes | Retake the photo straight on, in good light, with the whole page in view and nothing cut off. Faded print can turn a 6 into a 5; check flagged rows (**Similar Code Found**) before saving. |
 
 ---
