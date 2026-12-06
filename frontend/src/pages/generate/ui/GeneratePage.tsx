@@ -48,6 +48,8 @@ export function GeneratePage() {
       const result = await problemsApi.assign({ ...input, confirm_override: confirmOverride })
       setPendingMove(null)
       toast.success(result.overridden ? 'Override saved and locked.' : 'Class moved and saved as manual override.')
+      // Refresh slot IDs silently in the background (problems.assign replaces the row with a new UUID).
+      schedule.reload()
     } catch (error) {
       if (error instanceof ApiError && error.code === 'OVERRIDE_WARNINGS') {
         setPendingMove({ input, warnings: (error.data.warnings as OverrideWarning[]) ?? [], previous })
