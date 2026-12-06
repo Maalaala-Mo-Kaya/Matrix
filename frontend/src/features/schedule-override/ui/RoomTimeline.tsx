@@ -44,7 +44,16 @@ export function RoomTimeline({ roomId, roomName, days, start, end, ignoreEntryId
     }
   }, [])
 
-  const inRoom = useMemo(() => (slots ?? []).filter((s) => s.roomId === roomId && s.id !== ignoreEntryId), [slots, roomId, ignoreEntryId])
+  const inRoom = useMemo(() => {
+    const seen = new Set<string>()
+    return (slots ?? []).filter((s) => {
+      if (s.roomId !== roomId || s.id === ignoreEntryId) return false
+      const key = s.mergedGroupId ? `${s.mergedGroupId}|${s.day}` : s.id
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+  }, [slots, roomId, ignoreEntryId])
 
   const pStart = toMinutes(start)
   const pEnd = toMinutes(end)
@@ -106,8 +115,11 @@ export function RoomTimeline({ roomId, roomName, days, start, end, ignoreEntryId
                     <div
                       key={s.id}
                       title={`${s.blockName} · ${s.subjectCode} · ${s.start}-${s.end}`}
-                      style={{ left: pct(toMinutes(s.start)), width: `${((toMinutes(s.end) - toMinutes(s.start)) / span) * 100}%` }}
-                      className={`absolute inset-y-0.5 overflow-hidden rounded px-1.5 text-xs font-semibold leading-8 whitespace-nowrap ${
+                      style={{
+                        left: `calc(${pct(toMinutes(s.start))} + 1px)`,
+                        width: `calc(${((toMinutes(s.end) - toMinutes(s.start)) / span) * 100}% - 2px)`,
+                      }}
+                      className={`absolute inset-y-0.5 truncate rounded px-1.5 text-xs font-semibold leading-8 ${
                         clashIds.has(s.id) ? 'bg-brand-red-soft text-danger ring-2 ring-danger' : 'bg-accent-soft text-accent'
                       }`}
                     >

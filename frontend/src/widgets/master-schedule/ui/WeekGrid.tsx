@@ -1,4 +1,5 @@
-import { DndContext, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
+import { useState } from 'react'
+import { DndContext, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core'
 import type { Day, ScheduleSlot } from '@/shared/api'
 import { DAY_LIST } from '@/shared/api'
 
@@ -35,6 +36,8 @@ function tintFor(key: string): string {
 
 interface WeekGridProps {
   slots: ScheduleSlot[]
+  /** Full term slots used while dragging to highlight block/teacher/room clashes hidden by the current filter. */
+  allSlots?: ScheduleSlot[]
   caption: string
   /** Second line of a class block (for example the room in a block view). */
   detail: (slot: ScheduleSlot) => string
@@ -44,13 +47,20 @@ interface WeekGridProps {
   onMove?: (slot: ScheduleSlot, day: Day, start: string, end: string) => void
 }
 
-function DropCell({ day, startMinutes, col, row }: { day: Day; startMinutes: number; col: number; row: number }) {
+function DropCell({ day, startMinutes, col, row, clash }: { day: Day; startMinutes: number; col: number; row: number; clash: boolean }) {
   const { setNodeRef, isOver } = useDroppable({ id: `${day}|${startMinutes}`, data: { day, startMinutes } })
+  const tone = isOver
+    ? clash
+      ? 'bg-brand-red-soft ring-1 ring-inset ring-danger'
+      : 'bg-accent-soft/70 ring-1 ring-inset ring-accent/50'
+    : clash
+      ? 'bg-brand-red-soft/45'
+      : undefined
   return (
     <div
       ref={setNodeRef}
       aria-hidden="true"
-      className={isOver ? 'bg-accent-soft/70 ring-1 ring-inset ring-accent/50' : undefined}
+      className={tone}
       style={{ gridColumn: col, gridRow: row }}
     />
   )
@@ -127,8 +137,9 @@ function SlotBlock({
  * blocks. A merged class shows once. It scrolls inside its own container, so
  * it never widens the page.
  */
-export function WeekGrid({ slots, caption, detail, onSelect, onMove }: WeekGridProps) {
+export function WeekGrid({ slots, allSlots, caption, detail, onSelect, onMove }: WeekGridProps) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
+  const [draggingSlot, setDraggingSlot] = useState<ScheduleSlot | null>(null)
   const seen = new Set<string>()
   const shown = slots.filter((s) => {
     const key = s.mergedGroupId ? `${s.mergedGroupId}|${s.day}` : s.id
@@ -143,7 +154,12 @@ export function WeekGrid({ slots, caption, detail, onSelect, onMove }: WeekGridP
   const rows = (last - first) / ROW_MINUTES
   const hours = Array.from({ length: (last - first) / 60 }, (_, i) => first + i * 60)
 
+  function handleDragStart(event: DragStartEvent) {
+    setDraggingSlot((event.active.data.current?.slot as ScheduleSlot | undefined) ?? null)
+  }
+
   function handleDragEnd(event: DragEndEvent) {
+    setDraggingSlot(null)
     if (!onMove || !event.over) return
     const slot = event.active.data.current?.slot as ScheduleSlot | undefined
     const target = event.over.data.current as { day?: Day; startMinutes?: number } | undefined
@@ -153,6 +169,26 @@ export function WeekGrid({ slots, caption, detail, onSelect, onMove }: WeekGridP
     const newEnd = toTime24(target.startMinutes + duration)
     if (target.day === slot.day && newStart === slot.start) return
     onMove(slot, target.day, newStart, newEnd)
+  }
+
+  const dragDuration = draggingSlot ? Math.max(ROW_MINUTES, toMinutes(draggingSlot.end) - toMinutes(draggingSlot.start)) : 0
+  const clashPool = draggingSlot ? (allSlots ?? slots) : []
+
+  function hasClashAt(day: Day, startMinutes: number): boolean {
+    if (!draggingSlot) return false
+    const endMinutes = startMinutes + dragDuration
+    return clashPool.some((other) => {
+      if (other.id === draggingSlot.id) return false
+      if (draggingSlot.mergedGroupId && other.mergedGroupId === draggingSlot.mergedGroupId) return false
+      if (other.day !== day) return false
+      const oStart = toMinutes(other.start)
+      const oEnd = toMinutes(other.end)
+      if (!(oStart < endMinutes && startMinutes < oEnd)) return false
+      const sameBlock = other.blockId === draggingSlot.blockId || draggingSlot.mergedWith.includes(other.blockName)
+      const sameTeacher = draggingSlot.facultyId !== null && other.facultyId === draggingSlot.facultyId
+      const sameRoom = draggingSlot.roomId !== null && other.roomId === draggingSlot.roomId
+      return sameBlock || sameTeacher || sameRoom
+    })
   }
 
   const grid = (
@@ -192,9 +228,10 @@ export function WeekGrid({ slots, caption, detail, onSelect, onMove }: WeekGridP
 
         {onMove &&
           DAY_LIST.map((day, d) =>
-            Array.from({ length: rows }, (_, r) => (
-              <DropCell key={`drop-${day}-${r}`} day={day} startMinutes={first + r * ROW_MINUTES} col={d + 2} row={r + 2} />
-            )),
+            Array.from({ length: rows }, (_, r) => {
+              const startMinutes = first + r * ROW_MINUTES
+              return <DropCell key={`drop-${day}-${r}`} day={day} startMinutes={startMinutes} col={d + 2} row={r + 2} clash={hasClashAt(day, startMinutes)} />
+            }),
           )}
 
         {shown.map((s) => {
@@ -207,7 +244,7 @@ export function WeekGrid({ slots, caption, detail, onSelect, onMove }: WeekGridP
   )
 
   return onMove ? (
-    <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+    <DndContext sensors={sensors} onDragStart={handleDragStart} onDragCancel={() => setDraggingSlot(null)} onDragEnd={handleDragEnd}>
       {grid}
     </DndContext>
   ) : (

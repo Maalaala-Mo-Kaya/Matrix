@@ -206,9 +206,9 @@ export function MasterScheduleView({
         </div>
       ) : (
         <div className="mt-5">
-          <WeekGrid slots={entitySlots} caption={`Weekly schedule of ${selectedName}`} detail={detailOf[mode]} onSelect={onSelectSlot} onMove={onMoveSlot} />
+          <WeekGrid slots={entitySlots} allSlots={slots} caption={`Weekly schedule of ${selectedName}`} detail={detailOf[mode]} onSelect={onSelectSlot} onMove={onMoveSlot} />
           <p className="border-t border-line px-5 py-3 text-sm text-muted sm:px-6">
-            Colours group classes by course. Red marks a class with no teacher.{onMoveSlot ? ' Drag a class to move it, or click to edit.' : ''}
+            Colours group classes by course. Red marks a class with no teacher.{onMoveSlot ? ' Drag a class to move it (red slots are busy elsewhere), or click to edit.' : ''}
           </p>
         </div>
       )}
