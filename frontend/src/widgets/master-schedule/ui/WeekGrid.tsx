@@ -92,7 +92,9 @@ function SlotBlock({
       title={`${s.subjectTitle}\n${blocks}\n${detail(s)}${draggable ? '\nDrag to move · Click to edit' : ''}`}
       className={`relative m-0.5 overflow-hidden rounded-md border-l-4 px-1.5 py-1 text-left leading-tight text-fg ${tone} ${
         isDragging ? 'z-20 opacity-90 shadow-lg ring-2 ring-accent' : 'z-0 transition-colors duration-150'
-      } ${onSelect || draggable ? 'cursor-pointer hover:brightness-95 focus-visible:outline-2 focus-visible:outline-focus' : ''}`}
+      } ${draggable ? 'touch-none select-none cursor-grab active:cursor-grabbing' : onSelect ? 'cursor-pointer' : ''} ${
+        onSelect || draggable ? 'hover:brightness-95 focus-visible:outline-2 focus-visible:outline-focus' : ''
+      }`}
       style={{
         gridColumn: DAY_LIST.indexOf(s.day) + 2,
         gridRow: `${row} / span ${span}`,

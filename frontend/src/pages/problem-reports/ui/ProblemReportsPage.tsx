@@ -1,13 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useWorkspaceTerm } from '@/entities/term'
-import { ApiError, problemsApi } from '@/shared/api'
+import { ApiError, problemsApi, type AssignInput, type Day, type OverrideWarning, type ScheduleSlot } from '@/shared/api'
 import { errorMessage } from '@/shared/lib'
 import { AlertTriangleIcon, Badge, Button, ConfirmDialog, PageHeader, Section, Skeleton, SparkIcon, buttonClassName, useToast } from '@/shared/ui'
 import { MasterScheduleView } from '@/widgets/master-schedule'
 import { useProblemReport } from '../model/useProblemReport'
 import { ProblemList } from './ProblemList'
-import { ResolveModal, type ResolveTarget } from '@/features/schedule-override'
+import { OverrideWarningModal, ResolveModal, type ResolveTarget } from '@/features/schedule-override'
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
@@ -23,9 +23,43 @@ export function ProblemReportsPage() {
   const toast = useToast()
   const navigate = useNavigate()
   const [target, setTarget] = useState<ResolveTarget | null>(null)
+  const [pendingMove, setPendingMove] = useState<{ input: AssignInput; warnings: OverrideWarning[] } | null>(null)
+  const [moving, setMoving] = useState(false)
   const [filling, setFilling] = useState(false)
   const [finalizeOpen, setFinalizeOpen] = useState(false)
   const [finalizing, setFinalizing] = useState(false)
+
+  async function commitMove(input: AssignInput, confirmOverride: boolean) {
+    setMoving(true)
+    try {
+      const result = await problemsApi.assign({ ...input, confirm_override: confirmOverride })
+      setPendingMove(null)
+      toast.success(result.overridden ? 'Override saved and locked.' : 'Class moved and saved as manual override.')
+      report.reload()
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'OVERRIDE_WARNINGS') {
+        setPendingMove({ input, warnings: (error.data.warnings as OverrideWarning[]) ?? [] })
+      } else {
+        setPendingMove(null)
+        toast.error(errorMessage(error))
+      }
+    } finally {
+      setMoving(false)
+    }
+  }
+
+  function handleMoveSlot(slot: ScheduleSlot, day: Day, start: string, end: string) {
+    const input: AssignInput = {
+      entry_id: slot.id,
+      mode: 'place',
+      days: [day],
+      start,
+      end,
+      ...(slot.roomId ? { room_id: slot.roomId } : {}),
+      ...(slot.facultyId ? { faculty_id: slot.facultyId } : {}),
+    }
+    void commitMove(input, false)
+  }
 
   const workspace = term.workspace
   const data = report.data
@@ -147,6 +181,7 @@ export function ProblemReportsPage() {
           slots={schedule.slots}
           term={workspace}
           onSelectSlot={readOnly ? undefined : (s) => setTarget({ kind: 'entry', id: s.id })}
+          onMoveSlot={readOnly ? undefined : handleMoveSlot}
         />
       </div>
 
@@ -160,6 +195,20 @@ export function ProblemReportsPage() {
             toast.success(message)
             report.reload()
           }}
+        />
+      )}
+
+      {pendingMove && (
+        <OverrideWarningModal
+          warnings={pendingMove.warnings}
+          pending={moving}
+          onConfirm={() => void commitMove(pendingMove.input, true)}
+          onModify={() => {
+            const entryId = pendingMove.input.entry_id
+            setPendingMove(null)
+            if (entryId) setTarget({ kind: 'entry', id: entryId })
+          }}
+          onCancel={() => setPendingMove(null)}
         />
       )}
 
