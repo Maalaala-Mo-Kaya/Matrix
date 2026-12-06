@@ -43,6 +43,7 @@ export function CoursesView() {
   const [department, setDepartment] = useState('')
   const [query, setQuery] = useState('')
   const [viewMode, setViewMode] = useState<'table' | 'tree'>('table')
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
   const [yearsOpen, setYearsOpen] = useState(false)
 
   const editor = useEditor<CourseRow, Form>('courses', {
@@ -64,11 +65,21 @@ export function CoursesView() {
   })
 
   const departments = useMemo(() => data?.departments ?? [], [data?.departments])
-  const programName = (id: string) => nameOf(data?.programs, id, (p) => p.name)
   const rows = useMemo(
     () => list.rows.filter((r) => (!department || r.department_id === department) && matches(query, r.code, r.name)),
     [list.rows, department, query],
   )
+  const programs = useMemo(() => data?.programs ?? [], [data?.programs])
+  const programName = (id: string) => nameOf(programs, id, (p) => p.name)
+
+  const toggleNode = (nodeId: string) => {
+    setCollapsed((prev) => {
+      const next = new Set(prev)
+      if (next.has(nodeId)) next.delete(nodeId)
+      else next.add(nodeId)
+      return next
+    })
+  }
 
   const { treeNodes, treeEdges } = useMemo(() => {
     const nodes: TreeFlowNode[] = []
@@ -80,57 +91,100 @@ export function CoursesView() {
     const ROW_H = 88
 
     for (const dept of visibleDepts) {
+      const deptId = `dept:${dept.id}`
       const deptCourses = rows.filter((r) => r.department_id === dept.id)
+      const deptCollapsed = collapsed.has(deptId)
       const deptStartY = yCursor
-      for (const course of deptCourses) {
-        const courseBlocks = blocks.rows.filter((b) => b.course_id === course.id)
-        const courseStartY = yCursor
-        if (courseBlocks.length === 0) {
-          yCursor += ROW_H
-        } else {
-          for (const block of courseBlocks) {
-            nodes.push({
-              id: `block:${block.id}`,
-              type: 'treeNode',
-              position: { x: 560, y: yCursor },
-              data: {
-                label: block.name,
-                subtitle: `Year ${block.year_level}${block.headcount ? ` · ${block.headcount} students` : ''}`,
-                tone: block.is_active ? 'neutral' : 'muted',
-              },
-            })
-            edges.push({ id: `e-${course.id}-${block.id}`, source: `course:${course.id}`, target: `block:${block.id}` })
+
+      if (deptCollapsed || deptCourses.length === 0) {
+        yCursor += ROW_H
+      } else {
+        for (const course of deptCourses) {
+          const courseId = `course:${course.id}`
+          const courseBlocks = blocks.rows.filter((b) => b.course_id === course.id)
+          const courseCollapsed = collapsed.has(courseId)
+          const courseStartY = yCursor
+          const prog = nameOf(programs, course.program_id, (p) => p.name)
+
+          // Group blocks by year level (sorted ascending).
+          const years = [...new Set(courseBlocks.map((b) => b.year_level))].sort((a, b) => a - b)
+
+          if (courseCollapsed || years.length === 0) {
             yCursor += ROW_H
+          } else {
+            for (const year of years) {
+              const yearId = `year:${course.id}:${year}`
+              const yearBlocks = courseBlocks.filter((b) => b.year_level === year)
+              const yearCollapsed = collapsed.has(yearId)
+              const yearStartY = yCursor
+
+              if (yearCollapsed) {
+                yCursor += ROW_H
+              } else {
+                for (const block of yearBlocks) {
+                  nodes.push({
+                    id: `block:${block.id}`,
+                    type: 'treeNode',
+                    position: { x: 810, y: yCursor },
+                    data: {
+                      label: block.name,
+                      subtitle: block.headcount ? `${block.headcount} students` : 'No headcount',
+                      badge: 'Open →',
+                      tone: block.is_active ? 'neutral' : 'muted',
+                    },
+                  })
+                  edges.push({ id: `e-${yearId}-${block.id}`, source: yearId, target: `block:${block.id}` })
+                  yCursor += ROW_H
+                }
+              }
+
+              const yearY = yearStartY + Math.max(0, (yCursor - yearStartY - ROW_H) / 2)
+              nodes.push({
+                id: yearId,
+                type: 'treeNode',
+                position: { x: 560, y: yearY },
+                data: {
+                  label: `Year ${year}`,
+                  subtitle: `${yearBlocks.length} block${yearBlocks.length === 1 ? '' : 's'}`,
+                  badge: yearCollapsed ? '+' : '−',
+                  tone: 'neutral',
+                },
+              })
+              edges.push({ id: `e-${course.id}-${year}`, source: courseId, target: yearId })
+            }
           }
+
+          const courseY = courseStartY + Math.max(0, (yCursor - courseStartY - ROW_H) / 2)
+          nodes.push({
+            id: courseId,
+            type: 'treeNode',
+            position: { x: 270, y: courseY },
+            data: {
+              label: course.code,
+              subtitle: `${prog} · ${course.name}`,
+              badge: courseBlocks.length > 0 ? (courseCollapsed ? `+ ${courseBlocks.length}` : `− ${courseBlocks.length}`) : '0 blk',
+              tone: course.is_active ? 'accent' : 'muted',
+            },
+          })
+          edges.push({ id: `e-${dept.id}-${course.id}`, source: deptId, target: courseId })
         }
-        const courseY = courseStartY + Math.max(0, (yCursor - courseStartY - ROW_H) / 2)
-        nodes.push({
-          id: `course:${course.id}`,
-          type: 'treeNode',
-          position: { x: 280, y: courseY },
-          data: {
-            label: course.code,
-            subtitle: course.name,
-            badge: `${courseBlocks.length} blk`,
-            tone: course.is_active ? 'accent' : 'muted',
-          },
-        })
-        edges.push({ id: `e-${dept.id}-${course.id}`, source: `dept:${dept.id}`, target: `course:${course.id}` })
       }
+
       const deptY = deptStartY + Math.max(0, (yCursor - deptStartY - ROW_H) / 2)
       nodes.push({
-        id: `dept:${dept.id}`,
+        id: deptId,
         type: 'treeNode',
         position: { x: 0, y: deptY },
         data: {
           label: dept.name,
-          badge: `${deptCourses.length} crs`,
+          subtitle: `${deptCourses.length} course${deptCourses.length === 1 ? '' : 's'}`,
+          badge: deptCollapsed ? '+' : '−',
           tone: dept.is_active ? 'neutral' : 'muted',
         },
       })
     }
     return { treeNodes: nodes, treeEdges: edges }
-  }, [viewMode, departments, department, rows, blocks.rows])
+  }, [viewMode, departments, department, rows, blocks.rows, programs, collapsed])
 
   return (
     <Panel
@@ -178,12 +232,11 @@ export function CoursesView() {
           edges={treeEdges}
           empty={department || query ? 'No course matches.' : 'No courses yet. Add the first one.'}
           onSelectNode={(id) => {
-            if (id.startsWith('course:')) {
-              const row = rows.find((r) => r.id === id.slice(7))
-              if (row) editor.open(row)
-            } else if (id.startsWith('block:')) {
+            if (id.startsWith('block:')) {
               const blk = blocks.rows.find((b) => b.id === id.slice(6))
               if (blk) navigate(`?tab=courses&view=blocks&course=${blk.course_id}`)
+            } else {
+              toggleNode(id)
             }
           }}
         />
