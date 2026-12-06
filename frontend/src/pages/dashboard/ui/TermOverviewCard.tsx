@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { TermStatusBadge, useWorkspaceTerm } from '@/entities/term'
 import type { DashboardSummary } from '@/shared/api'
-import { ArchiveIcon, buttonClassName, LockIcon, Section, SectionHeader, Skeleton, SlidersIcon, SparkIcon } from '@/shared/ui'
+import { ArchiveIcon, buttonClassName, CalendarIcon, LockIcon, Section, SectionHeader, Skeleton, SlidersIcon } from '@/shared/ui'
 
 /** The workspace term and the next step for it (generate, review problems, or view the archive). */
 export function TermOverviewCard({ summary }: { summary: DashboardSummary | null }) {
@@ -72,7 +72,7 @@ export function TermOverviewCard({ summary }: { summary: DashboardSummary | null
       ) : (
         <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-5">
           <Link to="/generate" className={buttonClassName('primary')}>
-            <SparkIcon width={16} height={16} />
+            <CalendarIcon width={16} height={16} />
             {slots === 0 ? 'Generate schedule' : 'View schedule'}
           </Link>
           {problems > 0 && (

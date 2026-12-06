@@ -5,6 +5,7 @@ import {
   ArchiveBoxIcon as HeroArchiveBox,
   ArrowDownTrayIcon as HeroArrowDownTray,
   ArrowLeftIcon as HeroArrowLeft,
+  ArrowPathIcon as HeroArrowPath,
   ArrowRightStartOnRectangleIcon as HeroArrowRightStartOnRectangle,
   ArrowUpTrayIcon as HeroArrowUpTray,
   Bars3Icon as HeroBars3,
@@ -28,7 +29,6 @@ import {
   MapPinIcon as HeroMapPin,
   PlusIcon as HeroPlus,
   RectangleGroupIcon as HeroRectangleGroup,
-  SparklesIcon as HeroSparkles,
   Square3Stack3DIcon as HeroSquare3Stack3D,
   Squares2X2Icon as HeroSquares2X2,
   UsersIcon as HeroUsers,
@@ -60,8 +60,8 @@ export function CalendarIcon(props: IconProps) {
   return <HeroCalendarDays width={18} height={18} aria-hidden="true" {...props} />
 }
 
-export function SparkIcon(props: IconProps) {
-  return <HeroSparkles width={18} height={18} aria-hidden="true" {...props} />
+export function RefreshIcon(props: IconProps) {
+  return <HeroArrowPath width={18} height={18} aria-hidden="true" {...props} />
 }
 
 export function AlertTriangleIcon(props: IconProps) {

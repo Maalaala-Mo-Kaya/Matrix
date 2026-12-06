@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { useWorkspaceTerm } from '@/entities/term'
 import { ApiError, problemsApi, type AssignInput, type Day, type OverrideWarning, type ScheduleSlot } from '@/shared/api'
 import { errorMessage } from '@/shared/lib'
-import { AlertTriangleIcon, Badge, Button, ConfirmDialog, PageHeader, Section, Skeleton, SparkIcon, buttonClassName, useToast } from '@/shared/ui'
+import { AlertTriangleIcon, Badge, Button, ConfirmDialog, PageHeader, RefreshIcon, Section, Skeleton, buttonClassName, useToast } from '@/shared/ui'
 import { MasterScheduleView } from '@/widgets/master-schedule'
 import { useProblemReport } from '../model/useProblemReport'
 import { ProblemList } from './ProblemList'
@@ -157,7 +157,7 @@ export function ProblemReportsPage() {
                 Auto-Fill Unassigned Slots{problems.unassignedSlots > 0 && ` (${problems.unassignedSlots})`}
               </Button>
               <Link to="/generate" state={{ confirmRegenerate: true }} className={buttonClassName('secondary')}>
-                <SparkIcon width={16} height={16} aria-hidden="true" />
+                <RefreshIcon width={16} height={16} aria-hidden="true" />
                 Re-Generate
               </Link>
               <Button onClick={() => setFinalizeOpen(true)}>Finalize</Button>

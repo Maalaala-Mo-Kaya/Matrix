@@ -4,7 +4,7 @@ import { useWorkspaceTerm } from '@/entities/term'
 import { OverrideWarningModal, ResolveModal, type ResolveTarget } from '@/features/schedule-override'
 import { ApiError, problemsApi, scheduleApi, type AssignInput, type Day, type GenerateSummary, type OverrideWarning, type ScheduleSlot, type SetupCheck } from '@/shared/api'
 import { errorMessage } from '@/shared/lib'
-import { Button, ConfirmDialog, PageHeader, Section, Skeleton, SparkIcon, Spinner, buttonClassName, useToast } from '@/shared/ui'
+import { Button, CalendarIcon, ConfirmDialog, PageHeader, RefreshIcon, Section, Skeleton, Spinner, buttonClassName, useToast } from '@/shared/ui'
 import { useScheduleView } from '../model/useScheduleView'
 import { MasterScheduleView } from '@/widgets/master-schedule'
 import { MissingSetupCard } from './MissingSetupCard'
@@ -159,12 +159,12 @@ export function GeneratePage() {
         actions={
           hasSchedule ? (
             <Button onClick={() => setConfirmOpen(true)} loading={running}>
-              <SparkIcon width={18} height={18} aria-hidden="true" />
+              <RefreshIcon width={18} height={18} aria-hidden="true" />
               Re-Generate
             </Button>
           ) : missing ? undefined : (
             <Button onClick={() => void generate(false)} loading={running}>
-              <SparkIcon width={18} height={18} aria-hidden="true" />
+              <CalendarIcon width={18} height={18} aria-hidden="true" />
               Generate Master Schedule
             </Button>
           )

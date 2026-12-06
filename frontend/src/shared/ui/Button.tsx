@@ -87,17 +87,27 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const isDisabled = Boolean(disabled || loading)
+  const look = variant === 'ghost' ? 'secondary' : variant
+  const fgColor =
+    look === 'primary' || look === 'danger-solid'
+      ? 'var(--accent-fg)'
+      : look === 'danger'
+        ? 'var(--danger)'
+        : look === 'quiet'
+          ? 'var(--accent)'
+          : 'var(--fg)'
   return (
     // Tamagui renders a real <button> (default render), so type and form reach the DOM.
     <Frame
       {...(rest as object)}
-      look={variant === 'ghost' ? 'secondary' : variant}
+      look={look}
       tall={size ?? 'md'}
       block={fullWidth}
       off={isDisabled}
       type={type}
       disabled={isDisabled}
       aria-busy={loading || undefined}
+      style={{ color: fgColor }}
       onPress={isDisabled ? undefined : (onClick as never)}
     >
       {loading && <Spinner />}
