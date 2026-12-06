@@ -17,12 +17,12 @@ const clock = (minutes: number) => {
 
 /** Blue, teal and indigo tints. Red is reserved for conflicts (a class with no teacher). */
 const PALETTE = [
-  'border-[#1d3fa3] bg-[#dce6fb]',
-  'border-[#0f766e] bg-[#d2eeea]',
-  'border-[#4338ca] bg-[#e1e1fa]',
-  'border-[#2f5bd3] bg-[#e8eefc]',
-  'border-[#0e7490] bg-[#d6edf3]',
-  'border-[#5b4bd0] bg-[#e9e6fb]',
+  'border-[var(--slot-1-border)] bg-[var(--slot-1-bg)]',
+  'border-[var(--slot-2-border)] bg-[var(--slot-2-bg)]',
+  'border-[var(--slot-3-border)] bg-[var(--slot-3-bg)]',
+  'border-[var(--slot-4-border)] bg-[var(--slot-4-bg)]',
+  'border-[var(--slot-5-border)] bg-[var(--slot-5-bg)]',
+  'border-[var(--slot-6-border)] bg-[var(--slot-6-bg)]',
 ]
 const CONFLICT = 'border-danger bg-brand-red-soft'
 

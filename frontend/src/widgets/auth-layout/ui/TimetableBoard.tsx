@@ -3,9 +3,9 @@ const ROWS = 12
 const CELL_W = 100
 const CELL_H = 40
 
-const BLUE = '#2f5bd3'
-const SOFT = 'rgba(143, 176, 255, 0.3)'
-const RED = '#d3263b'
+const BLUE = 'var(--board-blue)'
+const SOFT = 'var(--board-soft)'
+const RED = 'var(--brand-red)'
 
 // [column, row, rows tall, fill]. The two middle columns stay clear in the upper rows so text keeps its calm.
 const BLOCKS: [number, number, number, string][] = [

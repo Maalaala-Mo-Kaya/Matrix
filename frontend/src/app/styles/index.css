@@ -46,6 +46,22 @@
   --radius-control: 8px;
   --radius-surface: 12px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Auth timetable board decoration. */
+  --board-blue: #2f5bd3;
+  --board-soft: rgb(143 176 255 / 0.3);
+  /* Master schedule course tints (blue, teal, indigo). */
+  --slot-1-border: #1d3fa3;
+  --slot-1-bg: #dce6fb;
+  --slot-2-border: #0f766e;
+  --slot-2-bg: #d2eeea;
+  --slot-3-border: #4338ca;
+  --slot-3-bg: #e1e1fa;
+  --slot-4-border: #2f5bd3;
+  --slot-4-bg: #e8eefc;
+  --slot-5-border: #0e7490;
+  --slot-5-bg: #d6edf3;
+  --slot-6-border: #5b4bd0;
+  --slot-6-bg: #e9e6fb;
 }
 
 @theme inline {
@@ -72,8 +88,8 @@
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
   --shadow-card: var(--shadow);
-  --text-xs: 0.8125rem;
-  --text-xs--line-height: 1.25rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.125rem;
   --text-sm: 0.8125rem;
   --text-sm--line-height: 1.25rem;
   --text-base: 0.9375rem;
