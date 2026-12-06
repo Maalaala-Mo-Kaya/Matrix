@@ -344,6 +344,30 @@ def run_engine(
                 return r["department_id"]
         return None
 
+    def _fitting_rooms(item: WorkItem) -> int:
+        room_type = (
+            item.subject["lecture_room_type_id"]
+            if item.type == "lecture"
+            else item.subject["lab_room_type_id"]
+        )
+        return sum(
+            1
+            for r in db["rooms"]
+            if r["is_active"]
+            and (not room_type or r["room_type_id"] == room_type)
+            and r["capacity"] >= item.headcount
+        )
+
+    # Most-constrained-first: scarce rooms/teachers and longer sessions place before flexible ones.
+    items.sort(
+        key=lambda item: (
+            min(_fitting_rooms(item), len(item.eligible)),
+            _fitting_rooms(item),
+            len(item.eligible),
+            -item.length,
+        )
+    )
+
     placed_items = 0
     moved_slots = 0
     queue = list(items)
@@ -533,12 +557,18 @@ def place_item(
                 reserved_for(r["id"], d, start, end) == item.department_id for d in days
             )
 
+        def room_adjacent(
+            r: RoomRow, days: list[Day] = days, start: int = start, end: int = end
+        ) -> bool:
+            return any(busy.adjacent(f"room:{r['id']}", d, start, end) for d in days)
+
         candidates = sorted(
             (r for r in rooms if free(r) or r["id"] in to_move),
             key=lambda r: (
                 -int(own_priority(r)),
                 int(r["id"] in to_move),
                 int(borrowed_from(r)),
+                -int(room_adjacent(r)),
             ),
         )
         room: RoomRow | None = None
