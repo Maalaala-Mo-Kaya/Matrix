@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import type { BlockRow, CourseRow } from '@/shared/api'
+import type { BlockRow, CourseRow, DepartmentRow } from '@/shared/api'
 import { configApi, ApiError } from '@/shared/api'
 import { errorMessage, matches, useConfigList } from '@/shared/lib'
 import {
@@ -37,6 +37,7 @@ interface Form {
  */
 export function CoursesView() {
   const navigate = useNavigate()
+  const toast = useToast()
   const list = useConfigList<CourseRow>('courses')
   const blocks = useConfigList<BlockRow>('blocks')
   const { data, reload } = useLookups()
@@ -64,6 +65,36 @@ export function CoursesView() {
     },
   })
 
+  const deptEditor = useEditor<DepartmentRow, { name: string }>('departments', {
+    noun: 'Department',
+    empty: () => ({ name: '' }),
+    toForm: (r) => ({ name: r.name }),
+    toBody: (f) => f,
+    onSaved: () => reload(),
+  })
+  const deptAction = useRecordAction<DepartmentRow>('departments', {
+    confirmName: true,
+    onDone: () => reload(),
+  })
+
+  const blockEditor = useEditor<BlockRow, { headcount: string }>('blocks', {
+    noun: 'Block',
+    empty: () => ({ headcount: '' }),
+    toForm: (r) => ({ headcount: r.headcount === null ? '' : String(r.headcount) }),
+    toBody: (f) => ({ headcount: f.headcount.trim() === '' ? null : Number(f.headcount) }),
+    onSaved: (row) => {
+      blocks.setRows((rows) => upsert(rows, row))
+      reload()
+    },
+  })
+  const blockAction = useRecordAction<BlockRow>('blocks', {
+    confirmName: true,
+    onDone: (row, updated) => {
+      blocks.setRows((rows) => applyAction(rows, row, updated))
+      reload()
+    },
+  })
+
   const departments = useMemo(() => data?.departments ?? [], [data?.departments])
   const rows = useMemo(
     () => list.rows.filter((r) => (!department || r.department_id === department) && matches(query, r.code, r.name)),
@@ -72,14 +103,67 @@ export function CoursesView() {
   const programs = useMemo(() => data?.programs ?? [], [data?.programs])
   const programName = (id: string) => nameOf(programs, id, (p) => p.name)
 
-  const toggleNode = (nodeId: string) => {
+  const toggleNode = useCallback((nodeId: string) => {
     setCollapsed((prev) => {
       const next = new Set(prev)
       if (next.has(nodeId)) next.delete(nodeId)
       else next.add(nodeId)
       return next
     })
-  }
+  }, [])
+
+  const handleRenameNode = useCallback(
+    async (nodeId: string, newLabel: string) => {
+      try {
+        if (nodeId.startsWith('dept:')) {
+          const id = nodeId.slice(5)
+          await configApi.update<DepartmentRow>('departments', id, { name: newLabel })
+          toast.success('Department renamed.')
+          reload()
+        } else if (nodeId.startsWith('course:')) {
+          const id = nodeId.slice(7)
+          const course = list.rows.find((r) => r.id === id)
+          if (!course) return
+          const updated = await configApi.update<CourseRow>('courses', id, {
+            department_id: course.department_id,
+            code: course.code,
+            name: newLabel,
+            program_id: course.program_id,
+          })
+          list.setRows((prev) => upsert(prev, updated))
+          toast.success('Course renamed.')
+          reload()
+        }
+      } catch (error) {
+        toast.error(errorMessage(error))
+      }
+    },
+    [list, reload, toast],
+  )
+
+  const handleReparentNode = useCallback(
+    async (draggedId: string, targetId: string) => {
+      if (!draggedId.startsWith('course:') || !targetId.startsWith('dept:')) return
+      const courseId = draggedId.slice(7)
+      const deptId = targetId.slice(5)
+      const course = list.rows.find((r) => r.id === courseId)
+      if (!course || course.department_id === deptId) return
+      try {
+        const updated = await configApi.update<CourseRow>('courses', courseId, {
+          department_id: deptId,
+          code: course.code,
+          name: course.name,
+          program_id: course.program_id,
+        })
+        list.setRows((prev) => upsert(prev, updated))
+        toast.success(`Moved ${course.code} to ${nameOf(departments, deptId, (d) => d.name)}.`)
+        reload()
+      } catch (error) {
+        toast.error(errorMessage(error))
+      }
+    },
+    [list, departments, reload, toast],
+  )
 
   const { treeNodes, treeEdges } = useMemo(() => {
     const nodes: TreeFlowNode[] = []
@@ -125,12 +209,19 @@ export function CoursesView() {
                   nodes.push({
                     id: `block:${block.id}`,
                     type: 'treeNode',
+                    draggable: false,
                     position: { x: 810, y: yCursor },
                     data: {
                       label: block.name,
                       subtitle: block.headcount ? `${block.headcount} students` : 'No headcount',
                       badge: 'Open →',
                       tone: block.is_active ? 'neutral' : 'muted',
+                      actions: [
+                        { id: 'edit', label: 'Edit', onSelect: () => blockEditor.open(block) },
+                        block.is_active
+                          ? { id: 'deactivate', label: 'Deactivate', tone: 'danger', onSelect: () => void blockAction.request('deactivate', block, block.name) }
+                          : { id: 'reactivate', label: 'Reactivate', onSelect: () => void blockAction.request('reactivate', block, block.name) },
+                      ],
                     },
                   })
                   edges.push({ id: `e-${yearId}-${block.id}`, source: yearId, target: `block:${block.id}` })
@@ -142,11 +233,14 @@ export function CoursesView() {
               nodes.push({
                 id: yearId,
                 type: 'treeNode',
+                draggable: false,
                 position: { x: 560, y: yearY },
                 data: {
                   label: `Year ${year}`,
                   subtitle: `${yearBlocks.length} block${yearBlocks.length === 1 ? '' : 's'}`,
                   badge: yearCollapsed ? '+' : '−',
+                  canCollapse: true,
+                  isCollapsed: yearCollapsed,
                   tone: 'neutral',
                 },
               })
@@ -158,12 +252,23 @@ export function CoursesView() {
           nodes.push({
             id: courseId,
             type: 'treeNode',
+            draggable: true,
             position: { x: 270, y: courseY },
             data: {
-              label: course.code,
-              subtitle: `${prog} · ${course.name}`,
+              label: course.name,
+              subtitle: `${course.code} · ${prog}`,
               badge: courseBlocks.length > 0 ? (courseCollapsed ? `+ ${courseBlocks.length}` : `− ${courseBlocks.length}`) : '0 blk',
+              editable: true,
+              canCollapse: years.length > 0,
+              isCollapsed: courseCollapsed,
               tone: course.is_active ? 'accent' : 'muted',
+              actions: [
+                { id: 'edit', label: 'Edit', onSelect: () => editor.open(course) },
+                course.is_active
+                  ? { id: 'deactivate', label: 'Deactivate', tone: 'danger', onSelect: () => void action.request('deactivate', course, course.code) }
+                  : { id: 'reactivate', label: 'Reactivate', onSelect: () => void action.request('reactivate', course, course.code) },
+                { id: 'blocks', label: 'View blocks', onSelect: () => navigate(`?tab=courses&view=blocks&course=${course.id}`) },
+              ],
             },
           })
           edges.push({ id: `e-${dept.id}-${course.id}`, source: deptId, target: courseId })
@@ -174,17 +279,27 @@ export function CoursesView() {
       nodes.push({
         id: deptId,
         type: 'treeNode',
+        draggable: false,
         position: { x: 0, y: deptY },
         data: {
           label: dept.name,
           subtitle: `${deptCourses.length} course${deptCourses.length === 1 ? '' : 's'}`,
           badge: deptCollapsed ? '+' : '−',
+          editable: true,
+          canCollapse: deptCourses.length > 0,
+          isCollapsed: deptCollapsed,
           tone: dept.is_active ? 'neutral' : 'muted',
+          actions: [
+            { id: 'edit', label: 'Edit', onSelect: () => deptEditor.open(dept) },
+            dept.is_active
+              ? { id: 'deactivate', label: 'Deactivate', tone: 'danger', onSelect: () => void deptAction.request('deactivate', dept, dept.name) }
+              : { id: 'reactivate', label: 'Reactivate', onSelect: () => void deptAction.request('reactivate', dept, dept.name) },
+          ],
         },
       })
     }
     return { treeNodes: nodes, treeEdges: edges }
-  }, [viewMode, departments, department, rows, blocks.rows, programs, collapsed])
+  }, [viewMode, departments, department, rows, blocks.rows, programs, collapsed, editor, action, deptEditor, deptAction, blockEditor, blockAction, navigate])
 
   return (
     <Panel
@@ -231,6 +346,10 @@ export function CoursesView() {
           nodes={treeNodes}
           edges={treeEdges}
           empty={department || query ? 'No course matches.' : 'No courses yet. Add the first one.'}
+          onToggleNode={toggleNode}
+          onRenameNode={handleRenameNode}
+          onReparentNode={handleReparentNode}
+          canDropOn={(draggedId, targetId) => draggedId.startsWith('course:') && targetId.startsWith('dept:')}
           onSelectNode={(id) => {
             if (id.startsWith('block:')) {
               const blk = blocks.rows.find((b) => b.id === id.slice(6))
@@ -323,6 +442,43 @@ export function CoursesView() {
       </FormModal>
       <ProgramYearsModal open={yearsOpen} onClose={() => setYearsOpen(false)} onSaved={reload} />
       {action.dialog}
+      <FormModal
+        open={deptEditor.isOpen}
+        title={deptEditor.isNew ? 'Add department' : `Edit ${deptEditor.row?.name ?? 'department'}`}
+        onClose={deptEditor.close}
+        onSubmit={deptEditor.submit}
+        pending={deptEditor.pending}
+        error={deptEditor.formError}
+      >
+        <TextInput
+          label="Department name"
+          required
+          autoFocus
+          value={deptEditor.form.name}
+          onChange={(e) => deptEditor.set('name', e.target.value)}
+          error={deptEditor.errors.name}
+        />
+      </FormModal>
+      {deptAction.dialog}
+      <FormModal
+        open={blockEditor.isOpen}
+        title={`Edit ${blockEditor.row?.name ?? 'block'}`}
+        onClose={blockEditor.close}
+        onSubmit={blockEditor.submit}
+        pending={blockEditor.pending}
+        error={blockEditor.formError}
+      >
+        <TextInput
+          label="Headcount"
+          type="number"
+          min={1}
+          autoFocus
+          value={blockEditor.form.headcount}
+          onChange={(e) => blockEditor.set('headcount', e.target.value)}
+          error={blockEditor.errors.headcount}
+        />
+      </FormModal>
+      {blockAction.dialog}
     </Panel>
   )
 }
