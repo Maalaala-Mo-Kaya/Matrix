@@ -194,7 +194,7 @@ export function RowButton({
       onClick={onClick}
       disabled={disabled || (scopeReadOnly && !readsOnly)}
       aria-label={label}
-      className={`relative h-8 min-w-11 rounded-lg px-2.5 text-sm after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']  font-semibold transition-colors duration-200 ease-out disabled:cursor-not-allowed disabled:opacity-40 ${TONE[tone]}`}
+      className={`relative h-8 min-w-11 cursor-pointer rounded-lg px-2.5 text-sm after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] font-semibold transition-colors duration-200 ease-out disabled:cursor-not-allowed disabled:opacity-40 ${TONE[tone]}`}
     >
       {children}
     </button>
