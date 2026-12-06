@@ -670,6 +670,14 @@ def place_item(
         load[teacher["id"]] = load.get(teacher["id"], 0) + item.units
         return Placed(entries, len(moving))
 
+    # 1-hop relocation fallback: if a single non-locked class blocks a valid slot,
+    # move that blocker to another free slot so both classes fit without clashes.
+    relocated = _try_relocate_blocker(
+        ctx, item, times, rooms, groups, busy, load, reserved_for, in_windows, next_to
+    )
+    if relocated is not None:
+        return relocated
+
     if not room_found:
         return Failed(
             "No Room Available",
@@ -680,7 +688,230 @@ def place_item(
             "Schedule Clash",
             f"Every time that had a free room clashed with the block or the teachers ({label}).",
         )
-    return Failed(
+        return Failed(
         "No Qualified Teacher Available",
         f"All qualified teachers are at their unit limit or busy ({label}).",
     )
+
+
+def _try_relocate_blocker(
+    ctx: Context,
+    item: WorkItem,
+    times: list[_Time],
+    rooms: list[RoomRow],
+    groups: list[list[FacultyRow]],
+    busy: Busy,
+    load: dict[str, float],
+    reserved_for: ReservedFor,
+    in_windows: Callable[[FacultyRow, list[Day], int, int], bool],
+    next_to: Callable[[FacultyRow, list[Day], int, int], bool],
+) -> Placed | None:
+    """Try moving one non-locked blocking class to another free slot so `item` can fit."""
+    db = ctx.db
+    room_ids = {r["id"] for r in rooms}
+    block_ids = {b["id"] for b in item.blocks}
+    eligible_teachers = [
+        f
+        for g in groups
+        for f in g
+        if (
+            (
+                emp := next(
+                    (e for e in db["employment_types"] if e["id"] == f["employment_type_id"]),
+                    None,
+                )
+            )
+            is not None
+            and load.get(f["id"], 0) + item.units <= emp["max_units"]
+        )
+    ]
+    teacher_ids = {f["id"] for f in eligible_teachers}
+    if not teacher_ids or not room_ids:
+        return None
+
+    # Group movable single-class rows by (block_id, subject_id, session_type).
+    movable_groups: dict[tuple[str, str, SessionType], list[ScheduleEntryRow]] = {}
+    for row in ctx.rows:
+        if (
+            row["is_manual_override"]
+            or row["merged_group_id"] is not None
+            or row["is_borrowed"]
+            or row["batch_id"] is not None
+            or row["room_id"] is None
+            or row["faculty_id"] is None
+        ):
+            continue
+        key = (row["block_id"], row["subject_id"], row["session_type"])
+        movable_groups.setdefault(key, []).append(row)
+
+    def _toggle_busy(rows: list[ScheduleEntryRow], add: bool) -> None:
+        fn = busy.add if add else busy.remove
+        for r in rows:
+            s0 = to_minutes(r["start_time"])
+            e0 = to_minutes(r["end_time"])
+            fn(f"block:{r['block_id']}", r["day"], s0, e0)
+            if r["room_id"]:
+                fn(f"room:{r['room_id']}", r["day"], s0, e0)
+            if r["faculty_id"]:
+                fn(f"fac:{r['faculty_id']}", r["day"], s0, e0)
+
+    def _find_blocker_dest(
+        b_rows: list[ScheduleEntryRow],
+    ) -> tuple[list[Day], int, int, str] | None:
+        sample = b_rows[0]
+        b_block = next((b for b in db["blocks"] if b["id"] == sample["block_id"]), None)
+        b_subj = next((s for s in db["subjects"] if s["id"] == sample["subject_id"]), None)
+        if b_block is None or b_subj is None:
+            return None
+        b_len = to_minutes(sample["end_time"]) - to_minutes(sample["start_time"])
+        b_win = block_window(db, b_block)
+        b_hc = b_block["headcount"] or 0
+        b_rtype = (
+            b_subj["lecture_room_type_id"]
+            if sample["session_type"] == "lecture"
+            else b_subj["lab_room_type_id"]
+        )
+        b_rooms = sorted(
+            (
+                r
+                for r in db["rooms"]
+                if r["is_active"]
+                and (not b_rtype or r["room_type_id"] == b_rtype)
+                and r["capacity"] >= b_hc
+            ),
+            key=lambda r: (r["capacity"], cmp_key(r["name"])),
+        )
+        fac_id = sample["faculty_id"]
+        if not fac_id:
+            return None
+        for b_days in day_patterns(len(b_rows)):
+            if len(b_days) != len(b_rows):
+                continue
+            b_start = b_win[0]
+            while b_start + b_len <= b_win[1]:
+                b_end = b_start + b_len
+                if (
+                    all(busy.free(f"block:{b_block['id']}", d, b_start, b_end) for d in b_days)
+                    and all(busy.free(f"fac:{fac_id}", d, b_start, b_end) for d in b_days)
+                ):
+                    for r in b_rooms:
+                        room_ok = all(
+                            busy.free(f"room:{r['id']}", d, b_start, b_end) for d in b_days
+                        ) and not any(
+                            reserved_for(r["id"], d, b_start, b_end) is not None for d in b_days
+                        )
+                        if room_ok:
+                            return (b_days, b_start, b_end, r["id"])
+                b_start += STEP
+        return None
+
+    for t in times:
+        days, start, end = t.days, t.start, t.end
+        # Find blockers overlapping (days, start, end) on item's blocks, rooms, or teachers.
+        hit_keys: list[tuple[str, str, SessionType]] = []
+        seen_keys: set[tuple[str, str, SessionType]] = set()
+        for bkey, brows in movable_groups.items():
+            for r in brows:
+                if r["day"] not in days:
+                    continue
+                if not overlaps(to_minutes(r["start_time"]), to_minutes(r["end_time"]), start, end):
+                    continue
+                if (
+                    r["block_id"] in block_ids
+                    or r["room_id"] in room_ids
+                    or r["faculty_id"] in teacher_ids
+                ):
+                    if bkey not in seen_keys:
+                        seen_keys.add(bkey)
+                        hit_keys.append(bkey)
+                    break
+
+        for bkey in hit_keys:
+            brows = movable_groups[bkey]
+            _toggle_busy(brows, add=False)
+            # Check if item itself can now fit at `t`.
+            item_block_free = all(
+                busy.free(f"block:{b['id']}", d, start, end) for b in item.blocks for d in days
+            )
+            free_room = next(
+                (
+                    r
+                    for r in rooms
+                    if all(busy.free(f"room:{r['id']}", d, start, end) for d in days)
+                    and not any(reserved_for(r["id"], d, start, end) is not None for d in days)
+                ),
+                None,
+            )
+            free_teacher = next(
+                (
+                    f
+                    for f in sorted(
+                        eligible_teachers,
+                        key=lambda f: (
+                            -int(in_windows(f, days, start, end)),
+                            -int(next_to(f, days, start, end)),
+                        ),
+                    )
+                    if all(busy.free(f"fac:{f['id']}", d, start, end) for d in days)
+                ),
+                None,
+            )
+            if not (item_block_free and free_room is not None and free_teacher is not None):
+                _toggle_busy(brows, add=True)
+                continue
+
+            # Reserve item's slot temporarily, then look for a new home for the blocker.
+            for d in days:
+                busy.add(f"room:{free_room['id']}", d, start, end)
+                busy.add(f"fac:{free_teacher['id']}", d, start, end)
+                for b in item.blocks:
+                    busy.add(f"block:{b['id']}", d, start, end)
+
+            dest = _find_blocker_dest(brows)
+            if dest is None:
+                # Undo item's temp reservation and restore blocker.
+                for d in days:
+                    busy.remove(f"room:{free_room['id']}", d, start, end)
+                    busy.remove(f"fac:{free_teacher['id']}", d, start, end)
+                    for b in item.blocks:
+                        busy.remove(f"block:{b['id']}", d, start, end)
+                _toggle_busy(brows, add=True)
+                continue
+
+            # Commit blocker's new slot + return Placed for item.
+            b_days, b_start, b_end, b_room_id = dest
+            for idx, r in enumerate(brows):
+                r["day"] = b_days[idx]
+                r["start_time"] = to_time(b_start)
+                r["end_time"] = to_time(b_end)
+                r["room_id"] = b_room_id
+            _toggle_busy(brows, add=True)
+
+            group = f"mg-{ctx.new_id()}" if len(item.blocks) > 1 else None
+            entries: list[ScheduleEntryRow] = []
+            for d in days:
+                for b in item.blocks:
+                    entries.append(
+                        {
+                            "id": f"se-{ctx.new_id()}",
+                            "term_id": ctx.term["id"],
+                            "subject_id": item.subject["id"],
+                            "block_id": b["id"],
+                            "room_id": free_room["id"],
+                            "faculty_id": free_teacher["id"],
+                            "session_type": item.type,
+                            "day": d,
+                            "start_time": to_time(start),
+                            "end_time": to_time(end),
+                            "merged_group_id": group,
+                            "is_borrowed": False,
+                            "standby_room_id": None,
+                            "is_manual_override": False,
+                            "batch_id": item.batch_id,
+                            "created_at": ctx.now,
+                        }
+                    )
+            load[free_teacher["id"]] = load.get(free_teacher["id"], 0) + item.units
+            return Placed(entries, len(brows))
+
+    return None

@@ -601,6 +601,9 @@ class AssignPlan:
 
 
 def _override_warnings(warnings: list[dict[str, str]], confirm: bool) -> None:
+    clashes = [w["message"] for w in warnings if w.get("kind") == "clash"]
+    if clashes:
+        raise Rejected(409, clashes[0])
     if warnings and not confirm:
         raise Rejected(
             409, "The change breaks a rule.", code="OVERRIDE_WARNINGS", warnings=warnings
