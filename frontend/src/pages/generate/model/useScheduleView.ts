@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useWorkspaceTerm } from '@/entities/term'
-import { scheduleApi, type ScheduleView } from '@/shared/api'
+import { scheduleApi, type ScheduleSlot, type ScheduleView } from '@/shared/api'
 import { errorMessage } from '@/shared/lib'
 
 interface Loaded {
@@ -14,6 +14,7 @@ export type ScheduleViewState = {
   data: ScheduleView | null
   message: string | null
   reload: () => void
+  updateSlots: (updater: (slots: ScheduleSlot[]) => ScheduleSlot[]) => void
 }
 
 /**
@@ -43,7 +44,12 @@ export function useScheduleView(): ScheduleViewState {
   }, [key])
 
   const reload = useCallback(() => setAttempt((n) => n + 1), [])
-  if (loaded.key !== key) return { status: 'loading', data: loaded.data, message: null, reload }
-  if (loaded.error !== null) return { status: 'error', data: loaded.data, message: loaded.error, reload }
-  return { status: 'ready', data: loaded.data, message: null, reload }
+  const updateSlots = useCallback(
+    (updater: (slots: ScheduleSlot[]) => ScheduleSlot[]) =>
+      setLoaded((prev) => (prev.data ? { ...prev, data: { ...prev.data, slots: updater(prev.data.slots) } } : prev)),
+    [],
+  )
+  if (loaded.key !== key) return { status: 'loading', data: loaded.data, message: null, reload, updateSlots }
+  if (loaded.error !== null) return { status: 'error', data: loaded.data, message: loaded.error, reload, updateSlots }
+  return { status: 'ready', data: loaded.data, message: null, reload, updateSlots }
 }

@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import { useWorkspaceTerm } from '@/entities/term'
-import { ApiError, scheduleApi, type GenerateSummary, type SetupCheck } from '@/shared/api'
+import { OverrideWarningModal, ResolveModal, type ResolveTarget } from '@/features/schedule-override'
+import { ApiError, problemsApi, scheduleApi, type AssignInput, type Day, type GenerateSummary, type OverrideWarning, type ScheduleSlot, type SetupCheck } from '@/shared/api'
 import { errorMessage } from '@/shared/lib'
 import { Button, ConfirmDialog, PageHeader, Section, Skeleton, SparkIcon, Spinner, buttonClassName, useToast } from '@/shared/ui'
 import { useScheduleView } from '../model/useScheduleView'
@@ -33,10 +34,53 @@ export function GeneratePage() {
   const [confirmOpen, setConfirmOpen] = useState(() => (location.state as GenerateLocationState | null)?.confirmRegenerate === true)
   const [missing, setMissing] = useState<SetupCheck[] | null>(null)
   const [stopped, setStopped] = useState(false)
+  const [target, setTarget] = useState<ResolveTarget | null>(null)
+  const [pendingMove, setPendingMove] = useState<{ input: AssignInput; warnings: OverrideWarning[]; previous: ScheduleSlot } | null>(null)
+  const [moving, setMoving] = useState(false)
   const [lastRun, setLastRun] = useState<{ version: number; summary: GenerateSummary } | null>(() => {
     const summary = (location.state as GenerateLocationState | null)?.lastRun
     return summary ? { version: term.version, summary } : null
   })
+
+  async function commitMove(input: AssignInput, previous: ScheduleSlot, confirmOverride: boolean) {
+    setMoving(true)
+    try {
+      const result = await problemsApi.assign({ ...input, confirm_override: confirmOverride })
+      setPendingMove(null)
+      toast.success(result.overridden ? 'Override saved and locked.' : 'Class moved and saved as manual override.')
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'OVERRIDE_WARNINGS') {
+        setPendingMove({ input, warnings: (error.data.warnings as OverrideWarning[]) ?? [], previous })
+      } else {
+        schedule.updateSlots((list) => list.map((item) => (item.id === previous.id ? previous : item)))
+        setPendingMove(null)
+        toast.error(errorMessage(error))
+      }
+    } finally {
+      setMoving(false)
+    }
+  }
+
+  function rollbackMove(previous: ScheduleSlot) {
+    schedule.updateSlots((list) => list.map((item) => (item.id === previous.id ? previous : item)))
+  }
+
+  function handleMoveSlot(slot: ScheduleSlot, day: Day, start: string, end: string) {
+    // UI-first: move the slot immediately in state, then persist in the background.
+    schedule.updateSlots((list) =>
+      list.map((item) => (item.id === slot.id ? { ...item, day, start, end, isLocked: true } : item)),
+    )
+    const input: AssignInput = {
+      entry_id: slot.id,
+      mode: 'place',
+      days: [day],
+      start,
+      end,
+      ...(slot.roomId ? { room_id: slot.roomId } : {}),
+      ...(slot.facultyId ? { faculty_id: slot.facultyId } : {}),
+    }
+    void commitMove(input, slot, false)
+  }
 
   async function generate(confirmOverwrite: boolean) {
     setRunning(true)
@@ -169,7 +213,12 @@ export function GeneratePage() {
         {hasSchedule && view ? (
           <>
             <ProblemsCard view={view} />
-            <MasterScheduleView slots={slots} term={workspace} />
+            <MasterScheduleView
+              slots={slots}
+              term={workspace}
+              onSelectSlot={(slot) => setTarget({ kind: 'entry', id: slot.id })}
+              onMoveSlot={handleMoveSlot}
+            />
           </>
         ) : (
           !missing && (
@@ -195,6 +244,37 @@ export function GeneratePage() {
         {lockedCount > 0 ? `${plural(lockedCount, 'locked manual fix', 'locked manual fixes')} will be kept.` : 'There are no locked manual fixes to keep.'}{' '}
         Faculty Departure problems stay open.
       </ConfirmDialog>
+
+      {target && (
+        <ResolveModal
+          key={`${target.kind}:${target.id}`}
+          target={target}
+          onClose={() => setTarget(null)}
+          onSaved={(message) => {
+            setTarget(null)
+            toast.success(message)
+            schedule.reload()
+          }}
+        />
+      )}
+
+      {pendingMove && (
+        <OverrideWarningModal
+          warnings={pendingMove.warnings}
+          pending={moving}
+          onConfirm={() => void commitMove(pendingMove.input, pendingMove.previous, true)}
+          onModify={() => {
+            const { input, previous } = pendingMove
+            rollbackMove(previous)
+            setPendingMove(null)
+            if (input.entry_id) setTarget({ kind: 'entry', id: input.entry_id })
+          }}
+          onCancel={() => {
+            rollbackMove(pendingMove.previous)
+            setPendingMove(null)
+          }}
+        />
+      )}
     </div>
   )
 }

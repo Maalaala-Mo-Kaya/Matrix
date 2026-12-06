@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { groupBlocksByCourse, scheduleFileName, scheduleSheet, sortSlots, type ScheduleCsvKind } from '@/entities/schedule'
-import type { ScheduleSlot, Term } from '@/shared/api'
+import type { Day, ScheduleSlot, Term } from '@/shared/api'
 import { downloadTable, errorMessage, formatLabel, matches } from '@/shared/lib'
 import {
   Badge,
@@ -95,12 +95,15 @@ export function MasterScheduleView({
   slots,
   term,
   onSelectSlot,
+  onMoveSlot,
   title = 'Master Schedule',
 }: {
   slots: ScheduleSlot[]
   term: Term
   /** Makes classes clickable in the grid and the list (Problem Reports manual override). */
   onSelectSlot?: (slot: ScheduleSlot) => void
+  /** Enables dragging class blocks to another day/time slot in the weekly grid. */
+  onMoveSlot?: (slot: ScheduleSlot, day: Day, start: string, end: string) => void
   title?: string
 }) {
   const toast = useToast()
@@ -203,9 +206,9 @@ export function MasterScheduleView({
         </div>
       ) : (
         <div className="mt-5">
-          <WeekGrid slots={entitySlots} caption={`Weekly schedule of ${selectedName}`} detail={detailOf[mode]} onSelect={onSelectSlot} />
+          <WeekGrid slots={entitySlots} caption={`Weekly schedule of ${selectedName}`} detail={detailOf[mode]} onSelect={onSelectSlot} onMove={onMoveSlot} />
           <p className="border-t border-line px-5 py-3 text-sm text-muted sm:px-6">
-            Colours group classes by course. Red marks a class with no teacher.
+            Colours group classes by course. Red marks a class with no teacher.{onMoveSlot ? ' Drag a class to move it, or click to edit.' : ''}
           </p>
         </div>
       )}

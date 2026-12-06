@@ -22,6 +22,7 @@ export { StrengthMeter } from './StrengthMeter'
 export { TextField, type TextFieldProps } from './TextField'
 export { UiProvider } from './tamagui/UiProvider'
 export { ToastProvider } from './Toast'
+export { TreeFlow, type TreeFlowEdge, type TreeFlowNode } from './TreeFlow'
 export { useToast } from './toastContext'
 export {
   AlertTriangleIcon,

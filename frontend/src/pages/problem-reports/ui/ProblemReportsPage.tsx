@@ -7,7 +7,7 @@ import { AlertTriangleIcon, Badge, Button, ConfirmDialog, PageHeader, Section, S
 import { MasterScheduleView } from '@/widgets/master-schedule'
 import { useProblemReport } from '../model/useProblemReport'
 import { ProblemList } from './ProblemList'
-import { ResolveModal, type ResolveTarget } from './ResolveModal'
+import { ResolveModal, type ResolveTarget } from '@/features/schedule-override'
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 

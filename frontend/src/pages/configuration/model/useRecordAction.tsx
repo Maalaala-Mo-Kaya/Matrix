@@ -43,8 +43,17 @@ export function useRecordAction<T extends { id: string }>(resource: ConfigResour
 
   async function request(kind: Kind, row: T, label: string) {
     if (kind === 'reactivate') {
-      // Reactivate is a direct toggle with no modal (flowchart 10, 15, 17).
-      await run({ kind, row, label, usage: {} })
+      // UI-first: flip active state immediately, save in background, roll back on failure.
+      options.onDone(row, { ...row, is_active: true } as T)
+      try {
+        const updated = await configApi.setActive<T>(resource, row.id, true)
+        options.onDone(row, updated)
+        toast.success(`${label} reactivated.`)
+      } catch (error) {
+        options.onDone(row, row)
+        if (error instanceof ApiError && options.onRefused?.(error, row)) return
+        toast.error(errorMessage(error))
+      }
       return
     }
     const usage = await configApi.usage(resource, row.id).catch(() => ({}))
