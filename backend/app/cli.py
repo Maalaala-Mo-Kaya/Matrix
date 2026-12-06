@@ -28,7 +28,7 @@ from app.core.security import (
 from app.database import AsyncSessionLocal, engine
 from app.models.auth import ResetToken, Role, SecurityQuestion, Session, User
 from app.models.base import Base
-from app.services import simulation, snapshot
+from app.services.schedule import simulation, snapshot
 
 MAX_QUESTIONS = 5
 
@@ -233,7 +233,10 @@ async def _insert_seed(
         busy = [] if force_append else await snapshot.occupied_tables(db)
         if busy:
             print("Refusing to seed: these tables already have live rows: " + ", ".join(busy))
-            print("Use --force-append to insert anyway (or sim_reset.bat for a clean slate).")
+            print(
+                "Use --force-append to insert anyway "
+                "(or python -m app.cli reset-data --yes for a clean slate)."
+            )
             return 1
         for stmt in stmts:
             await db.execute(stmt)
@@ -341,12 +344,69 @@ async def export_snapshot(term: uuid.UUID | None, out: Path | None) -> int:
     return 0
 
 
+async def seed_dev(args: argparse.Namespace) -> int:
+    """DEV ONLY: idempotently seed dev admin, superadmin, and sample campus data."""
+    if settings.env != "dev":
+        print("seed is for development only (ENV=dev).")
+        return 1
+    if args.reset:
+        code = await reset_data(yes=True, dry_run=False)
+        if code != 0:
+            return code
+
+    async with AsyncSessionLocal() as db:
+        admins = (
+            await db.execute(
+                select(func.count())
+                .select_from(User)
+                .where(User.is_hidden.is_(False), User.archived_at.is_(None))
+            )
+        ).scalar_one()
+        supers = (
+            await db.execute(
+                select(func.count())
+                .select_from(User)
+                .where(User.is_hidden.is_(True), User.archived_at.is_(None))
+            )
+        ).scalar_one()
+        busy = await snapshot.occupied_tables(db)
+
+    if admins == 0:
+        if DEV_ADMIN.exists():
+            code = await init_admin("admin", force=False, defaults=True)
+            if code != 0:
+                return code
+        else:
+            print("No admin user found and seed/dev_admin.local.json is missing; run init-admin.")
+    else:
+        print("Admin user exists: skipped.")
+
+    if supers == 0:
+        code = await init_superadmin(force=False)
+        if code != 0:
+            return code
+    else:
+        print("SuperAdmin user exists: skipped.")
+
+    if busy:
+        print("Campus tables already populated (" + ", ".join(busy) + "); pass --reset to re-seed.")
+        return 0
+
+    rooms, faculty, students = (60, 120, 3200) if args.large else (16, 24, 480)
+    data = simulation.generate(rooms, faculty, students, args.seed)
+    snapshot.map_seed(data)
+    label = f"dev campus ({rooms} rooms, {faculty} faculty, {students} students)"
+    return await _insert_seed(data, None, False, label)
+
+
 async def _run(args: argparse.Namespace) -> int:
     try:
         if args.command == "init-admin":
             return await init_admin(args.username, args.force, args.defaults)
         if args.command == "init-superadmin":
             return await init_superadmin(args.force)
+        if args.command == "seed":
+            return await seed_dev(args)
         if args.command == "seed-sample":
             return await seed_sample(args.source, args.sql_out, args.force_append)
         if args.command == "simulate":
@@ -373,6 +433,14 @@ def main() -> None:
     )
     supa = sub.add_parser("init-superadmin", help="Create the hidden SuperAdmin user.")
     supa.add_argument("--force", action="store_true", help="Reset the SuperAdmin password.")
+    dev_seed = sub.add_parser("seed", help="DEV ONLY: seed dev admin and sample campus.")
+    dev_seed.add_argument("--reset", action="store_true", help="Truncate school tables first.")
+    dev_seed.add_argument(
+        "--large",
+        action="store_true",
+        help="Seed large campus (60 rooms, 120 faculty, 3200 students).",
+    )
+    dev_seed.add_argument("--seed", type=int, default=2026, help="RNG seed (default: 2026).")
     seed = sub.add_parser("seed-sample", help="DEV ONLY: load school tables from a JSON file.")
     seed.add_argument("--from", dest="source", type=Path, required=True, help="SchoolData JSON.")
     seed.add_argument("--sql-out", type=Path, help="Write literal SQL to a file; run nothing.")

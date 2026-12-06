@@ -223,8 +223,8 @@ test('generate, problems, timetable, archives, terms, tesda, upload, security', 
   }
 })
 
-test('mobile 375x812: drawer, Escape, focus return', async ({ browser }) => {
-  const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, baseURL: 'http://127.0.0.1:5173' })
+test('mobile 375x812: drawer, Escape, focus return', async ({ browser, baseURL }) => {
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, baseURL })
   const page = await ctx.newPage()
   watch(page, () => 'mobile')
   setArea('Mobile 375x812')

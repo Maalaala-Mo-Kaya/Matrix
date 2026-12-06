@@ -2,8 +2,7 @@ import { useState } from 'react'
 import { configApi, type ProspectusReading } from '@/shared/api'
 import { CURRICULUM_COLUMNS_LIST } from '../../model/columns'
 import { useLookups } from '../../model/lookupsContext'
-import { useStaging } from '../../model/useStaging'
-import { BulkUploadPanel } from '../../ui/BulkUploadPanel'
+import { BulkUploadPanel, useStaging } from '@/features/bulk-upload'
 import { SelectInput, TextInput, useToast } from '@/shared/ui'
 
 /**

@@ -1,8 +1,7 @@
 import { useToast } from '@/shared/ui'
 import { FACULTY_COLUMNS_LIST } from '../../model/columns'
 import { useLookups } from '../../model/lookupsContext'
-import { useStaging } from '../../model/useStaging'
-import { BulkUploadPanel } from '../../ui/BulkUploadPanel'
+import { BulkUploadPanel, useStaging } from '@/features/bulk-upload'
 
 /**
  * Faculty bulk upload (flowchart 15A). Missing is not wrong: a teacher without

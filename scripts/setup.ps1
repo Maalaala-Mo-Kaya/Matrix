@@ -19,6 +19,11 @@
 #>
 param(
     [string]$DbName = 'matrix',
+    [string]$DbHost = '127.0.0.1',
+    [int]$DbPort = 5432,
+    [string]$PgUser = 'postgres',
+    [int]$BackendPort = 8000,
+    [int]$FrontendPort = 5173,
     [switch]$SampleData,
     [switch]$DevAdmin
 )
@@ -31,9 +36,6 @@ $Total = 8
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $OutputEncoding = $Utf8NoBom
 $env:PGCLIENTENCODING = 'UTF8'
-$DbHost = '127.0.0.1'
-$DbPort = '5432'
-$PgUser = 'postgres'
 
 function Write-Step([int]$n, [string]$text) { Write-Host ("[{0}/{1}] {2}" -f $n, $Total, $text) -ForegroundColor Cyan }
 function Assert-Ok([string]$what) {
@@ -56,16 +58,6 @@ function Invoke-Sql([string]$User, [string]$Db, [string]$Sql) {
 function Invoke-SqlFile([string]$User, [string]$Db, [string]$File) {
     & $script:Psql -X -q -v ON_ERROR_STOP=1 -h $DbHost -p $DbPort -U $User -d $Db -f $File
     Assert-Ok "applying $(Split-Path $File -Leaf)"
-}
-
-function Get-PgpassUserPattern([string]$User) {
-    return '^' + [regex]::Escape($DbHost) + ':' + $DbPort + ':[^:]*:' + [regex]::Escape($User) + ':'
-}
-
-function Test-PgpassHasUser([string]$File, [string]$User) {
-    $pattern = Get-PgpassUserPattern $User
-    foreach ($line in [IO.File]::ReadAllLines($File)) { if ($line -match $pattern) { return $true } }
-    return $false
 }
 
 function Hide-Secrets([string]$Line) { return ($Line -replace '://([^:@/]+):[^@]*@', '://$1:***@') }
@@ -110,21 +102,18 @@ try {
     if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { throw 'npm is missing (it ships with Node.js).' }
     Write-Host '  node and npm found'
 
-    # ---- 2. pgpass --------------------------------------------------------
-    Write-Step 2 'Checking the pgpass password file'
-    if ($env:PGPASSFILE) { $pgpass = $env:PGPASSFILE }
-    else { $pgpass = Join-Path $env:USERPROFILE '.postgres\pgpass.conf' }
-    $pgpassDir = Split-Path $pgpass -Parent
-    if (-not (Test-Path $pgpassDir)) { New-Item -ItemType Directory -Path $pgpassDir -Force | Out-Null }
-    if (-not (Test-Path $pgpass)) { [IO.File]::WriteAllText($pgpass, '', $Utf8NoBom); Write-Host "  created $pgpass" }
-    if (-not [Environment]::GetEnvironmentVariable('PGPASSFILE', 'User')) {
-        [Environment]::SetEnvironmentVariable('PGPASSFILE', $pgpass, 'User')
-        Write-Host '  set the user-level PGPASSFILE variable (new terminals will see it)'
-    }
-    $env:PGPASSFILE = $pgpass
-    Write-Host "  $pgpass"
-    if (-not (Test-PgpassHasUser $pgpass $PgUser)) {
-        Write-Host "  Note: add a line ${DbHost}:${DbPort}:*:${PgUser}:<your postgres password> to $pgpass to avoid password prompts; psql will ask for it otherwise."
+    # ---- 2. PostgreSQL password (prompt once, in-memory only) ---------------
+    Write-Step 2 "PostgreSQL credentials ($PgUser)"
+    $pgPassPlain = $env:PGPASSWORD
+    if (-not $pgPassPlain) {
+        $sec = Read-Host "  Enter PostgreSQL password for user '$PgUser'" -AsSecureString
+        $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec)
+        try {
+            $pgPassPlain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+        } finally {
+            [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+        }
+        $env:PGPASSWORD = $pgPassPlain
     }
 
     # ---- 3. PostgreSQL ready ---------------------------------------------
@@ -177,13 +166,16 @@ try {
         Assert-Ok 'uv sync --locked'
         # Prospectus photo reader models (about 36 MB, once). Optional: CSV/Excel work without them.
         & $Uv run python -m app.ocr.reader
-        if ($LASTEXITCODE -ne 0) { Write-Host '  photo reader models not downloaded; run scripts\ocr_models.bat later' -ForegroundColor Yellow }
+        if ($LASTEXITCODE -ne 0) { Write-Host '  photo reader models not downloaded; run "uv run python -m app.ocr.reader" in backend\ later' -ForegroundColor Yellow }
 
         $envFile = Join-Path $Backend '.env'
         if (-not (Test-Path $envFile)) {
             $text = [IO.File]::ReadAllText((Join-Path $Backend '.env.sample'))
-            $url = "DATABASE_URL=postgresql+asyncpg://$PgUser@${DbHost}:${DbPort}/$DbName"
+            $escapedPass = if ($pgPassPlain) { ':' + [uri]::EscapeDataString($pgPassPlain) } else { '' }
+            $url = "DATABASE_URL=postgresql+asyncpg://${PgUser}${escapedPass}@${DbHost}:${DbPort}/$DbName"
+            $origins = "ALLOWED_ORIGINS=[`"http://localhost:$FrontendPort`",`"http://127.0.0.1:$FrontendPort`"]"
             $text = [regex]::Replace($text, '(?m)^DATABASE_URL=[^\r\n]*', $url.Replace('$', '$$'))
+            $text = [regex]::Replace($text, '(?m)^ALLOWED_ORIGINS=[^\r\n]*', $origins.Replace('$', '$$'))
             [IO.File]::WriteAllText($envFile, $text, $Utf8NoBom)
             Write-Host '  created backend\.env from .env.sample'
         } else {
@@ -247,7 +239,10 @@ try {
         }
         $feEnv = Join-Path $Frontend '.env'
         if (-not (Test-Path $feEnv)) {
-            Copy-Item (Join-Path $Frontend '.env.sample') $feEnv
+            $feText = [IO.File]::ReadAllText((Join-Path $Frontend '.env.sample'))
+            $feText = [regex]::Replace($feText, '(?m)^API_URL=[^\r\n]*', "API_URL=http://${DbHost}:${BackendPort}")
+            $feText = [regex]::Replace($feText, '(?m)^PORT=[^\r\n]*', "PORT=$FrontendPort")
+            [IO.File]::WriteAllText($feEnv, $feText, $Utf8NoBom)
             Write-Host '  created frontend\.env from .env.sample'
         } else {
             Write-Host '  frontend\.env exists: left unchanged'
@@ -257,16 +252,13 @@ try {
     }
 
     Write-Host ''
-    if (-not (Test-PgpassHasUser $pgpass $PgUser)) {
-        Write-Host "WARNING: pgpass has no line for user $PgUser. The backend cannot connect to the database until you add" -ForegroundColor Yellow
-        Write-Host "  ${DbHost}:${DbPort}:*:${PgUser}:<your postgres password>" -ForegroundColor Yellow
-        Write-Host "  to $pgpass" -ForegroundColor Yellow
-    }
     Write-Host 'Setup complete. Start the app with run.bat.' -ForegroundColor Green
     exit 0
 } catch {
     Write-Host ''
     Write-Host "Setup stopped: $($_.Exception.Message)" -ForegroundColor Red
-    Write-Host 'Fix the problem and run setup.bat again: finished steps are skipped.'
+    Write-Host 'Fix the problem and run "run.bat --setup" again: finished steps are skipped.'
     exit 1
+} finally {
+    $env:PGPASSWORD = $null
 }

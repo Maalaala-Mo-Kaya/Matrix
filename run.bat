@@ -1,10 +1,18 @@
 @echo off
 setlocal
 
-rem Checks PostgreSQL and migrations, then starts the FastAPI backend (port 8002)
-rem and the Vite frontend (port 5173) together in this one window (scripts\run.ps1).
-rem A banner shows both addresses once they answer; Ctrl+C stops both.
-rem Never applies migrations: schema changes are reviewed SQL applied by hand.
+rem Single entrypoint for Sched Matrix:
+rem   run.bat                  Start backend + frontend (ports from .env)
+rem   run.bat --setup [args]   Run one-shot setup (scripts\setup.ps1)
+rem   run.bat --migrate        Apply pending Alembic migrations (alembic upgrade head)
+rem   run.bat --seed [args]    Seed dev admin & sample campus data (app.cli seed)
+rem   run.bat --help           Show usage
+
+if /i "%~1"=="--setup" goto do_setup
+if /i "%~1"=="--migrate" goto do_migrate
+if /i "%~1"=="--seed" goto do_seed
+if /i "%~1"=="--help" goto show_help
+if /i "%~1"=="-h" goto show_help
 
 rem --- Setup done? -------------------------------------------------------
 if not exist "%~dp0backend\.env" goto need_setup
@@ -12,16 +20,8 @@ if not exist "%~dp0frontend\.env" goto need_setup
 if not exist "%~dp0frontend\node_modules" goto need_setup
 if not exist "%~dp0backend\.venv" goto need_setup
 
-rem --- Tools -------------------------------------------------------------
-if not defined PGPASSFILE set "PGPASSFILE=%USERPROFILE%\.postgres\pgpass.conf"
-if not defined PGBIN set "PGBIN=C:\Program Files\PostgreSQL\19\bin"
-
-set "UV=uv"
-where uv >nul 2>&1
-if errorlevel 1 set "UV=%APPDATA%\Python\Python315\Scripts\uv.exe"
-
-rem --- PostgreSQL --------------------------------------------------------
-"%PGBIN%\pg_isready.exe" -h 127.0.0.1 -p 5432
+call :init_tools
+call :check_pg
 if errorlevel 1 goto db_down
 
 rem --- Migrations (check only) ------------------------------------------
@@ -42,19 +42,88 @@ echo %CURRENT% | find "%HEAD_REV%" >nul
 if errorlevel 1 goto pending
 
 rem --- Start -------------------------------------------------------------
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\run.ps1" -Uv "%UV%"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\run.ps1" -Uv "%UV%" %*
+exit /b %ERRORLEVEL%
+
+:do_setup
+shift
+set "SETUP_ARGS="
+:collect_setup
+if "%~1"=="" goto run_setup
+set "SETUP_ARGS=%SETUP_ARGS% %1"
+shift
+goto collect_setup
+:run_setup
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\setup.ps1"%SETUP_ARGS%
+exit /b %ERRORLEVEL%
+
+:do_migrate
+if not exist "%~dp0backend\.env" goto need_setup
+if not exist "%~dp0backend\.venv" goto need_setup
+call :init_tools
+call :check_pg
+if errorlevel 1 goto db_down
+pushd "%~dp0backend"
+"%UV%" run alembic upgrade head
+set "MIG_ERR=%ERRORLEVEL%"
+popd
+exit /b %MIG_ERR%
+
+:do_seed
+if not exist "%~dp0backend\.env" goto need_setup
+if not exist "%~dp0backend\.venv" goto need_setup
+call :init_tools
+call :check_pg
+if errorlevel 1 goto db_down
+shift
+set "SEED_ARGS="
+:collect_seed
+if "%~1"=="" goto run_seed
+set "SEED_ARGS=%SEED_ARGS% %1"
+shift
+goto collect_seed
+:run_seed
+pushd "%~dp0backend"
+"%UV%" run python -m app.cli seed%SEED_ARGS%
+set "SEED_ERR=%ERRORLEVEL%"
+popd
+exit /b %SEED_ERR%
+
+:show_help
+echo.
+echo Usage:
+echo   run.bat                  Start backend and frontend (reads ports from .env)
+echo   run.bat --setup [args]   Run setup (e.g. -SampleData -DevAdmin -DbPort 5432 -BackendPort 8000 -FrontendPort 5173)
+echo   run.bat --migrate        Apply pending Alembic migrations
+echo   run.bat --seed [args]    Seed dev admin and sample campus (e.g. --reset, --large)
+echo.
+exit /b 0
+
+:init_tools
+set "UV=uv"
+where uv >nul 2>&1
+if errorlevel 1 set "UV=%APPDATA%\Python\Python315\Scripts\uv.exe"
+exit /b 0
+
+:check_pg
+set "PGHOST_ENV=127.0.0.1"
+set "PGPORT_ENV=5432"
+for /f "usebackq tokens=1,2 delims=:" %%a in (`powershell -NoProfile -Command "$u=(Select-String -Path '%~dp0backend\.env' -Pattern '^DATABASE_URL=' | Select-Object -First 1).Line; if ($u -match '@([^:/]+):(\d+)/') { Write-Output ($matches[1]+':'+$matches[2]) }"`) do (
+  set "PGHOST_ENV=%%a"
+  set "PGPORT_ENV=%%b"
+)
+powershell -NoProfile -Command "try { $c = [System.Net.Sockets.TcpClient]::new('%PGHOST_ENV%', %PGPORT_ENV%); $c.Close() } catch { exit 1 }"
 exit /b %ERRORLEVEL%
 
 :need_setup
 echo.
-echo Run setup.bat first.
+echo Run "run.bat --setup" first.
 exit /b 1
 
 :db_down
 echo.
-echo PostgreSQL is not ready on 127.0.0.1:5432.
-echo Start the postgresql-x64-19 service from an administrator shell:
-echo   net start postgresql-x64-19
+echo PostgreSQL is not ready on %PGHOST_ENV%:%PGPORT_ENV%.
+echo Start the postgresql service from an administrator shell.
 exit /b 1
 
 :no_head
@@ -66,5 +135,5 @@ exit /b 1
 echo.
 echo Database revision: %CURRENT%
 echo Head revision:     %HEADS%
-echo A migration is pending. Review and apply it (backend\sql\*.sql) before starting.
+echo A migration is pending. Run "run.bat --migrate" (or apply backend\sql\*.sql) before starting.
 exit /b 1

@@ -3,7 +3,7 @@ import type { GenerateSummaryDto, ScheduleSlotDto, ScheduleViewDto, TermSchedule
 import type { SetupCheckDto } from './types/school.ts'
 import type { OverrideWarning, ProblemItemDto, ProblemsViewDto, ResolveOptionsDto } from './types/problems.ts'
 import type { Day } from './types/school.ts'
-import { api } from './index'
+import { api } from './client'
 
 export type { TermScheduleSummaryDto as TermScheduleSummary }
 export type { GenerateSummaryDto as GenerateSummary, ScheduleSlotDto as ScheduleSlot, ScheduleViewDto as ScheduleView }

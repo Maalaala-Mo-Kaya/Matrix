@@ -6,12 +6,11 @@ from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from app.core.deps import DbDep, method_permission
 from app.schemas.bulk import CheckResult, ImportResult
 from app.schemas.tesda import DepartOut
-from app.services import bulk, departure, prospectus
-from app.services import config as service
-from app.services import config_academic as academic
-from app.services import config_special as special
-from app.services import config_staff as staff
-from app.services.tesda import with_placement
+from app.services.config import academic, special, staff
+from app.services.config import crud as service
+from app.services.imports import bulk, prospectus
+from app.services.tesda import departure
+from app.services.tesda.batches import with_placement
 
 # Order matters: the fixed paths (lookups, programs, unit-rules, room-types, and B2b's
 # `blocks/bulk` and friends) must be declared before the generic `/{res}` routes.

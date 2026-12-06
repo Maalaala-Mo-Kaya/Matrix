@@ -45,4 +45,4 @@ strict = ["app/engine"]
 
 [tool.ruff.lint.per-file-ignores]
 "app/migrations/versions/*.py" = ["E501"]
-"app/services/simulation.py" = ["SIM905"]
+"app/services/schedule/simulation.py" = ["SIM905"]

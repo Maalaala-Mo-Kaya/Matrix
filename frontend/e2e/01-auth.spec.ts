@@ -56,7 +56,7 @@ test('auth, shell, dashboard, term switcher, logout', async ({ page, context }) 
   await ensureNewestTerm(page)
   await check(page, 'login page redirects away when signed in', async () => {
     await page.goto('/login')
-    await expect(page).toHaveURL(/127.0.0.1:5173\/$/)
+    await expect(page).toHaveURL(/\/$/)
   })
 
   setArea('Dashboard')
@@ -71,7 +71,7 @@ test('auth, shell, dashboard, term switcher, logout', async ({ page, context }) 
   for (const [label, path] of [['Configuration', '/configuration'], ['Generate Schedule', '/generate'], ['Problem Reports', '/problems'], ['Archives', '/archives'], ['Dashboard', '/']] as const) {
     await check(page, `sidebar nav: ${label}`, async () => {
       await page.getByRole('link', { name: label, exact: true }).first().click()
-      await expect(page).toHaveURL(new RegExp(`127.0.0.1:5173${path === '/' ? '/$' : path}`))
+      await expect(page).toHaveURL(new RegExp(`${path === '/' ? '/$' : `${path}$`}`))
     })
   }
   await check(page, 'dashboard Generate link', async () => {
@@ -81,7 +81,7 @@ test('auth, shell, dashboard, term switcher, logout', async ({ page, context }) 
   })
   await check(page, 'unknown route redirects to dashboard', async () => {
     await page.goto('/nope/zzz')
-    await expect(page).toHaveURL(/127.0.0.1:5173\/$/)
+    await expect(page).toHaveURL(/\/$/)
   })
 
   setArea('Term switcher')

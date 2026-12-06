@@ -18,8 +18,7 @@ from app.schemas.schedule import (
     TermSummariesDto,
     ValidateDto,
 )
-from app.services import problems
-from app.services import schedule as service
+from app.services.schedule import problems, service
 
 router = APIRouter(
     prefix="/api/schedule",

@@ -18,3 +18,5 @@ scripts/ocr/tess/eng.traineddata
 
 # Python bytecode
 __pycache__/
+
+graphify-out

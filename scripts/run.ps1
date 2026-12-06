@@ -9,18 +9,40 @@
   origins in ALLOWED_ORIGINS (5173 by default).
 
 .PARAMETER Uv            Path to uv.exe (run.bat finds it).
-.PARAMETER BackendPort   Backend port (default 8002; frontend\.env API_URL must match).
-.PARAMETER FrontendPort  Frontend port (default 5173; must be in the backend's ALLOWED_ORIGINS).
+.PARAMETER BackendPort   Backend port (defaults to port from frontend\.env API_URL).
+.PARAMETER FrontendPort  Frontend port (defaults to PORT in frontend\.env).
 #>
 param(
     [string]$Uv = 'uv',
-    [int]$BackendPort = 8002,
-    [int]$FrontendPort = 5173
+    [int]$BackendPort = 0,
+    [int]$FrontendPort = 0
 )
 
 $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $Hostname = '127.0.0.1'
+
+function Read-DotEnv([string]$Path) {
+    $map = @{}
+    if (Test-Path $Path) {
+        foreach ($line in [IO.File]::ReadAllLines($Path)) {
+            if ($line -match '^\s*([^#=\s]+)\s*=\s*(.*)$') {
+                $map[$matches[1]] = $matches[2].Trim()
+            }
+        }
+    }
+    return $map
+}
+
+$feEnv = Read-DotEnv (Join-Path $Root 'frontend\.env')
+if ($BackendPort -le 0 -and $feEnv['API_URL'] -match ':(\d+)(?:/|$)') {
+    $BackendPort = [int]$matches[1]
+}
+if ($FrontendPort -le 0 -and $feEnv['PORT'] -match '^\d+$') {
+    $FrontendPort = [int]$feEnv['PORT']
+}
+if ($BackendPort -le 0) { $BackendPort = 8000 }
+if ($FrontendPort -le 0) { $FrontendPort = 5173 }
 
 function Test-PortBusy([int]$Port) {
     $null -ne (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)

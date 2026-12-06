@@ -1,21 +1,32 @@
 @echo off
 rem Open psql on the local Sched Matrix database.
 rem Usage:  scripts\psql.bat [user] [database] [extra psql args...]
-rem   scripts\psql.bat                        -> postgres on matrix
-rem   scripts\psql.bat claude_ro postgres     -> claude_ro on postgres
-rem   scripts\psql.bat postgres matrix -c "select 1"
-rem Passwords come from the pgpass file, never from this script.
 
 setlocal
 chcp 65001 >nul
 
-if not defined PGPASSFILE set "PGPASSFILE=%USERPROFILE%\.postgres\pgpass.conf"
-if not defined PSQL set "PSQL=C:\Program Files\PostgreSQL\19\bin\psql.exe"
+if not defined PSQL (
+  for /f "usebackq delims=" %%d in (`powershell -NoProfile -Command "Get-ChildItem 'C:\Program Files\PostgreSQL' -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^\d+$' -and (Test-Path (Join-Path $_.FullName 'bin\psql.exe')) } | Sort-Object { [int]$_.Name } -Descending | Select-Object -First 1 -ExpandProperty FullName"`) do set "PSQL=%%d\bin\psql.exe"
+)
+if not defined PSQL set "PSQL=psql.exe"
+
+set "PGHOST_ENV=127.0.0.1"
+set "PGPORT_ENV=5432"
+set "PGUSER_ENV=postgres"
+set "PGDB_ENV=matrix"
+if exist "%~dp0..\backend\.env" (
+  for /f "usebackq tokens=1-4 delims=|" %%a in (`powershell -NoProfile -Command "$u=(Select-String -Path '%~dp0..\backend\.env' -Pattern '^DATABASE_URL=' | Select-Object -First 1).Line; if ($u -match '://([^:@/]+)(?::[^@]*)?@([^:/]+):(\d+)/([^\s?]+)') { Write-Output ($matches[1]+'|'+$matches[2]+'|'+$matches[3]+'|'+$matches[4]) }"`) do (
+    set "PGUSER_ENV=%%a"
+    set "PGHOST_ENV=%%b"
+    set "PGPORT_ENV=%%c"
+    set "PGDB_ENV=%%d"
+  )
+)
 
 set "PGUSER_ARG=%~1"
-if "%PGUSER_ARG%"=="" set "PGUSER_ARG=postgres"
+if "%PGUSER_ARG%"=="" set "PGUSER_ARG=%PGUSER_ENV%"
 set "PGDB_ARG=%~2"
-if "%PGDB_ARG%"=="" set "PGDB_ARG=matrix"
+if "%PGDB_ARG%"=="" set "PGDB_ARG=%PGDB_ENV%"
 
 rem Collect everything after the first two arguments.
 set "EXTRA="
@@ -32,8 +43,6 @@ if not exist "%PSQL%" (
   echo psql not found at "%PSQL%". Set PSQL to its full path.
   exit /b 1
 )
-if not exist "%PGPASSFILE%" echo Note: pgpass file not found at "%PGPASSFILE%"; psql will ask for the password.
 
-rem Always 127.0.0.1: "localhost" resolves to ::1, which the pgpass lines do not match.
-"%PSQL%" -h 127.0.0.1 -p 5432 -U %PGUSER_ARG% -d %PGDB_ARG%%EXTRA%
+"%PSQL%" -h %PGHOST_ENV% -p %PGPORT_ENV% -U %PGUSER_ARG% -d %PGDB_ARG%%EXTRA%
 exit /b %ERRORLEVEL%

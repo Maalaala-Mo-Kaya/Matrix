@@ -25,7 +25,7 @@ import type {
   TimeWindow,
   UnitRuleRow,
 } from './types/school.ts'
-import { api } from './index'
+import { api } from './client'
 
 /** A prospectus photo read by the server: staging rows plus what the page header says. */
 export interface ProspectusReading {

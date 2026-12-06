@@ -1,1 +1,0 @@
-{ "name": "ocr-tess-spike", "private": true, "type": "module", "dependencies": { "tesseract.js": "^6.0.0", "sharp": "^0.34.0" } }

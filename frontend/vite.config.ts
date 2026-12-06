@@ -7,9 +7,14 @@ import { defineConfig } from 'vitest/config'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  // API_URL (shell or .env file) overrides where /api is proxied; default is the local backend.
+  // API_URL and PORT (shell or .env file) configure the /api proxy target and dev server port.
   const root = fileURLToPath(new URL('.', import.meta.url))
-  const apiUrl = loadEnv(mode, root, '').API_URL?.trim() || 'http://127.0.0.1:8002'
+  const env = loadEnv(mode, root, '')
+  const apiUrl = env.API_URL?.trim()
+  const port = env.PORT ? Number(env.PORT) : undefined
+  if (mode === 'development' && !apiUrl) {
+    throw new Error('Missing API_URL in frontend/.env (copy frontend/.env.sample to frontend/.env).')
+  }
 
   return {
     plugins: [
@@ -26,7 +31,10 @@ export default defineConfig(({ mode }) => {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
     },
-    server: { proxy: { '/api': { target: apiUrl, changeOrigin: true } } },
+    server: {
+      ...(port ? { port } : {}),
+      ...(apiUrl ? { proxy: { '/api': { target: apiUrl, changeOrigin: true } } } : {}),
+    },
     test: {
       environment: 'jsdom',
       setupFiles: ['./src/shared/lib/test/setup.ts'],
