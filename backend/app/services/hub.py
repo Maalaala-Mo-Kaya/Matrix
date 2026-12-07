@@ -2,7 +2,7 @@ import uuid
 from dataclasses import dataclass, replace
 from typing import Any
 
-from sqlalchemy import distinct, func, select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -211,7 +211,8 @@ async def dashboard_summary(db: AsyncSession) -> DashboardSummaryDto:
     with_curriculum = set(
         (
             await db.execute(
-                select(distinct(CurriculumVersion.course_id))
+                select(CurriculumVersion.course_id)
+                .distinct()
                 .join(Curriculum, Curriculum.version_id == CurriculumVersion.id)
                 .where(CurriculumVersion.archived_at.is_(None), Curriculum.archived_at.is_(None))
             )

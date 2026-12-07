@@ -580,8 +580,17 @@ def place_item(
             spare = next(
                 (
                     s
-                    for s in candidates
-                    if s["id"] != r["id"]
+                    for s in sorted(
+                        db["rooms"],
+                        key=lambda s: (
+                            s["room_type_id"] != room_type,
+                            s["capacity"],
+                            cmp_key(s["name"]),
+                        ),
+                    )
+                    if s["is_active"]
+                    and s["capacity"] >= item.headcount
+                    and s["id"] != r["id"]
                     and free(s)
                     and not borrowed_from(s)
                     and not any(reserved_for(s["id"], d, start, end) is not None for d in days)
@@ -688,9 +697,9 @@ def place_item(
             "Schedule Clash",
             f"Every time that had a free room clashed with the block or the teachers ({label}).",
         )
-        return Failed(
+    return Failed(
         "No Qualified Teacher Available",
-        f"All qualified teachers are at their unit limit or busy ({label}).",
+        f"Every qualified teacher has reached their maximum unit load ({label}).",
     )
 
 
