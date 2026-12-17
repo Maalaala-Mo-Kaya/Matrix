@@ -11,6 +11,7 @@ from app.schemas.problems import (
     ResolveOptionsDto,
 )
 from app.schemas.schedule import (
+    CapacityDto,
     GenerateIn,
     GenerateOut,
     PrerequisitesDto,
@@ -37,6 +38,11 @@ async def get_schedule(db: DbDep) -> ScheduleViewDto:
 @router.get("/prerequisites", response_model=PrerequisitesDto)
 async def get_prerequisites(db: DbDep) -> PrerequisitesDto:
     return await service.prerequisites(db)
+
+
+@router.get("/capacity", response_model=CapacityDto | None)
+async def get_capacity(db: DbDep) -> CapacityDto | None:
+    return await service.capacity(db)
 
 
 @router.post("/generate", response_model=GenerateOut, dependencies=GENERATE)

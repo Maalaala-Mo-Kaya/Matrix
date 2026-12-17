@@ -5,8 +5,11 @@ import { OverrideWarningModal, ResolveModal, type ResolveTarget } from '@/featur
 import { ApiError, problemsApi, scheduleApi, type AssignInput, type Day, type GenerateSummary, type OverrideWarning, type ScheduleSlot, type SetupCheck } from '@/shared/api'
 import { errorMessage } from '@/shared/lib'
 import { Button, CalendarIcon, ConfirmDialog, PageHeader, RefreshIcon, Section, Skeleton, Spinner, buttonClassName, useToast } from '@/shared/ui'
+import { hasCapacityIssues } from '../model/capacityIssues'
+import { useCapacity } from '../model/useCapacity'
 import { useScheduleView } from '../model/useScheduleView'
 import { MasterScheduleView } from '@/widgets/master-schedule'
+import { CapacityCard } from './CapacityCard'
 import { MissingSetupCard } from './MissingSetupCard'
 import { ProblemsCard } from './ProblemsCard'
 
@@ -28,6 +31,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 export function GeneratePage() {
   const term = useWorkspaceTerm()
   const schedule = useScheduleView()
+  const capacity = useCapacity()
   const toast = useToast()
   const location = useLocation()
   const [running, setRunning] = useState(false)
@@ -93,6 +97,7 @@ export function GeneratePage() {
       setLastRun({ version: term.version, summary })
       setConfirmOpen(false)
       schedule.reload()
+      capacity.reload()
     } catch (error) {
       setConfirmOpen(false)
       if (error instanceof ApiError && error.code === 'E3.1') setMissing((error.data.missing as SetupCheck[]) ?? [])
@@ -211,6 +216,8 @@ export function GeneratePage() {
             </Button>
           </Section>
         )}
+
+        {capacity.data && hasCapacityIssues(capacity.data) && <CapacityCard capacity={capacity.data} />}
 
         {hasSchedule && view ? (
           <>

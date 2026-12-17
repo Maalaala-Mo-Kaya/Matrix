@@ -25,6 +25,12 @@ EXCEPTION_REASONS: tuple[ExceptionReason, ...] = (
 )
 
 
+class DepartmentRow(TypedDict):
+    id: str
+    name: str
+    is_active: bool
+
+
 class TimeShiftRow(TypedDict):
     id: str
     name: str
@@ -202,6 +208,7 @@ class SchoolData(TypedDict):
     """The tables the engine and validator read (SchoolData has a few more)."""
 
     academic_terms: list[TermRow]
+    departments: NotRequired[list[DepartmentRow]]
     programs: list[ProgramRow]
     courses: list[CourseRow]
     blocks: list[BlockRow]

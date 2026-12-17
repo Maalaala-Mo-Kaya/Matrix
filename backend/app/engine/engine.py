@@ -17,6 +17,7 @@ from app.engine.rules import (
     cmp_key,
     curriculum_version_for,
     day_patterns,
+    fmt_num,
     is_complete_teacher,
     is_tesda_course,
     overlaps,
@@ -141,71 +142,36 @@ def _group_of(s: ScheduleEntryRow) -> str:
     return s["merged_group_id"] if s["merged_group_id"] is not None else s["block_id"]
 
 
-def run_engine(
+def build_work_items(
     db: SchoolData,
     term: TermRow,
-    new_id: Callable[[], str],
-    now: str,
-    *,
+    existing: list[ScheduleEntryRow],
     only_block_ids: frozenset[str] | set[str] | None = None,
-) -> EngineResult:
-    """Place classes for a term around the slots it already has.
+    on_exception: Callable[
+        [ExceptionReason, BlockRow, SubjectRow | None, SessionType | None, str], None
+    ]
+    | None = None,
+) -> list[WorkItem]:
+    """The classes still to place (flowchart 19, 3.6 to 3.7), before any ordering or merging.
 
-    Generate passes the data with the automated slots and the clearable exceptions
-    removed, so only locked slots remain; TESDA Placement passes the whole term and
-    one batch's blocks.
+    `existing` are the slots the term already has: a class they cover is left out. A block or
+    subject that cannot be placed at all is reported through `on_exception`.
     """
-    existing = [s for s in db["schedule_entries"] if s["term_id"] == term["id"]]
-    ctx = Context(db=db, term=term, new_id=new_id, now=now, rows=[s.copy() for s in existing])
-    exceptions: list[ScheduleExceptionRow] = []
 
-    def log_exception(
+    def log(
         reason: ExceptionReason,
         block: BlockRow,
         subject: SubjectRow | None,
         type_: SessionType | None,
         detail: str,
     ) -> None:
-        exceptions.append(
-            {
-                "id": f"ex-{new_id()}",
-                "term_id": term["id"],
-                "status": "Open",
-                "reason": reason,
-                "subject_id": subject["id"] if subject else None,
-                "block_id": block["id"],
-                "session_type": type_,
-                "detail": detail,
-                "created_at": now,
-            }
-        )
+        if on_exception is not None:
+            on_exception(reason, block, subject, type_, detail)
 
     def hours_per_unit(type_: SessionType) -> float:
         rule = next((r for r in db["unit_rules"] if r["unit_type"] == type_), None)
         return rule["hours_per_unit"] if rule else (1 if type_ == "lecture" else 3)
 
-    # Occupancy and teaching loads start from the slots the term already has (flowchart 19, 3.6).
-    busy = Busy()
-    load: dict[str, float] = {}
-    counted: set[str] = set()
-    for s in existing:
-        start, end = to_minutes(s["start_time"]), to_minutes(s["end_time"])
-        if s["room_id"]:
-            busy.add(f"room:{s['room_id']}", s["day"], start, end)
-        if s["standby_room_id"]:
-            busy.add(f"room:{s['standby_room_id']}", s["day"], start, end)
-        if s["block_id"]:
-            busy.add(f"block:{s['block_id']}", s["day"], start, end)
-        faculty_id = s["faculty_id"]
-        if faculty_id:
-            busy.add(f"fac:{faculty_id}", s["day"], start, end)
-            key = class_key(faculty_id, s["subject_id"], s["session_type"], _group_of(s))
-            subject = next((x for x in db["subjects"] if x["id"] == s["subject_id"]), None)
-            if key not in counted and subject is not None:
-                counted.add(key)
-                load[faculty_id] = load.get(faculty_id, 0) + units_for(subject, s["session_type"])
-
-    # ----- work list (flowchart 19, 3.6 to 3.7) -----
     teachers = [f for f in db["faculties"] if is_complete_teacher(f)]
     batches_with_dates = [
         b
@@ -242,7 +208,7 @@ def run_engine(
             else []
         )
         if not curriculum_rows:
-            log_exception(
+            log(
                 "No Curriculum",
                 block,
                 None,
@@ -273,7 +239,7 @@ def run_engine(
             if subject is None:
                 continue
             if not subject_offered(subject, term):
-                log_exception(
+                log(
                     "Subject Not Offered",
                     block,
                     subject,
@@ -324,27 +290,19 @@ def run_engine(
                         ],
                     )
                 )
+    return items
 
-    # Order: TESDA with dates first, then the fewest eligible teachers, then the largest headcount.
-    items.sort(
-        key=lambda i: (-int(i.is_tesda), len(i.eligible), -i.headcount, cmp_key(i.key)),
-    )
 
-    priority_active = len(batches_with_dates) > 0
+def sort_work_items(db: SchoolData, items: list[WorkItem]) -> None:
+    """The order the engine places classes in (flowchart 19, note 6), in place.
 
-    def reserved_for(room_id: str, day: Day, start: int, end: int) -> str | None:
-        if not priority_active:
-            return None
-        for r in db["room_priority_rules"]:
-            if (
-                r["room_id"] == room_id
-                and r["day"] == day
-                and overlaps(to_minutes(r["start_time"]), to_minutes(r["end_time"]), start, end)
-            ):
-                return r["department_id"]
-        return None
+    TESDA classes with dates first, then most-constrained-first: the fewest rooms or teachers
+    that can take the class, then the longer sessions. A stable sort keeps the earlier order
+    (fewest eligible teachers, largest headcount) as the tie-break.
+    """
+    items.sort(key=lambda i: (-int(i.is_tesda), len(i.eligible), -i.headcount, cmp_key(i.key)))
 
-    def _fitting_rooms(item: WorkItem) -> int:
+    def fitting_rooms(item: WorkItem) -> int:
         room_type = (
             item.subject["lecture_room_type_id"]
             if item.type == "lecture"
@@ -358,15 +316,97 @@ def run_engine(
             and r["capacity"] >= item.headcount
         )
 
-    # Most-constrained-first: scarce rooms/teachers and longer sessions place before flexible ones.
     items.sort(
         key=lambda item: (
-            min(_fitting_rooms(item), len(item.eligible)),
-            _fitting_rooms(item),
+            -int(item.is_tesda),
+            min(fitting_rooms(item), len(item.eligible)),
+            fitting_rooms(item),
             len(item.eligible),
             -item.length,
         )
     )
+
+
+def run_engine(
+    db: SchoolData,
+    term: TermRow,
+    new_id: Callable[[], str],
+    now: str,
+    *,
+    only_block_ids: frozenset[str] | set[str] | None = None,
+) -> EngineResult:
+    """Place classes for a term around the slots it already has.
+
+    Generate passes the data with the automated slots and the clearable exceptions
+    removed, so only locked slots remain; TESDA Placement passes the whole term and
+    one batch's blocks.
+    """
+    existing = [s for s in db["schedule_entries"] if s["term_id"] == term["id"]]
+    ctx = Context(db=db, term=term, new_id=new_id, now=now, rows=[s.copy() for s in existing])
+    exceptions: list[ScheduleExceptionRow] = []
+
+    def log_exception(
+        reason: ExceptionReason,
+        block: BlockRow,
+        subject: SubjectRow | None,
+        type_: SessionType | None,
+        detail: str,
+    ) -> None:
+        exceptions.append(
+            {
+                "id": f"ex-{new_id()}",
+                "term_id": term["id"],
+                "status": "Open",
+                "reason": reason,
+                "subject_id": subject["id"] if subject else None,
+                "block_id": block["id"],
+                "session_type": type_,
+                "detail": detail,
+                "created_at": now,
+            }
+        )
+
+    # Occupancy and teaching loads start from the slots the term already has (flowchart 19, 3.6).
+    busy = Busy()
+    load: dict[str, float] = {}
+    counted: set[str] = set()
+    for s in existing:
+        start, end = to_minutes(s["start_time"]), to_minutes(s["end_time"])
+        if s["room_id"]:
+            busy.add(f"room:{s['room_id']}", s["day"], start, end)
+        if s["standby_room_id"]:
+            busy.add(f"room:{s['standby_room_id']}", s["day"], start, end)
+        if s["block_id"]:
+            busy.add(f"block:{s['block_id']}", s["day"], start, end)
+        faculty_id = s["faculty_id"]
+        if faculty_id:
+            busy.add(f"fac:{faculty_id}", s["day"], start, end)
+            key = class_key(faculty_id, s["subject_id"], s["session_type"], _group_of(s))
+            subject = next((x for x in db["subjects"] if x["id"] == s["subject_id"]), None)
+            if key not in counted and subject is not None:
+                counted.add(key)
+                load[faculty_id] = load.get(faculty_id, 0) + units_for(subject, s["session_type"])
+
+    # ----- work list (flowchart 19, 3.6 to 3.7) -----
+    items = build_work_items(db, term, existing, only_block_ids, log_exception)
+    priority_active = any(
+        b["term_id"] == term["id"] and b["start_date"] and b["end_date"]
+        for b in db["tesda_batches"]
+    )
+
+    sort_work_items(db, items)
+
+    def reserved_for(room_id: str, day: Day, start: int, end: int) -> str | None:
+        if not priority_active:
+            return None
+        for r in db["room_priority_rules"]:
+            if (
+                r["room_id"] == room_id
+                and r["day"] == day
+                and overlaps(to_minutes(r["start_time"]), to_minutes(r["end_time"]), start, end)
+            ):
+                return r["department_id"]
+        return None
 
     placed_items = 0
     moved_slots = 0
@@ -430,6 +470,32 @@ class _Time:
     order: int
 
 
+MAX_NAMED_TEACHERS = 6
+
+
+def _max_units(db: SchoolData, f: FacultyRow) -> float:
+    emp = next((e for e in db["employment_types"] if e["id"] == f["employment_type_id"]), None)
+    return emp["max_units"] if emp else 0
+
+
+def teacher_roster(
+    db: SchoolData, teachers: list[FacultyRow], load: dict[str, float], *, with_units: bool = True
+) -> str:
+    """Names the teachers a problem report is about (first few, then a count of the rest).
+
+    With units: "Aileen Jumao-as 24/24 units" (given / maximum).
+    """
+    parts = [
+        f"{f['name']} {fmt_num(load.get(f['id'], 0))}/{fmt_num(_max_units(db, f))} units"
+        if with_units
+        else f["name"]
+        for f in sorted(teachers, key=lambda f: cmp_key(f["name"]))
+    ]
+    more = len(parts) - MAX_NAMED_TEACHERS
+    shown = ", ".join(parts[:MAX_NAMED_TEACHERS])
+    return f"{shown} and {more} more" if more > 0 else shown
+
+
 def place_item(
     ctx: Context,
     item: WorkItem,
@@ -467,6 +533,16 @@ def place_item(
             f"No active room of the right type holds {item.headcount} students ({label}).",
         )
 
+    # Checked before the time search (flowchart 20, D3.5a), so a full teaching load is never
+    # reported as a schedule clash.
+    with_room = [f for f in item.eligible if load.get(f["id"], 0) + item.units <= _max_units(db, f)]
+    if not with_room:
+        return Failed(
+            "No Qualified Teacher Available",
+            f"No qualified teacher has {fmt_num(item.units)} units to spare ({label}). "
+            f"Qualified: {teacher_roster(db, item.eligible, load)}.",
+        )
+
     # Teacher order (flowchart 20, note 1), before the per-time preferences.
     groups = teacher_groups(db, item.subject, item.eligible)
     first_choice = groups[0][:3]
@@ -500,13 +576,14 @@ def place_item(
             start += STEP
     times.sort(key=lambda t: (-t.score, t.spread, t.order))
 
+    block_has_free_time = False
     room_found = False
-    clash = False
+    teacher_clash = False
     for t in times:
         days, start, end = t.days, t.start, t.end
         if not all(busy.free(f"block:{b['id']}", d, start, end) for b in item.blocks for d in days):
-            clash = True
             continue
+        block_has_free_time = True
 
         # Rooms free at this time, with borrowing rules (flowchart 19, D3.4).
         def free(r: RoomRow, days: list[Day] = days, start: int = start, end: int = end) -> bool:
@@ -626,7 +703,7 @@ def place_item(
             if load.get(f["id"], 0) + item.units > max_units:
                 continue
             if not all(busy.free(f"fac:{f['id']}", d, start, end) for d in days):
-                clash = True
+                teacher_clash = True
                 continue
             teacher = f
             break
@@ -687,19 +764,31 @@ def place_item(
     if relocated is not None:
         return relocated
 
+    # The reason says what actually blocked the item (flowchart 20, note 5).
+    if not block_has_free_time:
+        return Failed(
+            "Schedule Clash",
+            f"The block has no free {item.length} minutes on {item.sessions} "
+            f"{'day' if item.sessions == 1 else 'days'} inside its hours "
+            f"({to_time(item.window[0])} to {to_time(item.window[1])}); its week is full "
+            f"({label}). Widen the block's hours or lower its classes.",
+        )
     if not room_found:
         return Failed(
             "No Room Available",
-            f"No free room of the right type at any time in the block's hours ({label}).",
+            f"No free room of the right type when the block is free ({label}).",
         )
-    if clash:
+    if teacher_clash:
         return Failed(
             "Schedule Clash",
-            f"Every time that had a free room clashed with the block or the teachers ({label}).",
+            "At every time with a free block and room, the qualified teachers with units to "
+            f"spare were busy ({label}). Teachers: "
+            f"{teacher_roster(db, with_room, load, with_units=False)}.",
         )
     return Failed(
         "No Qualified Teacher Available",
-        f"Every qualified teacher has reached their maximum unit load ({label}).",
+        f"No qualified teacher could take it ({label}). "
+        f"Qualified: {teacher_roster(db, item.eligible, load)}.",
     )
 
 
@@ -799,10 +888,9 @@ def _try_relocate_blocker(
             b_start = b_win[0]
             while b_start + b_len <= b_win[1]:
                 b_end = b_start + b_len
-                if (
-                    all(busy.free(f"block:{b_block['id']}", d, b_start, b_end) for d in b_days)
-                    and all(busy.free(f"fac:{fac_id}", d, b_start, b_end) for d in b_days)
-                ):
+                if all(
+                    busy.free(f"block:{b_block['id']}", d, b_start, b_end) for d in b_days
+                ) and all(busy.free(f"fac:{fac_id}", d, b_start, b_end) for d in b_days):
                     for r in b_rooms:
                         room_ok = all(
                             busy.free(f"room:{r['id']}", d, b_start, b_end) for d in b_days

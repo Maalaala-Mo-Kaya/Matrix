@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.core.errors import ApiProblem
+from app.engine.capacity import capacity_report
 from app.engine.engine import run_engine
 from app.engine.types import (
     EXCEPTION_REASONS,
@@ -26,6 +27,7 @@ from app.models.reference import AcademicTerm, Building
 from app.models.schedule import ScheduleEntry, ScheduleException
 from app.schemas.hub import SetupCheck
 from app.schemas.schedule import (
+    CapacityDto,
     GenerateOut,
     GenerateSummaryDto,
     PrerequisitesDto,
@@ -249,6 +251,27 @@ async def term_summaries(db: AsyncSession) -> TermSummariesDto:
             for t in terms
         ]
     )
+
+
+# ---------- capacity check ----------
+
+
+async def capacity(db: AsyncSession) -> CapacityDto | None:
+    """Teacher units and block hours against the classes of the workspace term (D3.3a).
+
+    Read the way Generate reads it: only the locked slots count, so it is the same question
+    Generate is about to ask. None when there is no term.
+    """
+    term_id = await hub.workspace_term_id(db)
+    if term_id is None:
+        return None
+    snap = await snapshot(db, term_id)
+    term = next(t for t in snap["academic_terms"] if t["id"] == str(term_id))
+    locked = [s for s in snap["schedule_entries"] if s["is_manual_override"]]
+    report = await run_in_threadpool(
+        capacity_report, {**snap, "schedule_entries": locked, "schedule_exceptions": []}, term
+    )
+    return CapacityDto.model_validate(report)
 
 
 # ---------- validate ----------

@@ -52,6 +52,38 @@ class PrerequisitesDto(CamelModel):
     missing: list[SetupCheck]
 
 
+class DepartmentShortageDto(CamelModel):
+    department: str
+    units: float
+
+
+class SubjectWithoutTeacherDto(CamelModel):
+    code: str
+    title: str
+    classes: int
+    units: float
+
+
+class BlockHoursDto(CamelModel):
+    block: str
+    class_hours: float
+    window_hours: float
+    window: str
+    level: Literal["over", "full"]
+
+
+class CapacityDto(CamelModel):
+    """Capacity check before Generate (flowchart 18, D3.3a)."""
+
+    demand_units: float
+    capacity_units: float
+    coverable_units: float
+    short_units: float
+    departments: list[DepartmentShortageDto]
+    no_teacher: list[SubjectWithoutTeacherDto]
+    blocks: list[BlockHoursDto]
+
+
 class GenerateIn(SnakeModel):
     confirm_overwrite: bool = False
 

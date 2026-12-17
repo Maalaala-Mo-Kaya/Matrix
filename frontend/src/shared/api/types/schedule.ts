@@ -48,6 +48,20 @@ export interface GenerateSummaryDto {
   durationMs: number
 }
 
+/** Capacity check before Generate (flowchart 18, D3.3a): teacher units and block hours. */
+export interface CapacityDto {
+  demandUnits: number
+  capacityUnits: number
+  coverableUnits: number
+  shortUnits: number
+  /** Where the shortage falls, an estimate: classes are counted in the order the engine places them. */
+  departments: { department: string; units: number }[]
+  /** Subjects that no active, complete teacher can teach. */
+  noTeacher: { code: string; title: string; classes: number; units: number }[]
+  /** Blocks whose classes fill (full) or pass (over) their weekly hours. */
+  blocks: { block: string; classHours: number; windowHours: number; window: string; level: 'over' | 'full' }[]
+}
+
 export interface TermScheduleSummaryDto {
   term: TermDto
   slotCount: number
