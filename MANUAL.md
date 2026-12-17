@@ -472,6 +472,14 @@ When the run finishes: "Generation complete: N classes placed in N slots." follo
 
 Below it, a problems section shows either **Conflict-free** ("Every class was placed. The schedule is ready for CSV download or archiving.") or "N open problems" with a count per reason and **Review in Problem Reports**.
 
+### Capacity check
+
+Before you generate, **Generate Schedule** can show a **Capacity check** card. It appears when the teachers cannot cover every class, or when a block's hours are full. It is a warning only: you can still generate, and the classes that do not fit land in Problem Reports.
+
+- **Teachers are short by about N units:** the classes need more units than the qualified teachers have left. The list shows where the shortage falls (an estimate). Add teachers, or add subjects to teachers who still have units, in **Faculties**.
+- **No teacher can teach these subjects:** add the subject to a teacher's subjects.
+- **Blocks with little or no room in their hours:** the block's classes fill (almost full) or pass (over its hours) its weekly hours. Widen its shift or custom times in **Courses & Blocks**.
+
 ### If setup data is missing
 
 Generation stops with **Generation halted: setup data is missing** and "Nothing was changed". Each missing item links to the tab that fixes it. Select **Yes, open [item]** to go to the first one, or **Not now**.
@@ -494,9 +502,9 @@ A schedule is **Draft** until you select **Finalize**. Finalized means the sched
 
 | Reason | Meaning |
 |---|---|
-| **No Room Available** | No suitable room of the right type, size and time was free. |
-| **No Qualified Teacher Available** | No active, complete teacher could teach it. |
-| **Schedule Clash** | The class could not be placed without a clash. |
+| **No Room Available** | No suitable room of the right type and size was free while the block was free. |
+| **No Qualified Teacher Available** | No active, complete teacher could teach it, or every qualified teacher is at the maximum units. The details name the teachers and their units. |
+| **Schedule Clash** | The class could not be placed without a clash: the block's week is full, or the qualified teachers with units to spare were busy. |
 | **No Curriculum** | The course has no curriculum for it. |
 | **Subject Not Offered** | The subject is not taught in this semester type. |
 | **Faculty Departure** | A teacher left; the class was vacated. |
