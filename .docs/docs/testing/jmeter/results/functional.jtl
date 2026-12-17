@@ -1,0 +1,53 @@
+timeStamp,elapsed,label,responseCode,responseMessage,threadName,dataType,success,failureMessage,bytes,sentBytes,grpThreads,allThreads,URL,Latency,IdleTime,Connect
+1796580008026,81,FT-001 Health check,200,OK,Functional tests (1 user) 1-1,text,true,,297,239,1,1,http://127.0.0.1:8003/api/health,77,0,29
+1796580008144,5,FT-002 Session while signed out,200,OK,Functional tests (1 user) 1-1,text,true,,313,245,1,1,http://127.0.0.1:8003/api/auth/session,5,0,0
+1796580008150,2,FT-003 Open dashboard without signing in,401,Unauthorized,Functional tests (1 user) 1-1,text,true,,317,250,1,1,http://127.0.0.1:8003/api/dashboard/summary,2,0,0
+1796580008154,154,FT-004 Sign in with an unknown account,401,Unauthorized,Functional tests (1 user) 1-1,text,true,,301,323,1,1,http://127.0.0.1:8003/api/auth/login,154,0,0
+1796580008309,162,FT-005 Sign in with a valid account,200,OK,Functional tests (1 user) 1-1,text,true,,398,319,1,1,http://127.0.0.1:8003/api/auth/login,162,0,0
+1796580008475,28,FT-005 Check the signed-in session,200,OK,Functional tests (1 user) 1-1,text,true,,515,313,1,1,http://127.0.0.1:8003/api/auth/session,28,0,0
+1796580008505,36,Setup: read the workspace term id,200,OK,Functional tests (1 user) 1-1,text,true,,805,306,1,1,http://127.0.0.1:8003/api/terms,36,0,0
+1796580008545,98,FT-006 Load dashboard summary,200,OK,Functional tests (1 user) 1-1,text,true,,1162,318,1,1,http://127.0.0.1:8003/api/dashboard/summary,97,0,0
+1796580008644,26,FT-007 Load academic terms,200,OK,Functional tests (1 user) 1-1,text,true,,805,306,1,1,http://127.0.0.1:8003/api/terms,26,0,0
+1796580008671,16,FT-008 List buildings,200,OK,Functional tests (1 user) 1-1,text,true,,560,317,1,1,http://127.0.0.1:8003/api/config/buildings,16,0,0
+1796580008688,19,FT-008 List rooms,200,OK,Functional tests (1 user) 1-1,text,true,,702,313,1,1,http://127.0.0.1:8003/api/config/rooms,19,0,0
+1796580008708,13,FT-008 List departments,200,OK,Functional tests (1 user) 1-1,text,true,,870,319,1,1,http://127.0.0.1:8003/api/config/departments,13,0,0
+1796580008722,17,FT-008 List courses,200,OK,Functional tests (1 user) 1-1,text,true,,892,315,1,1,http://127.0.0.1:8003/api/config/courses,17,0,0
+1796580008740,18,FT-008 List blocks,200,OK,Functional tests (1 user) 1-1,text,true,,1154,314,1,1,http://127.0.0.1:8003/api/config/blocks,17,0,0
+1796580008760,37,FT-008 List subjects,200,OK,Functional tests (1 user) 1-1,text,true,,7040,316,1,1,http://127.0.0.1:8003/api/config/subjects,37,0,0
+1796580008802,28,FT-008 List faculties,200,OK,Functional tests (1 user) 1-1,text,true,,4373,317,1,1,http://127.0.0.1:8003/api/config/faculties,28,0,0
+1796580008831,15,FT-008 List time-shifts,200,OK,Functional tests (1 user) 1-1,text,true,,587,319,1,1,http://127.0.0.1:8003/api/config/time-shifts,15,0,0
+1796580008848,13,FT-008 List employment-types,200,OK,Functional tests (1 user) 1-1,text,true,,475,324,1,1,http://127.0.0.1:8003/api/config/employment-types,13,0,0
+1796580008864,7,FT-008 List terms,200,OK,Functional tests (1 user) 1-1,text,true,,641,313,1,1,http://127.0.0.1:8003/api/config/terms,7,0,0
+1796580008872,14,FT-009 Add a building,201,Created,Functional tests (1 user) 1-1,text,true,,349,366,1,1,http://127.0.0.1:8003/api/config/buildings,14,0,0
+1796580008887,13,FT-010 Add a duplicate building,400,Bad Request,Functional tests (1 user) 1-1,text,true,,355,366,1,1,http://127.0.0.1:8003/api/config/buildings,13,0,0
+1796580008901,9,FT-011 Add a building with an empty name,400,Bad Request,Functional tests (1 user) 1-1,text,true,,340,350,1,1,http://127.0.0.1:8003/api/config/buildings,9,0,0
+1796580008913,10,FT-012 Edit the building,200,OK,Functional tests (1 user) 1-1,text,true,,346,404,1,1,http://127.0.0.1:8003/api/config/buildings/01a24c83-63b0-74a4-88f2-347b16754f0b,10,0,0
+1796580008925,18,FT-013 Delete the building,204,No Content,Functional tests (1 user) 1-1,text,true,,253,376,1,1,http://127.0.0.1:8003/api/config/buildings/01a24c83-63b0-74a4-88f2-347b16754f0b,0,0,0
+1796580008945,6,FT-014 Open an unknown configuration list,404,Not Found,Functional tests (1 user) 1-1,text,true,,339,319,1,1,http://127.0.0.1:8003/api/config/not-a-table,6,0,0
+1796580008953,10,FT-015 Delete an academic term,409,Conflict,Functional tests (1 user) 1-1,text,true,,348,372,1,1,http://127.0.0.1:8003/api/config/terms/01a24c46-ae35-7633-87de-8686e492ad2a,10,0,0
+1796580008964,1,FT-016 Send an oversized request,413,Content Too Large,Functional tests (1 user) 1-1,text,true,,340,70353,1,1,http://127.0.0.1:8003/api/config/buildings,1,0,0
+1796580008967,1,FT-017 Send a request from an untrusted site,403,Forbidden,Functional tests (1 user) 1-1,text,true,,316,357,1,1,http://127.0.0.1:8003/api/config/buildings,1,0,0
+1796580008968,64,FT-018 Check schedule prerequisites,200,OK,Functional tests (1 user) 1-1,text,true,,279,323,1,1,http://127.0.0.1:8003/api/schedule/prerequisites,64,0,0
+1796580009033,348,FT-019 Generate the master schedule,200,OK,Functional tests (1 user) 1-1,text,true,,396,366,1,1,http://127.0.0.1:8003/api/schedule/generate,348,0,0
+1796580009383,23,FT-020 Generate again without confirming,409,Conflict,Functional tests (1 user) 1-1,text,true,,412,367,1,1,http://127.0.0.1:8003/api/schedule/generate,23,0,0
+1796580009407,64,FT-021 View the master schedule,200,OK,Functional tests (1 user) 1-1,text,true,,13048,309,1,1,http://127.0.0.1:8003/api/schedule,63,0,0
+1796580009476,134,FT-022 View problem reports,200,OK,Functional tests (1 user) 1-1,text,true,,3616,318,1,1,http://127.0.0.1:8003/api/schedule/problems,134,0,0
+1796580009612,158,FT-023 Auto-fill unassigned slots,200,OK,Functional tests (1 user) 1-1,text,true,,324,350,1,1,http://127.0.0.1:8003/api/schedule/problems/auto-fill,158,0,0
+1796580009772,17,"FT-024 Finalize with open problems, not confirmed",409,Conflict,Functional tests (1 user) 1-1,text,true,,374,371,1,1,http://127.0.0.1:8003/api/schedule/problems/finalize,17,0,0
+1796580009790,19,"FT-025 Finalize with open problems, confirmed",200,OK,Functional tests (1 user) 1-1,text,true,,327,370,1,1,http://127.0.0.1:8003/api/schedule/problems/finalize,19,0,0
+1796580009810,7,FT-026 Sign out,204,No Content,Functional tests (1 user) 1-1,,true,,298,334,1,1,http://127.0.0.1:8003/api/auth/logout,0,0,0
+1796580009818,1,FT-026 Session after signing out,200,OK,Functional tests (1 user) 1-1,text,true,,313,245,1,1,http://127.0.0.1:8003/api/auth/session,1,0,0
+1796580009821,142,FT-027 Viewer signs in and views configuration,200,OK,Functional tests (1 user) 1-1,text,true,,398,320,1,1,http://127.0.0.1:8003/api/auth/login,142,0,0
+1796580009964,12,FT-027 Viewer lists rooms,200,OK,Functional tests (1 user) 1-1,text,true,,702,313,1,1,http://127.0.0.1:8003/api/config/rooms,12,0,0
+1796580009977,7,FT-028 Viewer tries to add a building,403,Forbidden,Functional tests (1 user) 1-1,text,true,,327,361,1,1,http://127.0.0.1:8003/api/config/buildings,7,0,0
+1796580009985,7,FT-029 Viewer tries to generate a schedule,403,Forbidden,Functional tests (1 user) 1-1,text,true,,327,366,1,1,http://127.0.0.1:8003/api/schedule/generate,7,0,0
+1796580009993,6,FT-029 Viewer signs out,204,No Content,Functional tests (1 user) 1-1,,true,,298,334,1,1,http://127.0.0.1:8003/api/auth/logout,0,0,0
+1796580010000,139,FT-030 Wrong password attempt (1-5),401,Unauthorized,Functional tests (1 user) 1-1,text,true,,301,321,1,1,http://127.0.0.1:8003/api/auth/login,139,0,0
+1796580010141,129,FT-030 Wrong password attempt (1-5),401,Unauthorized,Functional tests (1 user) 1-1,text,true,,301,321,1,1,http://127.0.0.1:8003/api/auth/login,129,0,0
+1796580010271,128,FT-030 Wrong password attempt (1-5),401,Unauthorized,Functional tests (1 user) 1-1,text,true,,301,321,1,1,http://127.0.0.1:8003/api/auth/login,128,0,0
+1796580010399,119,FT-030 Wrong password attempt (1-5),401,Unauthorized,Functional tests (1 user) 1-1,text,true,,301,321,1,1,http://127.0.0.1:8003/api/auth/login,119,0,0
+1796580010519,122,FT-030 Wrong password attempt (1-5),401,Unauthorized,Functional tests (1 user) 1-1,text,true,,301,321,1,1,http://127.0.0.1:8003/api/auth/login,122,0,0
+1796580010642,4,FT-030 Sixth attempt is blocked,429,Too Many Requests,Functional tests (1 user) 1-1,text,true,,348,318,1,1,http://127.0.0.1:8003/api/auth/login,3,0,0
+1796580010647,134,DEMO setup: sign in again,200,OK,Functional tests (1 user) 1-1,text,true,,398,319,1,1,http://127.0.0.1:8003/api/auth/login,134,0,0
+1796580010782,320,DEMO-01 Generate must finish within 10 ms (intentionally strict),200,OK,Functional tests (1 user) 1-1,text,false,"The operation lasted too long: It took 320 milliseconds, but should not have lasted longer than 10 milliseconds.",396,366,1,1,http://127.0.0.1:8003/api/schedule/generate,320,0,0
+1796580011105,51,DEMO-02 Dashboard must report 20 rooms (seed has 16),200,OK,Functional tests (1 user) 1-1,text,false,"Value in json path '$.counts.rooms' expected to be '20', but found '16'",1162,318,1,1,http://127.0.0.1:8003/api/dashboard/summary,51,0,0
