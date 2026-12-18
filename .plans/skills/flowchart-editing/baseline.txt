@@ -1,0 +1,4 @@
+# Accepted findings. One line per known/intentional item. See SKILL.md before editing.
+BIDIR|page2|c6>c5 (has reverse)
+DANGLING|page6|d_herr_e
+MANYBEND|page2|c_7|2|c6>c5
