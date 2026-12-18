@@ -3,14 +3,14 @@
 The flowcharts show how the system works, so they must change whenever the system changes.
 `.plans/Sched_Matrix_Process_Flowcharts.drawio` is the **master**; the copy under `.docs/Flowchart/` must stay identical.
 
-You do **not** have to remember anything: a pull request check tells you which pages are out of date. This page is how to fix them.
+You do **not** have to remember anything: GitHub sends a notice when pages are out of date. This page is how to fix them.
 
 ## One-time setup (each person, each computer)
 
 You need Python 3, Node.js, a Chromium-based browser (**Google Chrome, Brave or Microsoft Edge**; any one of them) and internet.
 
 ```
-git clone --branch v1.3 https://github.com/AvanirOmitsumete/ACLC-Draw.io-Flowchart-Skill.git ~/.claude/skills/drawio-flowchart
+git clone --branch v1.5 https://github.com/AvanirOmitsumete/ACLC-Draw.io-Flowchart-Skill.git ~/.claude/skills/drawio-flowchart
 cd ~/.claude/skills/drawio-flowchart
 npm install
 ```
@@ -53,15 +53,24 @@ Other AI tools (Copilot, Cursor, Codex) do not read `.claude/skills/`. Give them
 
 Open the master in draw.io, change the pages, follow the rules in `.claude/skills/flowchart-editing/SKILL.md`, save in the same place, then run step 5. Helpers: `shift.py` (make room), `dbfix.py` (straighten database arrows).
 
-## If the pull request check fails
+## If you get a flowchart notice
+
+GitHub tells the team when the flowchart is out of date or broken. **It never blocks anything**; it is only a heads-up:
+
+- **On a pull request:** a comment from github-actions appears on the pull request, listing the pages that are out of date. It updates when you push again and says "all good" when fixed.
+- **After a push to `main`:** an issue called "Flowchart needs updating after a push to main" (label `flowchart-drift`) is opened and the person who pushed is mentioned. It closes itself when the flowchart is back in sync.
+
+To fix it, follow "When you change the code" above. Common messages:
 
 | Message | What to do |
 |---|---|
-| `Flowchart matches the code` fails | Run `drift.py`, update the listed pages, `drift.py --mark <page>`, commit `flowchart.synced.json` |
-| "lost cell id(s)" | You deleted shapes. Undo, or if on purpose ask a maintainer to add the label `flowchart-allow-removal` |
+| Pages out of date | Run `drift.py`, update the listed pages, `drift.py --mark <page>`, commit `flowchart.synced.json` |
+| "lost cell id(s)" | You deleted shapes. Undo, or ignore if it was on purpose (on a pull request a maintainer can add the label `flowchart-allow-removal` to silence it) |
 | "COMPRESSED" | draw.io: File > Properties > untick Compressed, save again |
 | ".docs copy differs" | `python <tool>/scripts/sync.py` and commit |
 | New finding from `check.py` | See the list in `<tool>/FINDINGS.md`. Never run `--update-baseline` just to make it pass |
+
+Maintainers: set the repository variable `FLOWCHART_NOTIFY` (Settings > Secrets and variables > Actions > Variables) to a list like `@alice @bob` to mention more people in every notice.
 
 ## Using Brave
 

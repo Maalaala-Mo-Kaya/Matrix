@@ -12,11 +12,11 @@ settings (`flowchart.config.json`, `flowchart.baseline.txt`) and the Matrix-spec
 ## One-time setup (per machine)
 
 ```
-git clone --branch v1.3 https://github.com/AvanirOmitsumete/ACLC-Draw.io-Flowchart-Skill.git ~/.claude/skills/drawio-flowchart
+git clone --branch v1.5 https://github.com/AvanirOmitsumete/ACLC-Draw.io-Flowchart-Skill.git ~/.claude/skills/drawio-flowchart
 cd ~/.claude/skills/drawio-flowchart && npm install
 ```
 
-Pinned to release `v1.3` so the check does not change under you. Needs Python 3, Node, a Chromium browser (Chrome, Brave or Edge) and internet. Below, `<tool>` = `~/.claude/skills/drawio-flowchart`. Run everything **from the repo root**. In draw.io desktop untick **File > Properties > Compressed** before saving.
+Pinned to release `v1.5` so the check does not change under you. Needs Python 3, Node, a Chromium browser (Chrome, Brave or Edge) and internet. Below, `<tool>` = `~/.claude/skills/drawio-flowchart`. Run everything **from the repo root**. In draw.io desktop untick **File > Properties > Compressed** before saving.
 
 Team how-to (setup, prompts for the AI, fixing a failed PR check, Brave): `docs/FLOWCHART_WORKFLOW.md`.
 
@@ -48,7 +48,7 @@ Anyone, or any AI, may change the code without touching the flowchart. To find o
 python <tool>/scripts/drift.py
 ```
 
-It lists every page whose source files changed since the page was last confirmed, with the changed files and the commits (date, **author**, subject), plus changed source files that no page describes. `--json` is the same for an AI agent; `--fail` exits 1 for a hook or CI.
+It lists every page whose source files changed since the page was last confirmed, with the changed files and the commits (date, **author**, subject), plus changed source files that no page describes. `--json` is the same for an AI agent; `--fail` exits 1 for a hook or CI. On GitHub, `.github/workflows/flowchart-drift.yml` sends a non-blocking notice (a pull request comment, or an issue after a push to `main`).
 
 For each page it lists: read the changes (`git diff <base>..HEAD -- <files>`), update the page by the rules below, run `check.py`, then `python <tool>/scripts/drift.py --mark <page>`. Never `--mark` a page you did not actually review. Commit `flowchart.synced.json` together with the chart. New files not in the map: add them to `flowchart.map.json` (then `--mark-unmapped`). The map is coarse (frontend tab files, backend services/engine); refine it when a page is flagged too often.
 
