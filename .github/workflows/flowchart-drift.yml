@@ -28,8 +28,16 @@ jobs:
       # compared with the target branch. Add the label "flowchart-allow-removal" to a PR
       # that deliberately deletes flowchart cells.
       - name: Flowchart file is intact
-        run: python "$RUNNER_TEMP/flowchart-tool/scripts/check.py" --quick --against "origin/$BASE_REF" $ALLOW_REMOVAL
+        run: |
+          python "$RUNNER_TEMP/flowchart-tool/scripts/check.py" --quick --against "origin/$BASE_REF" $ALLOW_REMOVAL || {
+            echo "::error::The flowchart file has a problem (see the lines above). How to fix it: docs/FLOWCHART_WORKFLOW.md"
+            exit 1
+          }
 
       # Every flowchart page whose source files changed was reviewed and marked.
       - name: Flowchart matches the code
-        run: python "$RUNNER_TEMP/flowchart-tool/scripts/drift.py" --fail
+        run: |
+          python "$RUNNER_TEMP/flowchart-tool/scripts/drift.py" --fail || {
+            echo "::error::Code changed but the flowchart pages listed above were not updated and marked. How to fix it: docs/FLOWCHART_WORKFLOW.md"
+            exit 1
+          }
