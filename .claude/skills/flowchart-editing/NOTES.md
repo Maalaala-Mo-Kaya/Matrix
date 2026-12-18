@@ -18,7 +18,7 @@
    - text was fitted into shapes;
    - the error loop-backs were put back to their original merged style after an attempt to replace them with long arrows;
    - short arrows were lengthened and close shapes spaced apart.
-4. Because the file is huge, repeated fixes were done by small Python scripts plus a checker that renders every page in the real draw.io viewer (Playwright + Chrome) and measures the real arrow routes. Those tools are what is in `scripts/`.
+4. Because the file is huge, repeated fixes were done by small Python scripts plus a checker that renders every page in the real draw.io viewer (Playwright + Chrome) and measures the real arrow routes. Those tools were later published as the shared tool `ACLC-Draw.io-Flowchart-Skill` (GitHub, AvanirOmitsumete) and are no longer kept in this repo.
 
 ## Lessons that became rules
 

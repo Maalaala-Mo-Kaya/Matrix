@@ -1,0 +1,12 @@
+{
+  "master": ".plans/Sched_Matrix_Process_Flowcharts.drawio",
+  "docsCopy": ".docs/Flowchart/Sched_Matrix_Process_Flowcharts.drawio",
+  "baseline": "flowchart.baseline.txt",
+  "loopbackIdPattern": "lp",
+  "legendIdPrefixes": ["lg"],
+  "minLastSegment": 30,
+  "minFirstSegment": 20,
+  "minShapeGap": 22,
+  "decisionsNeedYesNo": true,
+  "playwrightDirs": ["frontend"]
+}
