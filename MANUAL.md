@@ -1,6 +1,6 @@
-# Sched Matrix User Manual
+# Sched Matrix: Class Scheduling System. User Manual
 
-Sched Matrix is the class-scheduling system of ACLC College of Mandaue. This manual is for the people who run the schedule. It explains each screen, button and rule in plain language.
+Sched Matrix is a web-based class-scheduling system for a school. This manual is for the people who run the schedule. It explains each screen, button and rule in plain language.
 
 ## Contents
 

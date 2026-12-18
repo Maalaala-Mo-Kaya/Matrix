@@ -1,6 +1,6 @@
 # Sched Matrix
 
-Class scheduling system for ACLC College of Mandaue.
+Web-based class scheduling system for schools.
 
 **Stack:** React 19, Vite, Tailwind CSS v4 and Tamagui (frontend, Feature-Sliced Design); FastAPI, SQLAlchemy and PostgreSQL (backend).
 
