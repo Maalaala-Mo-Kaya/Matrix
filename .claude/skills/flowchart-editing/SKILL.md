@@ -12,14 +12,14 @@ The flowchart file is large (29 pages, ~1.7 MB, one line of XML) and was tuned b
 | File | Role |
 |---|---|
 | `.plans/Sched_Matrix_Process_Flowcharts.drawio` | **MASTER.** Edit this one only. |
-| `.docs/Flowchart/Sched_Matrix_Process_Flowcharts.drawio` | Byte-identical copy for the docs. Never edit by hand. Refresh with `python .plans/skills/flowchart-editing/scripts/sync.py`. |
+| `.docs/Flowchart/Sched_Matrix_Process_Flowcharts.drawio` | Byte-identical copy for the docs. Never edit by hand. Refresh with `python .claude/skills/flowchart-editing/scripts/sync.py`. |
 | `MANUAL.md`, `README.md` | Describe the same screens. If a flowchart step is added or removed because the UI changed, update them too. |
 
 ## Before you touch anything
 
 1. Work on a branch. Never commit to `main`.
 2. `git status` must be clean for the flowchart files, so you can always `git checkout -- <file>` to undo.
-3. Run `python .plans/skills/flowchart-editing/scripts/check.py --list` to see the page number, page id and name table.
+3. Run `python .claude/skills/flowchart-editing/scripts/check.py --list` to see the page number, page id and name table.
 4. In draw.io desktop: **File > Properties > untick "Compressed"**. A compressed file cannot be read by the tools and the check will fail on it.
 
 ## Two ways to edit
@@ -30,9 +30,9 @@ The flowchart file is large (29 pages, ~1.7 MB, one line of XML) and was tuned b
 
 | Need | Command (from the repo root) |
 |---|---|
-| Open up space (push everything below/right of a line) | `python .plans/skills/flowchart-editing/scripts/shift.py --page page14 --axis y --from-cell x_db2 --by 20` (add `--dry-run` first) |
-| Re-straighten every database arrow after moving a box or cylinder | `python .plans/skills/flowchart-editing/scripts/dbfix.py` (or `--page page6`) |
-| Copy master to `.docs` | `python .plans/skills/flowchart-editing/scripts/sync.py` |
+| Open up space (push everything below/right of a line) | `python .claude/skills/flowchart-editing/scripts/shift.py --page page14 --axis y --from-cell x_db2 --by 20` (add `--dry-run` first) |
+| Re-straighten every database arrow after moving a box or cylinder | `python .claude/skills/flowchart-editing/scripts/dbfix.py` (or `--page page6`) |
+| Copy master to `.docs` | `python .claude/skills/flowchart-editing/scripts/sync.py` |
 
 All scripts write through a safety net: they build the whole result in memory, refuse if it is empty / loses pages / is not valid XML, keep a backup in your temp folder, and swap the file atomically. If you write your own script, copy that pattern (`fclib.safe_write`). Never open the master with `open(path,'w')` before you have computed the new text; that once left a 0-byte master.
 
@@ -64,7 +64,7 @@ Shifting tip: when you make several shifts on one page, do the **lowest** one fi
 ## The check (run before every commit)
 
 ```
-python .plans/skills/flowchart-editing/scripts/check.py
+python .claude/skills/flowchart-editing/scripts/check.py
 ```
 
 It needs Node, Chrome, `npm install` done once in `frontend/` (for Playwright), and internet (it loads the draw.io viewer from `viewer.diagrams.net`). It takes about 1-2 minutes.
@@ -81,9 +81,9 @@ Do **not** run `--update-baseline` to make a red check go green. Only use it aft
 
 ## Finishing
 
-1. `python .plans/skills/flowchart-editing/scripts/check.py` passes.
+1. `python .claude/skills/flowchart-editing/scripts/check.py` passes.
 2. Open the changed pages as screenshots (`--shots N`) and look at them. The script cannot judge everything (for example, whether the step order still matches the UI).
-3. `python .plans/skills/flowchart-editing/scripts/sync.py`
+3. `python .claude/skills/flowchart-editing/scripts/sync.py`
 4. Commit the master, the `.docs` copy and (if you changed screens) `MANUAL.md`, on your branch.
 5. The check runs in the draw.io *viewer*. The desktop app can draw parallelograms and text slightly differently, so open the changed page in the desktop app once too.
 
@@ -96,12 +96,6 @@ Do **not** run `--update-baseline` to make a red check go green. Only use it aft
 
 More background (how the chart was made, history of the decisions): `NOTES.md`.
 
-## Installing this skill for Claude Code
+## Installing this skill
 
-`.claude/` is not committed in this repo, so copy this folder into your own skills folder once:
-
-```
-mkdir -p .claude/skills && cp -r .plans/skills/flowchart-editing .claude/skills/
-```
-
-(On Windows PowerShell: `Copy-Item -Recurse .plans\skills\flowchart-editing .claude\skills\`.) The copy under `.plans/skills/` stays the shared source; re-copy it after pulling changes.
+Nothing to install. The skill lives in `.claude/skills/flowchart-editing/`, which is committed (see `.gitignore`), so Claude Code loads it automatically for everyone who pulls the repo.

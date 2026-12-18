@@ -1,7 +1,8 @@
 AGENTS.md
 # Claude files
 CLAUDE.md
-.claude/
+.claude/*
+!.claude/skills/
 # Playwright screenshot numbering helper
 docs/audit/.counter
 docs/audit/screenshots/
