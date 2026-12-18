@@ -204,7 +204,9 @@ Before something that cannot be easily undone, a dialog asks you to confirm. Rea
 ### Delete and Deactivate rules (all Configuration lists)
 
 - Choosing **Delete** or **Deactivate** first shows what the record is used by.
-- **Delete** is blocked while anything uses the record. The dialog reads "Cannot delete ...", "It is still used by ... Records that are referred to are deactivated instead of deleted, so past schedules keep pointing to them." Select **OK**.
+- **Delete** is blocked while anything uses the record. The dialog reads "Cannot delete ...", "It is still used by ... Records that are referred to are deactivated instead of deleted, so past schedules keep pointing to them." Select **OK**. The one exception is a **building**: it can be deleted even while rooms use it. The dialog says "This will also affect N rooms ...": its rooms and their priority rules go with it, and their scheduled classes lose the room and appear in Problem Reports to resolve.
+- For buildings, departments, courses, subjects and rooms, **Delete** and **Deactivate** ask you to **type the name** of the record before the confirm button works.
+- A deleted record is hidden, not erased. If you add the same record again, the old one is **restored** (the message says "restored").
 - **Deactivate** hides the record from dropdowns and skips it in new schedule generation. Past schedules and archives still show it, and existing slots stay until the next Re-Generate.
 - **Reactivate** switches a record back on immediately, with no dialog.
 - Some records can never be deleted, only deactivated (courses, blocks, subjects, teachers, rooms). Terms are never deleted.
@@ -313,7 +315,7 @@ Saving runs TESDA placement for that batch, see [section 11](#11-tesda-placement
 
 ![Add building](.docs/manual/images/config-buildings-add.png)
 
-For campus buildings. Select **Add building**, type **Building name**, select **Save**. Names are unique. The list shows **Building** and **Rooms** (how many rooms). Buttons: **Edit**, **Delete**. A building that still has rooms cannot be deleted.
+For campus buildings. Select **Add building**, type **Building name**, select **Save**. Names are unique. The list shows **Building** and **Rooms** (how many rooms). Buttons: **Edit**, **Delete**. Deleting a building also removes its rooms and their priority rules; classes in those rooms show up in Problem Reports (see [Delete and Deactivate rules](#delete-and-deactivate-rules-all-configuration-lists)).
 
 ### 6.3 Time Shifts
 
@@ -555,6 +557,8 @@ Each reason shows a hint: "Auto-Fill can fill it", "Resolve by hand or re-genera
 1. Select **Resolve** on a problem (or select a class in the schedule grid to open **Manual override**).
 2. In **Resolve by hand**, choose the **Day** (or **Days**), **Start** and **End** times, **Room**, and **Teacher**. Rooms and teachers show hints such as "not qualified", "wrong type" or "too small". Once a room and time are chosen, a **room timeline** shows that room's classes on each chosen day, the time you are proposing as a dashed band, and marks in red any class that overlaps it. Rooms with no classes show "Free all day". If a class can join another section, use **Change** and choose **Teacher, room and time** or **Join another section** then **Class to join**.
 3. Select **Force Assign / Lock**.
+
+**Move a class by dragging.** In the schedule grid you can also drag a class onto another day and time. The room and teacher stay the same. Spots that would clash for the block, the teacher or the room are marked while you drag. The move is checked like a manual override: with a conflict the **This change breaks a rule** dialog opens, otherwise it is saved at once ("Class moved and saved as manual override.") and locked. Dragging is not available in an archived term.
 4. The system checks time clashes, room capacity and room priority rules. If it finds a problem, **This change breaks a rule** lists them with three buttons: **Modify** (back to the form), **Cancel** (discard), or **Confirm Override** (save anyway).
 5. The saved change is locked. Messages: "Saved and locked as a manual override." or "Override saved and locked. It breaks the rules shown, so check the grid."
 
