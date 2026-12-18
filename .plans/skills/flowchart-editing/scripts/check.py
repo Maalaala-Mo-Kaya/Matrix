@@ -144,7 +144,7 @@ def main():
     checked = {ps[i - 1]["id"] for i in idx}
     base = []
     if os.path.exists(BASELINE):
-        base = [l.rstrip("\n") for l in open(BASELINE, encoding="utf-8") if l.strip() and not l.startswith("#")]
+        base = [l.rstrip("\r\n") for l in open(BASELINE, encoding="utf-8") if l.strip() and not l.startswith("#")]
     base_here = [b for b in base if b.split("|")[1] in checked] if base else []
 
     def pid_of(line):
