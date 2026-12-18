@@ -10,7 +10,7 @@ You do **not** have to remember anything: GitHub sends a notice when pages are o
 You need Python 3, Node.js, a Chromium-based browser (**Google Chrome, Brave or Microsoft Edge**; any one of them) and internet.
 
 ```
-git clone --branch v1.5 https://github.com/AvanirOmitsumete/ACLC-Draw.io-Flowchart-Skill.git ~/.claude/skills/drawio-flowchart
+git clone --branch v1.6 https://github.com/AvanirOmitsumete/ACLC-Draw.io-Flowchart-Skill.git ~/.claude/skills/drawio-flowchart
 cd ~/.claude/skills/drawio-flowchart
 npm install
 ```
@@ -58,7 +58,8 @@ Open the master in draw.io, change the pages, follow the rules in `.claude/skill
 GitHub tells the team when the flowchart is out of date or broken. **It never blocks anything**; it is only a heads-up:
 
 - **On a pull request:** a comment from github-actions appears on the pull request, listing the pages that are out of date. It updates when you push again and says "all good" when fixed.
-- **After a push to `main`:** an issue called "Flowchart needs updating after a push to main" (label `flowchart-drift`) is opened and the person who pushed is mentioned. It closes itself when the flowchart is back in sync.
+- **After a push to `main`** (with or without a pull request): an issue called "Flowchart needs updating after a push" (label `flowchart-drift`) is opened and the person who pushed is mentioned, plus a yellow warning on the Actions run page. Later pushes update the same issue, and it closes itself when the flowchart is back in sync.
+- **On your own computer (optional, one command):** `python <tool>/scripts/install_hook.py` prints a boxed notice right after `git commit` if the flowchart is out of date or broken. It never blocks a commit. Remove it with `--uninstall`.
 
 To fix it, follow "When you change the code" above. Common messages:
 
