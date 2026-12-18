@@ -17,6 +17,7 @@ Sched Matrix is the class-scheduling system of ACLC College of Mandaue. This man
 11. [TESDA placement](#11-tesda-placement)
 12. [Troubleshooting and FAQ](#12-troubleshooting-and-faq)
 13. [Glossary](#13-glossary)
+14. [System scope and administrator functions](#14-system-scope-and-administrator-functions)
 
 ---
 
@@ -165,7 +166,7 @@ Every account has one role. The role decides which sections you see and whether 
 
 - **Configuration** is shown only to roles that can see configuration records. Without permission to change them, every Configuration tab is read-only: the Add, Edit, Deactivate and Delete buttons are unavailable.
 - **Generate Schedule** is shown only to roles that may generate and finalize a schedule.
-- Resolving problems, manual overrides and exports follow the matching permissions (resolve problems, edit schedules, export archives).
+- **Resolve, Auto-Fill and Finalize** need the permission to resolve problems. A role without it still sees the buttons, but the server answers "Your role does not allow this." The full list of permissions and what each role holds is in [section 14](#14-system-scope-and-administrator-functions).
 - The Users and Roles screens are not part of the menu yet, so accounts and roles are set up by whoever installs the system.
 
 ### The workspace term selector
@@ -681,3 +682,82 @@ While a batch's dates are pending, regular classes may borrow TESDA rooms. Room 
 - **Incomplete teacher:** a teacher missing a department or employment type.
 - **Staging table:** the review table of a bulk upload before saving.
 - **Room timeline:** the day-by-day view of a room's classes shown while resolving by hand.
+
+---
+
+## 14. System scope and administrator functions
+
+This section lists every function of the system once, says where it is explained, and then lists what the **Admin** role can do.
+
+### 14.1 Everything the system does
+
+| Function | What it does | Manual | Flowchart page |
+|---|---|---|---|
+| Sign in, lockout, forgot password | Username and password, lockout after 5 wrong tries, recovery by security questions | [3](#3-signing-in-and-your-account) | 02 |
+| Settings | Display name, change password, security questions (everyone, for their own account) | [3](#settings-your-profile-password-and-security-questions) | 24 |
+| Dashboard | Term overview, readiness (8 setup items), record counts, blocks per course | [5](#5-dashboard) | 03 |
+| Workspace term and archiving | Choose the term every page works on; a newer term archives the older ones | [4](#the-workspace-term-selector), [6.1](#61-semester--terms) | 03, 05 |
+| Configuration, nine tabs | Terms and semester types, TESDA batches, buildings, time shifts, employment types, departments, courses and blocks, subjects and units, faculties, rooms and priority rules | [6](#6-configuration) | 04 to 17A |
+| Bulk upload | Curriculum (CSV, Excel or a photo of the prospectus) and faculties (CSV or Excel), with a review table | [6](#bulk-upload-csv-or-excel-files) | 14, 15A |
+| Capacity check | Warns when teachers or block hours cannot cover every class | [7](#capacity-check) | 18 |
+| Generate and Re-Generate | Places every class in a room, with a teacher, at a time | [7](#7-generating-the-schedule) | 18 to 20 |
+| TESDA placement | Places TESDA batches around the regular schedule | [11](#11-tesda-placement) | 07, 21 |
+| Faculty departure | Deactivating a teacher with classes: unassign only them, or re-generate | [6.8](#68-faculties) | 16 |
+| Problem Reports | Problem list, Auto-Fill, Resolve by hand, Finalize | [8](#8-problem-reports) | 22 |
+| Schedule viewer | Grid by block, teacher or room, list of all classes, drag a class to move it | [9](#9-viewing-and-exporting-the-timetable) | 26 |
+| Export | CSV or Excel for the master schedule, a block, a teacher or a room | [9](#csv-and-excel-downloads), [10](#10-archives) | 23, 26 |
+| Archives | Browse past terms (read-only) and export | [10](#10-archives) | 23 |
+| Roles and permissions | What each account may see and change | [4](#roles-and-what-they-can-do) | 25 (not on screen) |
+
+Functions that exist but have **no screen yet**:
+
+- **Users and Roles management.** Accounts and roles are stored in the database, but there is no menu to add users or change roles (flowchart page 25, "hidden for now"). The installer creates the accounts from the command line (see 14.3).
+- **Activity and delete logs.** The permission exists, but there is nothing to open yet.
+- **Schedule validation check** (`GET /api/schedule/validate`). It lists rule violations in the saved schedule (for example a locked slot with an unqualified teacher). Nothing in the app shows it.
+- **Theme preference** (`PUT /api/preferences/theme`). The server can store a light or dark preference per user. The app has no switch for it.
+- **Health check** (`GET /api/health`). Reports whether the server and database answer. It is used by scripts, not by people.
+
+### 14.2 Administrator functions
+
+The **Admin** role holds every permission except the three that belong to the SuperAdmin. An Admin can:
+
+| Area | What the Admin can do | Permission |
+|---|---|---|
+| Configuration | View every tab; add, edit, deactivate, reactivate and delete records; use bulk upload; run faculty departure; set unit rules, teacher priority, program year levels and room priority rules | config.view, config.write |
+| Generate Schedule | Open the tab, run Generate and Re-Generate, see the capacity check | schedule.generate |
+| Dashboard, Archives, schedule viewer | See schedules, readiness and problem reports; browse past terms; export CSV or Excel | schedule.view |
+| Problem Reports | Auto-Fill, Resolve by hand, move a class by dragging, Finalize | problems.resolve |
+| Settings | Change their own name, password and security questions | any signed-in user |
+
+Permission codes the system defines, and who holds them:
+
+| Permission | Meaning | SuperAdmin | Admin | Scheduler | Viewer |
+|---|---|---|---|---|---|
+| schedule.view | See schedules, the dashboard and problem reports | yes | yes | yes | yes |
+| config.view | See configuration records | yes | yes | yes | yes |
+| config.write | Add, edit, deactivate and delete configuration records | yes | yes | no | no |
+| schedule.generate | Generate and finalize a schedule | yes | yes | yes | no |
+| schedule.edit | Change schedule slots by hand | yes | yes | yes | no |
+| problems.resolve | Resolve problem reports | yes | yes | yes | no |
+| archives.export | Browse archives and export files | yes | yes | yes | no |
+| users.manage | Manage users | yes | no | no | no |
+| roles.manage | Manage roles and their permissions | yes | no | no | no |
+| logs.view | See the activity and delete logs | yes | no | no | no |
+
+Notes:
+
+- The server enforces **config.view / config.write** on every Configuration action, **schedule.generate** on Generate, and **problems.resolve** on Auto-Fill, Resolve and Finalize. **schedule.edit** and **archives.export** are defined and given to roles, but the server does not check them yet; the exports are made from data already shown on screen.
+- A **Scheduler** can generate and fix schedules but cannot change configuration, so it cannot run a faculty departure or any bulk upload. A **Viewer** cannot generate, resolve or finalize.
+- There is no screen to change a role's permissions or to add an Admin. Both are done by the installer (below).
+
+### 14.3 Setup tasks for the installer (command line)
+
+These are run in the `backend` folder with `uv run python -m app.cli ...`. They are for the person who installs or maintains the system, not for daily use. See [SETUP.md](SETUP.md) and [backend/README.md](backend/README.md).
+
+| Task | Command | Notes |
+|---|---|---|
+| Create the first Admin | `init-admin` (add `--username NAME`) | Asks for a password and security questions. Only hashes are stored. |
+| Replace an Admin's password | `init-admin --force` | |
+| Create the hidden SuperAdmin | `init-superadmin` (add `--force` to reset its password) | Listed on no screen. |
+| Save the live data as JSON | `export-snapshot` (add `--term ID`, `--out FILE`) | |
+| Development only (`ENV=dev`) | `init-admin --defaults`, `seed`, `seed-sample`, `simulate`, `reset-data --yes` | Sample data and wiping school tables. Never on a real database. |
