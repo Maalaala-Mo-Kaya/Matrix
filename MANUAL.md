@@ -148,7 +148,7 @@ The five sections:
 
 The account button opens a small menu: your name and role, **Settings** and **Log out**. Press Escape to close it. A role that cannot use a section does not see it in the bar (see below).
 
-Below the bar, each page starts with its title, one line of description and its main buttons on the right.
+Below the bar, each page starts with its title, one line of description and its main buttons on the right. Keyboard users can press Tab once on any page to reach the **Skip to content** link. Buttons and links are at least 44 pixels high so they are easy to tap.
 
 When the workspace term is archived, a yellow strip under the bar says "You are viewing an archived term. It is read-only." Select **Switch to the current term** to go back to the newest term.
 
@@ -555,7 +555,7 @@ Each reason shows a hint: "Auto-Fill can fill it", "Resolve by hand or re-genera
 ### Resolve by hand
 
 1. Select **Resolve** on a problem (or select a class in the schedule grid to open **Manual override**).
-2. In **Resolve by hand**, choose the **Day** (or **Days**), **Start** and **End** times, **Room**, and **Teacher**. Rooms and teachers show hints such as "not qualified", "wrong type" or "too small". Once a room and time are chosen, a **room timeline** shows that room's classes on each chosen day, the time you are proposing as a dashed band, and marks in red any class that overlaps it. Rooms with no classes show "Free all day". If a class can join another section, use **Change** and choose **Teacher, room and time** or **Join another section** then **Class to join**.
+2. In **Resolve by hand**, choose the **Day** (or **Days**), **Start** and **End** times, **Room**, and **Teacher**. In the teacher list, qualified teachers come first, in the order the engine would try them. Rooms and teachers show hints such as "not qualified", "wrong type" or "too small". Once a room and time are chosen, a **room timeline** shows that room's classes on each chosen day, the time you are proposing as a dashed band, and marks in red any class that overlaps it. Rooms with no classes show "Free all day". The suggested times use paired days, as the engine does. If a class can join another section (it then shares the same time, room and teacher as a merged class), use **Change** and choose **Teacher, room and time** or **Join another section** then **Class to join**.
 3. Select **Force Assign / Lock**.
 
 **Move a class by dragging.** In the schedule grid you can also drag a class onto another day and time. The room and teacher stay the same. Spots that would clash for the block, the teacher or the room are marked while you drag. The move is checked like a manual override: with a conflict the **This change breaks a rule** dialog opens, otherwise it is saved at once ("Class moved and saved as manual override.") and locked. Dragging is not available in an archived term.
