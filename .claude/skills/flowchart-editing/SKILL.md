@@ -12,11 +12,11 @@ settings (`flowchart.config.json`, `flowchart.baseline.txt`) and the Matrix-spec
 ## One-time setup (per machine)
 
 ```
-git clone --branch v1.1 https://github.com/AvanirOmitsumete/ACLC-Draw.io-Flowchart-Skill.git ~/.claude/skills/drawio-flowchart
+git clone --branch v1.2 https://github.com/AvanirOmitsumete/ACLC-Draw.io-Flowchart-Skill.git ~/.claude/skills/drawio-flowchart
 cd ~/.claude/skills/drawio-flowchart && npm install
 ```
 
-Pinned to release `v1.1` so the check does not change under you. Needs Python 3, Node, Chrome and internet. Below, `<tool>` = `~/.claude/skills/drawio-flowchart`. Run everything **from the repo root**. In draw.io desktop untick **File > Properties > Compressed** before saving.
+Pinned to release `v1.2` so the check does not change under you. Needs Python 3, Node, Chrome and internet. Below, `<tool>` = `~/.claude/skills/drawio-flowchart`. Run everything **from the repo root**. In draw.io desktop untick **File > Properties > Compressed** before saving.
 
 ## Files
 
