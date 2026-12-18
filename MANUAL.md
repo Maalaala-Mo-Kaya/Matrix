@@ -1,6 +1,6 @@
 # Sched Matrix User Manual
 
-Sched Matrix is the class-scheduling system of ACLC College of Mandaue. This manual is for the scheduling administrator. It explains each screen, button and rule in plain language.
+Sched Matrix is the class-scheduling system of ACLC College of Mandaue. This manual is for the people who run the schedule. It explains each screen, button and rule in plain language.
 
 ## Contents
 
@@ -24,7 +24,7 @@ Sched Matrix is the class-scheduling system of ACLC College of Mandaue. This man
 
 Sched Matrix builds the class schedule for one school term. You describe the school once (buildings, rooms, courses, subjects, teachers). The system then places every class of every block in a room, with a teacher, at a time, and reports the classes it could not place so you can fix them.
 
-There is one administrator account. Everything you do applies to the **workspace term**, the term shown in the top bar.
+Everyone signs in with their own **username** and password. What you can see and change depends on your **role** (see [Roles and what they can do](#roles-and-what-they-can-do)). Everything you do applies to the **workspace term**, the term shown in the top bar.
 
 ### The usual workflow for a semester
 
@@ -33,7 +33,7 @@ There is one administrator account. Everything you do applies to the **workspace
 3. **Generate.** Open **Generate Schedule** and choose **Generate Master Schedule**.
 4. **Review and resolve problems.** Open **Problem Reports**. Use **Auto-Fill Unassigned Slots**, **Resolve** by hand, or **Re-Generate**.
 5. **Finalize.** Choose **Finalize** when you are satisfied.
-6. **Export.** Download the CSV files from **Archives** (or from the Master Schedule panel).
+6. **Export.** Download the CSV or Excel files from **Archives** (or from the Master Schedule panel).
 7. **Archive.** Selecting a newer term later archives this one automatically. Archived terms stay viewable and exportable but cannot be changed.
 
 ---
@@ -51,25 +51,26 @@ There is one administrator account. Everything you do applies to the **workspace
 
 ### Sign in
 
-![Sign-in page](docs/manual/images/login.png)
+![Sign-in page](.docs/manual/images/login.png)
 
-1. Open the app. The page **Sign in to Sched Matrix** appears ("Enter the administrator password.").
-2. Type the password in **Password**. Select the eye icon (**Show password** / **Hide password**) to see or hide what you typed.
+1. Open the app. The page **Sign in to Sched Matrix** appears ("Enter your username and password.").
+2. Type your **Username**, then your **Password**. Select the eye icon (**Show password** / **Hide password**) to see or hide what you typed.
 3. Select **Sign in**.
 
 Messages you may see:
 
-- **Enter your password.** The field was empty.
-- **Incorrect password.** The password was wrong. The field is cleared.
-- **Too many attempts. Try again in N seconds.** After 5 wrong passwords in a row, sign-in is blocked for 30 seconds. Each further wrong try doubles the wait, up to 15 minutes. A correct password resets the count.
+- **Enter your username and password.** A field was empty.
+- **Incorrect username or password.** One of them was wrong. The password field is cleared. The message does not say which one was wrong.
+- **Too many attempts. Try again in N seconds.** After 5 wrong tries in a row, sign-in is blocked for 30 seconds. Each further wrong try doubles the wait, up to 15 minutes. A correct sign-in resets the count.
 - **Something went wrong. Try again.** The server could not be reached.
 
 ### Forgot your password
 
-![Forgot password, step 1](docs/manual/images/forgot-password.png)
+![Forgot password, step 1](.docs/manual/images/forgot-password.png)
 
 1. On the sign-in page select **Reset it** (after "Forgot your password?").
-2. **Step 1 of 3, Answer your security questions.** Type an answer for every question, then select **Continue**.
+2. **Step 1 of 3, Answer your security questions.** Type your **Username** and select **Continue**. The questions for that account appear. Type an answer for every question, then select **Continue**.
+   - If the account has no security questions, the page says "No security questions are set for this username. Ask an administrator to reset your password."
    - Answers ignore capital letters and extra spaces.
    - A wrong answer shows "One or more answers are incorrect. N attempts left."
    - After 3 wrong attempts, recovery locks for 5 minutes. The page shows "Too many attempts. Try again in mm:ss." with a countdown. When it reaches zero the form returns.
@@ -83,7 +84,39 @@ The reset step is valid for 10 minutes. If it expires you will see "This reset l
 
 ### Changing your password
 
-While signed in, go to **Configuration** > **Password & Security** and use the **Change password** section. See [Password & Security](#610-password--security). If you have forgotten your password, use **Reset it** on the sign-in page instead.
+While signed in, open the account menu, choose **Settings** and use the **Change password** section. See [Settings](#settings-your-profile-password-and-security-questions). If you have forgotten your password, use **Reset it** on the sign-in page instead.
+
+### Settings: your profile, password and security questions
+
+![Change password](.docs/manual/images/change-password.png)
+
+Select the account button (the round letter at the top right), then **Settings**. The page has three sections. Everyone can use them, whatever their role.
+
+#### Profile
+
+- **Display name**: the name shown in the account menu. Select **Save profile** (it is available once you change the name). Success message: "Profile saved." An empty name shows "Enter a name."
+- **Username** and **Role** are shown but cannot be changed here. An administrator sets them.
+
+#### Change password
+
+1. Type your **Current password**.
+2. Type a **New password**: at least 8 characters, with at least one letter and one number. The strength meter shows weak, fair or strong.
+3. Type it again in **Confirm new password**.
+4. Select **Change password**.
+
+Success message: "Password changed. Other sessions were signed out." You stay signed in here; every other browser or device is signed out. Other messages: "Incorrect password." (the current password is wrong; wrong tries count toward the same lockout as sign-in), "Choose a password different from the current one.", "Passwords do not match.", and "Too many attempts. Try again in N seconds."
+
+#### Security Questions
+
+![Security Questions](.docs/manual/images/config-security-questions.png)
+
+These are the questions Forgot Password asks for your account. Answers are never displayed.
+
+1. Select **Edit questions**.
+2. Change each **Question** and retype every **Answer** (saved answers are never shown). Use **Add question** (up to 5) or the X to remove one (at least 1 must remain).
+3. Select **Save questions**, then confirm **Replace the security questions?** with **Save**.
+
+Success message: "Security questions saved." Saving also resets any recovery lockout. Three wrong attempts lock recovery for 5 minutes. Answers ignore capital letters and extra spaces.
 
 ### Session expiry
 
@@ -91,17 +124,17 @@ Your sign-in lasts 12 hours. If it ends while you work (or you open a page after
 
 ### Log out
 
-Select the account button (the **A** at the top right), then **Log out**. On a phone, open the menu first; **Log out** is at the bottom. You return to the sign-in page.
+Select the account button (the round letter at the top right), then **Log out**. On a phone, open the menu first; **Log out** is at the bottom. You return to the sign-in page.
 
 ---
 
 ## 4. Finding your way around
 
-![Dashboard with the term selector open](docs/manual/images/dashboard-term-selector.png)
+![Dashboard with the term selector open](.docs/manual/images/dashboard-term-selector.png)
 
 ### Top bar
 
-The dark blue bar at the top of every page holds, from left to right: the **Sched Matrix** logo, the five sections, the **workspace term** selector, and the account button (**A**). The section you are on is underlined.
+The dark blue bar at the top of every page holds, from left to right: the **Sched Matrix** logo, the five sections, the **workspace term** selector, and the account button (the first letter of your name). The section you are on is underlined.
 
 The five sections:
 
@@ -113,11 +146,27 @@ The five sections:
 | **Problem Reports** | Conflicts, vacated slots and manual fixes |
 | **Archives** | Past terms and CSV exports |
 
-The account button opens a small menu: **Administrator · Scheduling office**, **Password & Security** (opens that Configuration tab) and **Log out**. Press Escape to close it.
+The account button opens a small menu: your name and role, **Settings** and **Log out**. Press Escape to close it. A role that cannot use a section does not see it in the bar (see below).
 
 Below the bar, each page starts with its title, one line of description and its main buttons on the right.
 
 When the workspace term is archived, a yellow strip under the bar says "You are viewing an archived term. It is read-only." Select **Switch to the current term** to go back to the newest term.
+
+### Roles and what they can do
+
+Every account has one role. The role decides which sections you see and whether you can change things. Names and descriptions below are the ones the system starts with.
+
+| Role | What it can do |
+|---|---|
+| **SuperAdmin** | Everything, including users, roles and logs. |
+| **Admin** | All configuration and scheduling. |
+| **Scheduler** | Generates and edits schedules and resolves problems. Configuration is read-only. |
+| **Viewer** | Read-only: schedules, the dashboard, problem reports and configuration. |
+
+- **Configuration** is shown only to roles that can see configuration records. Without permission to change them, every Configuration tab is read-only: the Add, Edit, Deactivate and Delete buttons are unavailable.
+- **Generate Schedule** is shown only to roles that may generate and finalize a schedule.
+- Resolving problems, manual overrides and exports follow the matching permissions (resolve problems, edit schedules, export archives).
+- The Users and Roles screens are not part of the menu yet, so accounts and roles are set up by whoever installs the system.
 
 ### The workspace term selector
 
@@ -133,7 +182,7 @@ The selector button shows the term every page is working on. Select it to see th
 
 ### Mobile menu
 
-![Mobile menu](docs/manual/images/mobile-menu.png)
+![Mobile menu](.docs/manual/images/mobile-menu.png)
 
 On a screen narrower than a laptop, the sections are hidden. Select the **Open menu** button at the top right. The menu lists the sections, and at the bottom the term selector and **Log out**. Select **Close menu**, choose a page, or press Escape to close it.
 
@@ -194,7 +243,7 @@ A red mark means missing, a yellow mark means ready but needs attention, a green
 
 ## 6. Configuration
 
-Configuration has ten tabs, listed down the left side of the page (on a phone, choose one from the **Section** dropdown), in this order: **Semester / Terms**, **Buildings**, **Time Shifts**, **Employment Types**, **Departments**, **Courses & Blocks**, **Subjects & Units**, **Faculties**, **Rooms**, **Password & Security**.
+Configuration has nine tabs, listed down the left side of the page (on a phone, choose one from the **Section** dropdown), in this order: **Semester / Terms**, **Buildings**, **Time Shifts**, **Employment Types**, **Departments**, **Courses & Blocks**, **Subjects & Units**, **Faculties**, **Rooms**. Password and security questions are on the [Settings](#settings-your-profile-password-and-security-questions) page.
 
 How all tabs work:
 
@@ -202,6 +251,8 @@ How all tabs work:
 - To add, select the **Add ...** button at the top right of the list. A dialog opens with the fields. Fields marked with a red star are required. Select **Save**, or **Cancel** to close.
 - To change a record, select **Edit** on its row.
 - Names that must be unique show a message such as "A building with this name already exists."
+- **Adding something that was deactivated or deleted before brings the old record back** instead of making a second one (the message says "... restored." instead of "... added."). Blocks and room priority rules are not restored this way.
+- If your role cannot change configuration, the tabs open read-only.
 - Error messages appear next to the field or at the top of the dialog.
 - In an archived (read-only) term, adding is disabled.
 
@@ -229,7 +280,7 @@ Terms are never deleted.
 
 #### Sub-view: Semester types
 
-![Semester types](docs/manual/images/config-semester-types.png)
+![Semester types](.docs/manual/images/config-semester-types.png)
 
 Open it with the **Semester types** button. **Semester / Terms** at the top returns you.
 
@@ -244,7 +295,7 @@ Row buttons: **Edit**, **Deactivate** or **Reactivate**, **Delete**. A deactivat
 
 #### Sub-view: TESDA batches
 
-![TESDA batches](docs/manual/images/config-tesda-batches.png)
+![TESDA batches](.docs/manual/images/config-tesda-batches.png)
 
 Open it with the **TESDA batches** button. A **Term** dropdown chooses which term to work on (archived terms show "(archived)" and are read-only).
 
@@ -260,7 +311,7 @@ Saving runs TESDA placement for that batch, see [section 11](#11-tesda-placement
 
 ### 6.2 Buildings
 
-![Add building](docs/manual/images/config-buildings-add.png)
+![Add building](.docs/manual/images/config-buildings-add.png)
 
 For campus buildings. Select **Add building**, type **Building name**, select **Save**. Names are unique. The list shows **Building** and **Rooms** (how many rooms). Buttons: **Edit**, **Delete**. A building that still has rooms cannot be deleted.
 
@@ -292,9 +343,9 @@ Buttons: **Edit**, **Deactivate** (or **Reactivate**), **Delete**. Delete works 
 
 #### Courses
 
-![Courses](docs/manual/images/config-courses.png)
+![Courses](.docs/manual/images/config-courses.png)
 
-Use the **Department** dropdown to filter. Select **Add course**:
+Use the **Department** dropdown to filter, and **Search courses** to find one. The **View** switch shows the courses as a **Table** (default) or a **Tree**. Select **Add course**:
 
 - **Department**: choose an active department.
 - **Code**: up to 10 characters (for example BSIT). Unique ("Another course already uses this code.").
@@ -305,6 +356,14 @@ The **department, code and program are fixed once added**. To change them, add a
 
 Row buttons: **Blocks** (opens that course's blocks), **Edit**, **Deactivate** or **Reactivate**.
 
+**Tree view.** Departments, courses, year levels and blocks are drawn as a tree from left to right.
+
+- Select a department, course or year to **collapse** or expand it. A course shows how many blocks it has ("+ N" / "− N").
+- **Double-click** a department or course name to rename it, then press Enter to save or Escape to cancel ("Department renamed." / "Course renamed.").
+- **Drag a course onto another department** to move it there ("Moved CODE to ..."). Only courses can be moved, and only onto departments.
+- Right-click a node, or use its **...** button, for the actions: **Edit**, **Deactivate** or **Reactivate**, and **View blocks** (on a course). Select a block to open the course's blocks.
+- Use the zoom in, zoom out and fit-to-view buttons, or the mouse wheel, to move around a large tree. The Department filter and search also apply.
+
 Top buttons:
 
 - **All blocks** opens every block.
@@ -312,7 +371,7 @@ Top buttons:
 
 #### Blocks
 
-![Blocks](docs/manual/images/config-blocks.png)
+![Blocks](.docs/manual/images/config-blocks.png)
 
 A block is one section of a course, year level and semester. The system builds its name: course code, year, semester code, then the next free letter (for example CS12C). Select **Add block**:
 
@@ -327,7 +386,7 @@ Row buttons: **Edit**, **CSV** (that block's schedule), **Deactivate** or **Reac
 
 ### 6.7 Subjects & Units
 
-![Subjects and Units](docs/manual/images/config-subjects.png)
+![Subjects and Units](.docs/manual/images/config-subjects.png)
 
 Select **Add subject**:
 
@@ -349,10 +408,10 @@ Row buttons: **Edit**, **Teachers**, **Deactivate** or **Reactivate**. Subjects 
 
 #### Bulk upload: Curriculum
 
-Select **Bulk upload** to import a prospectus for one course. See [Bulk upload](#bulk-upload-csv-files) below.
+Select **Bulk upload** to import a prospectus for one course. See [Bulk upload](#bulk-upload-csv-or-excel-files) below.
 
 - Choose the **Course** and enter the **Effective school year (start)** (4 digits; for SY 2024-2025 enter 2024). The fields must be filled before **Choose file** works.
-- CSV columns: `year_level`, `semester`, `code`, `title`, `lecture_units`, `lab_units`. Semester headings are matched using each semester type's **Other words**.
+- Columns (CSV or Excel): `year_level`, `semester`, `code`, `title`, `lecture_units`, `lab_units`. Semester headings are matched using each semester type's **Other words**.
 - **Template** downloads an example file.
 - **Read a photo** reads a photo of the printed prospectus (JPG or PNG, up to 15 MB) instead of a file. It shows "Reading the prospectus…" (usually under 10 seconds) with **Cancel**, then fills the staging table with the year, semester, code, title and lecture and lab units of every course row. Take the photo straight on, in good light, with the whole page in view.
   - A note above the table says how many rows were read. Check each row against the prospectus: faded print can turn a 6 into a 5, and rows with no units printed (such as LLP) are left out.
@@ -362,7 +421,7 @@ Select **Bulk upload** to import a prospectus for one course. See [Bulk upload](
 
 ### 6.8 Faculties
 
-![Faculties](docs/manual/images/config-faculties.png)
+![Faculties](.docs/manual/images/config-faculties.png)
 
 Select **Add teacher**:
 
@@ -393,7 +452,7 @@ Select **Bulk upload**. No fields need filling first. CSV columns: `name`, `depa
 
 ### 6.9 Rooms
 
-![Rooms](docs/manual/images/config-rooms.png)
+![Rooms](.docs/manual/images/config-rooms.png)
 
 Filter by **Building**. Select **Add room**:
 
@@ -408,56 +467,29 @@ Row buttons: **Edit**, **Rules**, **CSV** (that room's schedule), **Deactivate**
 
 #### Sub-view: Priority rules
 
-![Priority rules](docs/manual/images/config-room-priority-rules.png)
+![Priority rules](.docs/manual/images/config-room-priority-rules.png)
 
 Open with **Priority rules** (or **Rules** on a room row). It reserves a room for a department on days and hours, for example TESDA in a workshop, Monday to Friday, 8 AM to 5 PM. Use the **Room** dropdown to filter.
 
 Select **Add rule**: **Room**, **Department**, **Days** (choose at least one; one rule is saved per day), start and end times. Rules of the same room cannot overlap on a day. A rule only reserves hours in a term that has a TESDA batch with dates; otherwise it is ignored. Buttons: **Edit**, **Delete** (rules are deleted, not deactivated).
 
-### 6.10 Password & Security
-
-This tab has two sections: **Change password** and **Security Questions**.
-
-#### Change password
-
-![Change password](docs/manual/images/change-password.png)
-
-1. Type your **Current password**.
-2. Type a **New password**: at least 8 characters, with at least one letter and one number. The strength meter shows weak, fair or strong.
-3. Type it again in **Confirm new password**.
-4. Select **Change password**.
-
-Success message: "Password changed. Other sessions were signed out." You stay signed in here; every other browser or device is signed out. Other messages: "Incorrect password." (the current password is wrong; wrong tries count toward the same lockout as sign-in), "Choose a password different from the current one.", "Passwords do not match.", and "Too many attempts. Try again in N seconds."
-
-#### Security Questions
-
-![Security Questions](docs/manual/images/config-security-questions.png)
-
-These are the questions Forgot Password asks. The installer sets them first. Answers are never displayed.
-
-1. Select **Edit questions**.
-2. Change each **Question** and retype every **Answer** (saved answers are never shown). Use **Add question** (up to 5) or the X to remove one (at least 1 must remain).
-3. Select **Save questions**, then confirm **Replace the security questions?** with **Save**.
-
-Success message: "Security questions saved." Saving also resets any recovery lockout. Three wrong attempts lock recovery for 5 minutes. Answers ignore capital letters and extra spaces.
-
-### Bulk upload (CSV files)
+### Bulk upload (CSV or Excel files)
 
 Both bulk uploads work the same way:
 
-1. Choose the setup fields (if any), then select **Choose file**. Only `.csv` files up to 2 MB are accepted. The first row must be the header; columns are matched by name. Select **Template** for an example.
+1. Choose the setup fields (if any), then select **Choose file**. Pick **CSV** or **Excel** (`.xlsx`) in the import window, then drag one or more files onto it or select **Choose files**. Each file can be up to 2 MB, and the file type must match your choice. Files with the same columns are combined into one batch. Select **Import**. The first row must be the header; columns are matched by name. Select **Template** and choose CSV or Excel to download an example.
 2. The rows appear in a **staging table**. Nothing is saved yet. Every cell can be edited. The system checks the rows as you edit and shows badges on each: **Clean / Verified**, or flags with a reason. Counters show "N rows" and "N need attention" or "All rows ready". If you leave and return, a notice says "You have an unsaved batch of N rows from your last visit. Save it, or discard it to start over." with a **Discard** button. The rows are kept in this browser only.
 3. For each flagged row, edit the cell, select **Delete row**, or select **Mark reviewed** (**Undo reviewed**). For a curriculum row that matches an existing subject you may select **Use existing**. The system never changes a row for you.
 4. **Confirm & Save** unlocks when every flagged row is edited, deleted or marked reviewed. A dialog says "Save N rows?" with **Save all**. All rows are saved together; if anything fails, nothing is saved.
 5. **Cancel upload** asks **Cancel this upload?**. **Discard rows** throws away the staged rows; nothing has been saved.
 
-Upload errors: "Choose a .csv file. Save the spreadsheet as CSV first.", "The file is larger than 2 MB.", "The file has no data rows. Check that it is a CSV with a header row.", "No known columns found. Expected: ...".
+Upload errors: "[file] is not a CSV / an Excel file.", "[file] is larger than 2 MB.", "A file could not be read. Check that it is a valid file and try again.", "The file has no data rows. Check that it is a CSV with a header row.", "No known columns found. Expected: ...".
 
 ---
 
 ## 7. Generating the schedule
 
-![Generate Schedule after a run](docs/manual/images/generate-result.png)
+![Generate Schedule after a run](.docs/manual/images/generate-result.png)
 
 Open **Generate Schedule**. It works on the workspace term.
 
@@ -488,7 +520,7 @@ Generation stops with **Generation halted: setup data is missing** and "Nothing 
 
 ## 8. Problem Reports
 
-![Problem Reports](docs/manual/images/problems.png)
+![Problem Reports](.docs/manual/images/problems.png)
 
 Open **Problem Reports** after generating. The header shows the term, **Draft** or **Finalized**, "N open problems · N slots without a teacher", and the buttons on the right. If the term has no schedule, the page says "No schedule to report on" and offers **Go to Generate Schedule**.
 
@@ -498,7 +530,7 @@ A schedule is **Draft** until you select **Finalize**. Finalized means the sched
 
 ### The problem list
 
-**Problem / Conflict Report** lists each open problem with **Reason**, **Class** (subject, Lecture or Lab), **Block** and **Details**. If more than one reason is present, a **Reason** dropdown (All reasons) filters the list. Reasons:
+**Problem / Conflict Report** lists each open problem with **Reason**, **Class** (subject, Lecture or Lab, or "Whole block" when the whole block is the problem), **Block** and **Details**. If more than one reason is present, a **Reason** dropdown (All reasons) filters the list. Reasons:
 
 | Reason | Meaning |
 |---|---|
@@ -521,7 +553,7 @@ Each reason shows a hint: "Auto-Fill can fill it", "Resolve by hand or re-genera
 ### Resolve by hand
 
 1. Select **Resolve** on a problem (or select a class in the schedule grid to open **Manual override**).
-2. In **Resolve by hand**, choose the **Day** (or **Days**), **Start** and **End** times, **Room**, and **Teacher**. Rooms and teachers show hints such as "not qualified", "wrong type" or "too small". If a class can join another section, use **Change** and choose **Teacher, room and time** or **Join another section** then **Class to join**.
+2. In **Resolve by hand**, choose the **Day** (or **Days**), **Start** and **End** times, **Room**, and **Teacher**. Rooms and teachers show hints such as "not qualified", "wrong type" or "too small". Once a room and time are chosen, a **room timeline** shows that room's classes on each chosen day, the time you are proposing as a dashed band, and marks in red any class that overlaps it. Rooms with no classes show "Free all day". If a class can join another section, use **Change** and choose **Teacher, room and time** or **Join another section** then **Class to join**.
 3. Select **Force Assign / Lock**.
 4. The system checks time clashes, room capacity and room priority rules. If it finds a problem, **This change breaks a rule** lists them with three buttons: **Modify** (back to the form), **Cancel** (discard), or **Confirm Override** (save anyway).
 5. The saved change is locked. Messages: "Saved and locked as a manual override." or "Override saved and locked. It breaks the rules shown, so check the grid."
@@ -539,9 +571,9 @@ The **Master Schedule** panel appears on Generate Schedule (and as **Schedule gr
 - Choose **View**: **By block**, **By teacher**, **By room** or **All classes**. Then pick the block, teacher or room in the dropdown. A weekly grid is shown, days across and times down. Each class is a coloured block showing its code and the other details (room and teacher for a block, and so on). Colours group classes by course; red marks a class with no teacher, as the note under the grid says. On a phone, swipe the grid sideways to see the later days. Merged classes show "Merged with ...". Borrowed rooms show their standby room. Vacated slots appear under "Unassigned (vacated)".
 - **All classes** shows a searchable list (**Search classes**) with **Day**, **Time**, **Subject**, **Block**, **Room**, **Teacher** and **Status** (**Manual override** or Auto).
 
-### CSV downloads
+### CSV and Excel downloads
 
-- **Master Room-by-Room CSV** (the whole term), and **Block CSV**, **Teacher CSV** or **Room CSV** for the selected item. Block, teacher and room lists also have a **CSV** button per row in Configuration.
+- **Export master (by room)** (the whole term), and **Export block**, **Export teacher** or **Export room** for the selected item. Each asks **Choose a file format** (CSV or Excel). Block, teacher and room lists also have a **CSV** button per row in Configuration.
 - Files are named by kind and term, for example `Master_Room_Schedule_...csv`, and carry the term stamp.
 - Success: "CSV export complete: [file name]". If nothing matches: "No generated schedule found for this selection." If the browser cannot save: "The file could not be saved."
 
@@ -549,13 +581,13 @@ The **Master Schedule** panel appears on Generate Schedule (and as **Schedule gr
 
 ## 10. Archives
 
-![Archives](docs/manual/images/archives.png)
+![Archives](.docs/manual/images/archives.png)
 
 **Archives** is for browsing past terms and exporting.
 
 - The page header shows the workspace term, its status and its schedule size.
 - **Terms** comes first (see below), then **Export a schedule**.
-- **Export a schedule**: choose **Export scope** (**Master Schedule**, **Room**, **Teacher** or **Block**), pick the item, then **Preview**. The preview is read-only. Select **Download CSV**. Closing a preview before exporting returns you to the Dashboard. If writing the file fails, "The file could not be written" appears with **Retry**.
+- **Export a schedule**: choose **Export scope** (**Master Schedule**, **Room**, **Teacher** or **Block**; the block list is labelled **Course / Year-Level Block**), pick the item, then **Preview**. The preview is read-only. Select **Download CSV**. Closing a preview before exporting returns you to the Dashboard. If writing the file fails, "The file could not be written" appears with **Retry**.
 - **Terms** lists every term with its schedule size, status (**Finalized**, "N open problems", Draft) and a **View** button.
 - **View** makes that term the workspace term, as the top-bar selector does. If the term is newer than the current one, you are asked **Switch to a newer term?** and older terms are archived on **Switch and archive**.
 - Archived terms are **read-only**.
@@ -579,7 +611,7 @@ While a batch's dates are pending, regular classes may borrow TESDA rooms. Room 
 
 | Message or situation | What it means and what to do |
 |---|---|
-| **Incorrect password.** | Retype it, or use **Reset it**. After 5 wrong tries you must wait (30 seconds, then longer). |
+| **Incorrect username or password.** | Retype both, or use **Reset it**. After 5 wrong tries you must wait (30 seconds, then longer). |
 | **Too many attempts. Try again in N seconds.** (sign in) | Wait for the time shown. |
 | **Too many attempts. Try again in mm:ss.** (recovery) | Recovery is locked for 5 minutes after 3 wrong answers. Wait for the countdown. |
 | **Your session has ended. Sign in again.** | Your sign-in (12 hours) ended. Sign in again. |
@@ -596,12 +628,12 @@ While a batch's dates are pending, regular classes may borrow TESDA rooms. Room 
 | **Generation halted: setup data is missing** | Complete the listed items in Configuration, then generate again. |
 | **No generated schedule found ...** | Generate the schedule first, or pick a term that has one. |
 | **The file could not be written/saved** | Close the file if open in a spreadsheet, check the download folder, retry. |
-| **Choose a .csv file** / file too large | Save as CSV, 2 MB at most. |
+| **... is not a CSV / an Excel file.** / file too large | Use a file of the type chosen in the import window, 2 MB at most. |
 | **Use letters and digits only, starting with a letter.** | A code contains other characters; retype it. |
 | **No qualified teacher is free ...** (Auto-Fill) | Resolve those by hand, add teacher skills, or Re-Generate. |
 | **Terms failed to load · Retry** / **Try again** | The server could not be reached. Check that `run.bat` is running. |
 
-**Can I change my password while signed in?** No. Use **Reset it** on the sign-in page; it needs the security-question answers.
+**Can I change my password while signed in?** Yes. Open the account menu, choose **Settings** and use **Change password**. If you forgot it, use **Reset it** on the sign-in page; it needs your username and security-question answers.
 
 **Why are some teachers not scheduled?** Teachers without a department or employment type are **Incomplete** and skipped.
 
@@ -613,6 +645,8 @@ While a batch's dates are pending, regular classes may borrow TESDA rooms. Room 
 
 ## 13. Glossary
 
+- **Username:** the name you sign in with. Set by an administrator.
+- **Role:** decides what a user can see and change (SuperAdmin, Admin, Scheduler, Viewer).
 - **Academic term (term):** one semester of one academic year, such as AY 2026-2027, 1st Semester. Each term has its own schedule.
 - **Workspace term:** the term every page is working on, chosen in the top bar.
 - **Archived term:** an older term, read-only.
@@ -642,3 +676,4 @@ While a batch's dates are pending, regular classes may borrow TESDA rooms. Room 
 - **Faculty Departure:** the process when a teacher with classes is deactivated.
 - **Incomplete teacher:** a teacher missing a department or employment type.
 - **Staging table:** the review table of a bulk upload before saving.
+- **Room timeline:** the day-by-day view of a room's classes shown while resolving by hand.
