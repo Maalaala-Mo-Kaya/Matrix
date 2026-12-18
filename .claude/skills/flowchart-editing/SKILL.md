@@ -12,11 +12,11 @@ settings (`flowchart.config.json`, `flowchart.baseline.txt`) and the Matrix-spec
 ## One-time setup (per machine)
 
 ```
-git clone --branch v1.0 https://github.com/AvanirOmitsumete/ACLC-Draw.io-Flowchart-Skill.git ~/.claude/skills/drawio-flowchart
+git clone --branch v1.1 https://github.com/AvanirOmitsumete/ACLC-Draw.io-Flowchart-Skill.git ~/.claude/skills/drawio-flowchart
 cd ~/.claude/skills/drawio-flowchart && npm install
 ```
 
-Pinned to release `v1.0` so the check does not change under you. Needs Python 3, Node, Chrome and internet. Below, `<tool>` = `~/.claude/skills/drawio-flowchart`. Run everything **from the repo root**. In draw.io desktop untick **File > Properties > Compressed** before saving.
+Pinned to release `v1.1` so the check does not change under you. Needs Python 3, Node, Chrome and internet. Below, `<tool>` = `~/.claude/skills/drawio-flowchart`. Run everything **from the repo root**. In draw.io desktop untick **File > Properties > Compressed** before saving.
 
 ## Files
 
@@ -26,6 +26,8 @@ Pinned to release `v1.0` so the check does not change under you. Needs Python 3,
 | `.docs/Flowchart/Sched_Matrix_Process_Flowcharts.drawio` | byte-identical copy; refresh with `python <tool>/scripts/sync.py` |
 | `flowchart.config.json` | settings for the tool (paths, `lp` loop-back ids, `lg` legend ids, `frontend` for Playwright) |
 | `flowchart.baseline.txt` | the 3 accepted findings (see NOTES.md) |
+| `flowchart.map.json` | which source files each flowchart page describes (for the drift report) |
+| `flowchart.synced.json` | per page, the commit at which it was last confirmed to match the code |
 | `MANUAL.md`, `README.md` | describe the same screens; update when a step is added or removed |
 
 ## Workflow
@@ -35,6 +37,18 @@ Pinned to release `v1.0` so the check does not change under you. Needs Python 3,
 3. `python <tool>/scripts/check.py` must report **no new findings**. Use `--shots N` and look at the pages; use `--list` for the page table.
 4. `python <tool>/scripts/sync.py`, then commit master + `.docs` copy (+ `MANUAL.md` if screens changed).
 5. Never use `--update-baseline` to make the check pass. Only for findings you inspected and decided are intentional, and say so in the commit message.
+
+## Has the system changed? (drift report)
+
+Anyone, or any AI, may change the code without touching the flowchart. To find out, run from the repo root:
+
+```
+python <tool>/scripts/drift.py
+```
+
+It lists every page whose source files changed since the page was last confirmed, with the changed files and the commits (date, **author**, subject), plus changed source files that no page describes. `--json` is the same for an AI agent; `--fail` exits 1 for a hook or CI.
+
+For each page it lists: read the changes (`git diff <base>..HEAD -- <files>`), update the page by the rules below, run `check.py`, then `python <tool>/scripts/drift.py --mark <page>`. Never `--mark` a page you did not actually review. Commit `flowchart.synced.json` together with the chart. New files not in the map: add them to `flowchart.map.json` (then `--mark-unmapped`). The map is coarse (frontend tab files, backend services/engine); refine it when a page is flagged too often.
 
 ## Matrix-specific rules (on top of the tool's general rules)
 
