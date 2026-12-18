@@ -25,3 +25,4 @@ Done in `Sched_Matrix_Process_Flowcharts.drawio` (copied to `.docs/Flowchart/`),
 - Item 7 is obsolete: the prospectus photo reader is built (page 14 note).
 - Also: page 03 navigation and account menu, page 24 entry point, page 11 Tree view, page 22 drag-to-move and room timeline.
 Not done: item 9 wording alignment (B6, B7, B11) and item 10.
+- 2026-12-18 (later): the Dashboard is drawn as steps on page 03 (term overview, readiness check with its decision, next step; Problem Reports and Settings added to the navigation). The Master Schedule / Schedule grid is a new page, 26 SCHEDULE VIEWER, linked from pages 18 and 22.
